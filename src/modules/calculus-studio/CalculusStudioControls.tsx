@@ -1,0 +1,215 @@
+import React from 'react'
+import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { ParameterPanel } from '../../components/primitives/ParameterPanel'
+import { FormulaInputBox } from '../../components/primitives/FormulaInputBox'
+import { CALC_MODES, type CalcMainTab } from './modes'
+import { useCalcStudioStore } from './store'
+
+const MAIN_TABS: { id: CalcMainTab; label: string }[] = [
+  { id: 'area', label: 'Area' },
+  { id: 'arc', label: 'Arc' },
+  { id: 'volume', label: 'Volume' },
+  { id: 'surface', label: 'Surface' },
+]
+
+export const CalculusStudioControls: React.FC = () => {
+  const st = useCalcStudioStore()
+  const mode = CALC_MODES.find((m) => m.id === st.subModeId) ?? CALC_MODES[0]
+  const subModes = CALC_MODES.filter((m) => m.tab === st.mainTab)
+  const preset = mode.presets[st.presetIdx] ?? mode.presets[0]
+  const activeAxis = mode.hasAxisToggle ? st.axis : (mode.defaultAxis ?? 'Ox')
+  const formula =
+    typeof mode.formulaLatex === 'string' ? mode.formulaLatex : mode.formulaLatex[activeAxis]
+
+  return (
+    <div className="space-y-2.5">
+      {/* Compact 4-Tab Bar */}
+      <div
+        className="grid grid-cols-4 gap-1 p-0.5 rounded border"
+        style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
+      >
+        {MAIN_TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => st.setMainTab(t.id)}
+            className="py-1 rounded font-mono-num text-[11px] cursor-pointer"
+            style={
+              st.mainTab === t.id
+                ? { backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)', fontWeight: 600 }
+                : { color: 'var(--fg-secondary)' }
+            }
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Sub-mode Pills */}
+      <div className="flex flex-wrap gap-1">
+        {subModes.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => st.setSubMode(m.id)}
+            className="px-2 py-0.5 rounded border font-mono-num text-[10px] cursor-pointer"
+            style={
+              st.subModeId === m.id
+                ? { borderColor: 'var(--hl-sky)', color: 'var(--hl-sky)' }
+                : { borderColor: 'var(--border-grid)', color: 'var(--fg-secondary)' }
+            }
+          >
+            {m.pill}
+          </button>
+        ))}
+      </div>
+
+      {/* Compact Preset Dropdown */}
+      <div
+        className="rounded border p-2 flex items-center justify-between gap-2"
+        style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
+      >
+        <span className="font-mono-num text-[10px] uppercase shrink-0" style={{ color: 'var(--fg-secondary)' }}>
+          Preset
+        </span>
+        <select
+          value={st.presetIdx}
+          onChange={(e) => st.applyPreset(Number(e.target.value))}
+          className="flex-1 min-w-0 px-2 py-1 rounded border font-mono-num text-[11px] outline-none cursor-pointer"
+          style={{
+            backgroundColor: 'var(--bg-panel)',
+            borderColor: 'var(--border-grid)',
+            color: 'var(--fg-primary)',
+          }}
+        >
+          {mode.presets.map((p, idx) => (
+            <option key={p.name} value={idx}>
+              [{p.tier.toUpperCase()}] {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Formula + Live Substituted Coefficients */}
+      <div
+        className="rounded border p-2 overflow-x-auto"
+        style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
+      >
+        <KaTeXBlock math={formula} displayMode />
+      </div>
+
+      {/* Live Variable Sliders (p, q, slice, bounds) */}
+      <ParameterPanel
+        sliders={[
+          {
+            id: 'calc-p',
+            label: preset.pLabel ?? 'Coefficient p',
+            value: st.p,
+            min: 0.2,
+            max: 5,
+            step: 0.1,
+            accent: 'sky',
+            onChange: (p) => st.setParams(p, st.q),
+          },
+          {
+            id: 'calc-q',
+            label: preset.qLabel ?? 'Coefficient q',
+            value: st.q,
+            min: 0.1,
+            max: 4,
+            step: 0.1,
+            accent: 'emerald',
+            onChange: (q) => st.setParams(st.p, q),
+          },
+          {
+            id: 'calc-slice',
+            label: `Slice ${mode.varName}₀`,
+            value: st.sliceFrac,
+            min: 0.02,
+            max: 0.98,
+            step: 0.01,
+            accent: 'amber',
+            onChange: st.setSliceFrac,
+          },
+          ...(mode.tab === 'arc'
+            ? [
+                {
+                  id: 'calc-chords',
+                  label: 'Chords N',
+                  value: st.chordsN,
+                  min: 2,
+                  max: 60,
+                  step: 1,
+                  precision: 0,
+                  accent: 'amber' as const,
+                  onChange: st.setChordsN,
+                },
+              ]
+            : []),
+          ...(mode.is3D
+            ? [
+                {
+                  id: 'calc-sweep',
+                  label: 'Sweep φ (°)',
+                  value: st.sweepDeg,
+                  min: 30,
+                  max: 360,
+                  step: 5,
+                  precision: 0,
+                  onChange: st.setSweepDeg,
+                },
+              ]
+            : []),
+        ]}
+      />
+
+      {/* Expression Inputs (with live LaTeX preview) + Bounds */}
+      <div className="space-y-2">
+        {mode.inputs.map((inp) => (
+          <FormulaInputBox
+            key={inp.key}
+            label={inp.label}
+            latexPrefix={
+              inp.key === 'f'
+                ? mode.id === 'vol_shell_ox' ? 'f(y)' : 'f(x)'
+                : inp.key === 'g'
+                  ? mode.id === 'vol_shell_ox' ? 'g(y)' : 'g(x)'
+                  : inp.key === 'rOuter'
+                    ? 'r_{\\text{out}}(\\theta)'
+                    : inp.key === 'rInner'
+                      ? 'r_{\\text{in}}(\\theta)'
+                      : inp.key === 'xt'
+                        ? 'x(t)'
+                        : 'y(t)'
+            }
+            value={st.rawExprs[inp.key] ?? ''}
+            onChange={(val) => st.setExpr(inp.key, val)}
+            error={st.syntaxError}
+            hint={`var: ${mode.varName}, p, q`}
+          />
+        ))}
+
+        <div
+          className="rounded border p-2 grid grid-cols-2 gap-2"
+          style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
+        >
+          <ScrubbableNumberInput
+            label={`Bound ${mode.boundLabels[0]}`}
+            value={st.a}
+            step={0.1}
+            min={-10}
+            max={10}
+            onChange={(v) => st.setBounds(v, st.b)}
+          />
+          <ScrubbableNumberInput
+            label={`Bound ${mode.boundLabels[1]}`}
+            value={st.b}
+            step={0.1}
+            min={-10}
+            max={10}
+            onChange={(v) => st.setBounds(st.a, v)}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

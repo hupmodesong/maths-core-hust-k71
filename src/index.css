@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@import "mafs/core.css";
+
+:root {
+  --bg-canvas: #070a10;
+  --bg-panel: #0d1119;
+  --bg-elevated: #121826;
+  --bg-hover: #161d2b;
+  --bg-panel-translucent: rgba(13, 17, 25, 0.88);
+  --fg-primary: #f8fafc;
+  --fg-secondary: #94a3b8;
+  --fg-muted: #64748b;
+  --border-grid: #1e293b;
+  --grid-minor: #111827;
+  --grid-axis: #334155;
+  --null-stroke: #f43f5e;
+  --wire-stroke: #334155;
+  --inv-bg: #f8fafc;
+  --inv-fg: #070a10;
+
+  /* 4 Semantic Highlight Colors */
+  --hl-sky: #38bdf8;
+  --hl-amber: #f59e0b;
+  --hl-rose: #f43f5e;
+  --hl-emerald: #10b981;
+  --hl-on-accent: #070a10;
+  --hl-sky-soft: rgba(56, 189, 248, 0.14);
+  --hl-emerald-soft: rgba(16, 185, 129, 0.14);
+  --ring-focus: rgba(56, 189, 248, 0.45);
+}
+
+html.light {
+  --bg-canvas: #ffffff;
+  --bg-panel: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-hover: #eef2f6;
+  --bg-panel-translucent: rgba(248, 250, 252, 0.92);
+  --fg-primary: #0f172a;
+  --fg-secondary: #475569;
+  --fg-muted: #64748b;
+  --border-grid: #cbd5e1;
+  --grid-minor: #f1f5f9;
+  --grid-axis: #94a3b8;
+  --null-stroke: #e11d48;
+  --wire-stroke: #94a3b8;
+  --inv-bg: #0f172a;
+  --inv-fg: #ffffff;
+
+  --hl-sky: #0284c7;
+  --hl-amber: #d97706;
+  --hl-rose: #e11d48;
+  --hl-emerald: #059669;
+  --hl-on-accent: #ffffff;
+  --hl-sky-soft: rgba(2, 132, 199, 0.10);
+  --hl-emerald-soft: rgba(5, 150, 105, 0.10);
+  --ring-focus: rgba(2, 132, 199, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-panel);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-grid);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: 1px;
+}
+
+.glass-panel {
+  background-color: var(--bg-panel-translucent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Crisp semantic range slider */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 16px;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-grid);
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--hl-sky);
+  border: 2px solid var(--bg-canvas);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+input[type='range']:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--hl-sky-soft);
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-grid);
+}
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--hl-sky);
+  border: 2px solid var(--bg-canvas);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+input[type='range']:hover::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--hl-sky-soft);
+}
+
+/* Mafs clean theme integration */
+.MafsView {
+  --mafs-bg: var(--bg-canvas);
+  --mafs-fg: var(--fg-primary);
+  --mafs-line-color: var(--grid-minor);
+  --mafs-axis-color: var(--grid-axis);
+  --mafs-origin-color: var(--fg-primary);
+  background-color: var(--bg-canvas) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+}
+.MafsView text {
+  fill: var(--fg-secondary) !important;
+  font-size: 10px !important;
+}
+
+.katex {
+  color: var(--fg-primary);
+  font-size: 0.95em;
+}

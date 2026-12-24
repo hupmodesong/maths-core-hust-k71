@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vercel/
+.DS_Store
+HUST_K71_Math_Studio.html
+*.local
