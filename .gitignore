@@ -4,3 +4,5 @@ dist/
 .DS_Store
 HUST_K71_Math_Studio.html
 *.local
+.vercel
+.env*
