@@ -46,6 +46,7 @@ export const LinearTransformModule: MathModuleContract = {
   theoryLatex: [
     'T(\\mathbf{x}) = A\\mathbf{x} = x_1\\mathbf{a}_1 + x_2\\mathbf{a}_2 + \\dots + x_n\\mathbf{a}_n',
     '\\dim(\\ker T) + \\dim(\\text{Im}\\, T) = n \\quad \\text{(Rank–Nullity Theorem)}',
+    'A\\mathbf{x} = \\mathbf{b} \\text{ consistent} \\iff \\operatorname{rank}(A) = \\operatorname{rank}([A \\mid \\mathbf{b}])',
   ],
   hypotheses: [
     'Invertibility requires det(A) != 0 and ker(A) = {0}. If det(A) = 0, information is permanently crushed and A^{-1} does not exist.',

@@ -7,6 +7,14 @@ export type CourseCategory =
   | 'Module 2: Computational Data Science'
   | 'Module 3: Computational Science'
 
+export interface CourseMaterial {
+  id: string
+  title: string
+  kind: 'syllabus' | 'exercises' | 'solutions'
+  url: string
+  detail: string
+}
+
 export interface CourseDefinition {
   no: number
   code: string

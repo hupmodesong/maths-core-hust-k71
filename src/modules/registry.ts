@@ -1,4 +1,5 @@
 import type { MathModuleContract } from '../types/curriculum'
+import { LogicSetsComplexModule } from './linear-transform/LogicSetsComplexModule'
 import { SpanDotDualityModule } from './linear-transform/SpanDotDualityModule'
 import { LinearTransformModule } from './linear-transform/LinearTransformModule'
 import { CrossProduct3DModule } from './linear-transform/CrossProduct3DModule'
@@ -35,7 +36,8 @@ export const ALL_MODULES: MathModuleContract[] = [
   FundamentalTheoremModule,
   CalculusStudioModule,
 
-  // Linear Algebra (MI1141E) — 3B1B + HUST Sequence
+  // Linear Algebra (MI1141E) — Chapters 1–5 Complete Sequence
+  LogicSetsComplexModule,
   SpanDotDualityModule,
   LinearTransformModule,
   CrossProduct3DModule,

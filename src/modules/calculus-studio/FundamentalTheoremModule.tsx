@@ -253,6 +253,7 @@ export const FundamentalTheoremModule: MathModuleContract = {
   ],
   theoryLatex: [
     '\\frac{d}{dx}\\left(\\int_a^x f(t)\\,dt\\right) = f(x), \\qquad \\int_a^b F\'(x)\\,dx = F(b) - F(a)',
+    '\\int_a^{\\infty} \\frac{dx}{x^p} \\text{ converges} \\iff p > 1; \\qquad \\int_0^a \\frac{dx}{x^p} \\text{ converges} \\iff p < 1',
   ],
   hypotheses: ['Continuity of f guarantees A(x) is differentiable with A\'(x) = f(x).'],
   CanvasComponent: FtcCanvas,

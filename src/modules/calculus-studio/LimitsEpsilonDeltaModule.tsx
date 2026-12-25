@@ -298,6 +298,7 @@ export const LimitsEpsilonDeltaModule: MathModuleContract = {
   ],
   theoryLatex: [
     '\\lim_{x\\to c} f(x) = L \\iff \\forall \\varepsilon > 0,\\; \\exists \\delta > 0 : 0 < |x - c| < \\delta \\implies |f(x) - L| < \\varepsilon',
+    'g(x) \\le f(x) \\le h(x),\\; \\lim g = \\lim h = L \\implies \\lim_{x\\to c} f(x) = L',
   ],
   hypotheses: ['The limit depends ONLY on values near c, never on f(c) itself (removable holes still have valid limits!).'],
   CanvasComponent: LimitsCanvas,

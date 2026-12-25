@@ -1,6 +1,71 @@
 import type { FormulaBuilderSpec } from '../types/curriculum'
 
 export const FORMULA_BUILDERS: Record<string, FormulaBuilderSpec> = {
+  // Linear Algebra Ch. 1 — Logic, Sets & Complex Numbers
+  'logic-sets-complex': {
+    title: 'Build De Moivre’s Power Formula',
+    subtitle: 'Raise a polar complex number z = r(cos θ + i sin θ) to an integer power n.',
+    prefixLatex: 'z^n = ',
+    slots: [
+      {
+        id: 'lsc-mod',
+        label: 'Modulus Scaling',
+        prompt: 'What happens to the modulus r = |z| when multiplying z by itself n times?',
+        hint: '|z₁z₂| = |z₁||z₂| repeats n times.',
+        options: [
+          {
+            id: 'a',
+            latex: 'r^n',
+            correct: true,
+            feedback: 'Correct! Multiplying n copies of z raises the radius to the n-th power.',
+          },
+          {
+            id: 'b',
+            latex: 'n\\cdot r',
+            correct: false,
+            feedback: 'Moduli multiply, never add — n copies give rⁿ, not nr.',
+          },
+          {
+            id: 'c',
+            latex: 'r^{1/n}',
+            correct: false,
+            feedback: 'r^(1/n) is the modulus of an n-th root, not an n-th power.',
+          },
+        ],
+      },
+      {
+        id: 'lsc-ang',
+        label: 'Argument Rotation',
+        prompt: 'What happens to the angle θ under zⁿ?',
+        hint: 'Each multiplication by z adds θ counter-clockwise.',
+        beforeLatex: '\\bigl(',
+        afterLatex: '\\bigr)',
+        options: [
+          {
+            id: 'a',
+            latex: '\\cos(n\\theta) + i\\sin(n\\theta)',
+            correct: true,
+            feedback: 'Spot on! Angles add n times to become nθ by Euler’s identity e^(inθ).',
+          },
+          {
+            id: 'b',
+            latex: '\\cos(\\theta^n) + i\\sin(\\theta^n)',
+            correct: false,
+            feedback: 'Angles add rather than exponentiating.',
+          },
+          {
+            id: 'c',
+            latex: '\\cos(\\theta/n) + i\\sin(\\theta/n)',
+            correct: false,
+            feedback: 'Dividing by n computes roots wⁿ = z rather than powers zⁿ.',
+          },
+        ],
+      },
+    ],
+    completedNote:
+      'You built De Moivre’s theorem! Switch between nth Roots and De Moivre modes to see polygons and spirals in the Argand plane.',
+  },
+
   // 1. Calculus I — Limits (ε-δ)
   'limits-epsilon-delta': {
     title: 'Build the ε–δ Limit Definition',

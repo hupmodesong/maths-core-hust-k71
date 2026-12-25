@@ -11,6 +11,7 @@ export const CONCEPT_DIAGRAM_IDS = [
   'derivative-geometry',
   'fundamental-theorem',
   'calculus-studio',
+  'logic-sets-complex',
   'span-dot-duality',
   'lin-transform',
   'cross-product-3d',
@@ -685,6 +686,29 @@ export const ConceptDiagram: React.FC<ConceptDiagramProps> = ({
             <g opacity={sOp(2)}>
               <line x1="146" y1="54" x2="286" y2="106" stroke="var(--hl-emerald)" strokeWidth="1.6" strokeDasharray="4 3" />
               <text x="150" y="98" fill="var(--hl-emerald)" fontSize="9.5" fontFamily="JetBrains Mono, monospace">w = p/q</text>
+            </g>
+          </>
+        )
+
+      case 'logic-sets-complex':
+        return (
+          <>
+            <g opacity={sOp(0)}>
+              <circle cx="90" cy="64" r="40" fill="none" stroke="var(--hl-sky)" strokeWidth={isAct(0) ? 2.2 : 1.3} strokeDasharray="4 3" />
+              <line x1="36" y1="64" x2="144" y2="64" stroke="var(--grid-axis)" strokeWidth="1" />
+              <line x1="90" y1="16" x2="90" y2="112" stroke="var(--grid-axis)" strokeWidth="1" />
+            </g>
+            <g opacity={sOp(1)}>
+              <polygon points="130,64 110,29 70,29 50,64 70,99 110,99" fill="var(--hl-sky-soft)" stroke="var(--hl-emerald)" strokeWidth={isAct(1) ? 2.1 : 1.4} />
+              <circle cx="130" cy="64" r="3.5" fill="var(--hl-emerald)" />
+              <circle cx="110" cy="29" r="3.5" fill="var(--hl-emerald)" />
+              <circle cx="70" cy="29" r="3.5" fill="var(--hl-emerald)" />
+              <circle cx="50" cy="64" r="3.5" fill="var(--hl-emerald)" />
+              <circle cx="70" cy="99" r="3.5" fill="var(--hl-emerald)" />
+              <circle cx="110" cy="99" r="3.5" fill="var(--hl-emerald)" />
+              <text x="150" y="54" fill="var(--hl-emerald)" fontSize="9.5" fontFamily="JetBrains Mono, monospace">wⁿ = r eⁱᶿ</text>
+              <text x="150" y="72" fill="var(--hl-amber)" fontSize="9.5" fontFamily="JetBrains Mono, monospace">zⁿ = rⁿ eⁱⁿᶿ</text>
+              <text x="150" y="90" fill="var(--fg-muted)" fontSize="9" fontFamily="JetBrains Mono, monospace">step = 2π / n</text>
             </g>
           </>
         )

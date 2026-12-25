@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Sun, Moon, ChevronDown } from 'lucide-react'
+import { Search, Sun, Moon, ChevronDown, FileText, ExternalLink } from 'lucide-react'
 import { HUST_K71_COURSES } from '../../data/syllabus'
+import { getMaterialsForCourse } from '../../data/materials'
 import { getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
 
@@ -18,8 +19,15 @@ export const TopCourseBar: React.FC = () => {
   } = useAppStore()
 
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [materialsOpen, setMaterialsOpen] = useState(false)
   const [focusedCourseCode, setFocusedCourseCode] = useState(activeCourseCode)
   const navRef = useRef<HTMLDivElement | null>(null)
+  const materialsRef = useRef<HTMLDivElement | null>(null)
+
+  const courseMaterials = useMemo(
+    () => getMaterialsForCourse(activeCourseCode),
+    [activeCourseCode],
+  )
 
   const semesters = useMemo(() => {
     return [1, 2, 3, 4, 5, 6, 7]
@@ -65,6 +73,24 @@ export const TopCourseBar: React.FC = () => {
       setFocusedCourseCode(activeCourseCode)
     }
   }, [pickerOpen, activeCourseCode])
+
+  useEffect(() => {
+    if (!materialsOpen) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (materialsRef.current && !materialsRef.current.contains(e.target as Node)) {
+        setMaterialsOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMaterialsOpen(false)
+    }
+    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [materialsOpen])
 
   useEffect(() => {
     if (!pickerOpen) return
@@ -313,8 +339,65 @@ export const TopCourseBar: React.FC = () => {
         )}
       </div>
 
-      {/* Right: Minimal Icon-Only Search & Theme Toggle */}
+      {/* Right: Course Materials + Minimal Icon-Only Search & Theme Toggle */}
       <div className="flex items-center gap-1 shrink-0">
+        {courseMaterials.length > 0 && (
+          <div ref={materialsRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMaterialsOpen((v) => !v)}
+              title="Course PDFs (Syllabus, Exercises & Solutions)"
+              aria-label="Course Materials"
+              className="px-2.5 py-1.5 rounded-lg cursor-pointer hover:bg-[var(--bg-hover)] transition-colors flex items-center gap-1.5 text-xs font-medium border"
+              style={{
+                color: 'var(--fg-primary)',
+                borderColor: 'var(--border-grid)',
+                backgroundColor: materialsOpen ? 'var(--bg-hover)' : 'transparent',
+              }}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">PDFs</span>
+            </button>
+
+            {materialsOpen && (
+              <div
+                className="absolute right-0 top-full mt-2 w-72 rounded-xl border shadow-xl p-2 z-50 space-y-1"
+                style={{
+                  backgroundColor: 'var(--bg-panel)',
+                  borderColor: 'var(--border-grid)',
+                }}
+              >
+                <div
+                  className="px-2.5 py-1 text-[10px] font-mono-num uppercase tracking-wider"
+                  style={{ color: 'var(--fg-muted)' }}
+                >
+                  {activeCourse.code} Materials
+                </div>
+                {courseMaterials.map((mat) => (
+                  <a
+                    key={mat.id}
+                    href={mat.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setMaterialsOpen(false)}
+                    className="flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-[var(--bg-hover)] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium leading-snug" style={{ color: 'var(--fg-primary)' }}>
+                        {mat.title}
+                      </div>
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
+                        {mat.detail}
+                      </div>
+                    </div>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }} />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}

@@ -45,6 +45,7 @@ export const EigenQuadraticModule: MathModuleContract = {
   theoryLatex: [
     'q(x, y) = \\mathbf{x}^T A \\mathbf{x} = \\mathbf{x}^T A_{\\text{sym}} \\mathbf{x}, \\quad A_{\\text{sym}} = \\tfrac{1}{2}(A + A^T)',
     'A_{\\text{sym}} = Q \\Lambda Q^T \\implies q(\\mathbf{x}) = \\lambda_1 u_1^2 + \\lambda_2 u_2^2',
+    'A \\succ 0 \\iff \\Delta_k > 0 \\;\\forall k = 1, \\dots, n \\quad \\text{(Sylvester Criterion)}',
   ],
   hypotheses: [
     'The Spectral Theorem guarantees orthogonal real eigenvectors ONLY when A is symmetric (A = Aᵀ).',

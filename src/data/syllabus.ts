@@ -9,7 +9,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     credits: '4(3-2-0-8)',
     semesters: [1],
     categories: ['Mathematics & Basic Sciences'],
-    summary: 'Single-variable limits, derivatives, and definite integral geometry (area, arc length, revolution solids & cylindrical shells).',
+    summary: 'Single-variable limits, ε–δ proofs, continuity, derivatives, MVT/Taylor/L’Hôpital, definite & improper integrals, geometric applications, and multivariable differential calculus & extrema.',
   },
   {
     no: 19,
@@ -19,7 +19,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     credits: '4(3-2-0-8)',
     semesters: [1],
     categories: ['Mathematics & Basic Sciences'],
-    summary: 'Linear transformations, kernel & image subspaces, eigenvalues/eigenvectors, complex rotations, and quadratic forms.',
+    summary: 'Logic, sets, mappings & complex numbers (Ch. 1), matrices, determinants & linear systems, vector spaces, linear transformations, eigenvalues/diagonalization, Euclidean spaces & quadratic forms.',
   },
   {
     no: 17,
