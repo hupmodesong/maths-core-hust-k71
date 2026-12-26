@@ -10,7 +10,6 @@ export const CurriculumSidebar: React.FC = () => {
     viewMode,
     activeCourseCode,
     activeModuleId,
-    completedStepIds,
     toggleSidebar,
     setSidebarOpen,
     setViewMode,
@@ -59,16 +58,6 @@ export const CurriculumSidebar: React.FC = () => {
       }))
       .filter((g) => g.courses.length > 0)
   }, [filterQuery])
-
-  const progressPct = useMemo(() => {
-    const total = ALL_MODULES.reduce((acc, m) => acc + m.guidedSteps.length, 0)
-    if (total === 0) return 0
-    const done = ALL_MODULES.reduce(
-      (acc, m) => acc + m.guidedSteps.filter((s) => !!completedStepIds[s.id]).length,
-      0,
-    )
-    return Math.round((done / total) * 100)
-  }, [completedStepIds])
 
   if (!sidebarOpen) return null
 
@@ -203,9 +192,6 @@ export const CurriculumSidebar: React.FC = () => {
                         {mods.map((mod, idx) => {
                           const isActive =
                             viewMode === 'module' && mod.id === activeModuleId
-                          const allDone =
-                            mod.guidedSteps.length > 0 &&
-                            mod.guidedSteps.every((s) => !!completedStepIds[s.id])
 
                           return (
                             <button
@@ -232,13 +218,6 @@ export const CurriculumSidebar: React.FC = () => {
                               <span className="text-[12px] leading-snug truncate flex-1">
                                 {mod.title}
                               </span>
-                              {allDone && (
-                                <span
-                                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: '#83c167' }}
-                                  title="Completed"
-                                />
-                              )}
                             </button>
                           )
                         })}
@@ -251,23 +230,6 @@ export const CurriculumSidebar: React.FC = () => {
           ))
         )}
       </nav>
-
-      {/* Minimal Monochrome Progress Footer */}
-      <div
-        className="px-3.5 py-2.5 border-t shrink-0 space-y-1.5"
-        style={{ borderColor: '#1f1f1f' }}
-      >
-        <div className="flex items-center justify-between font-mono-num text-[10px] text-[#666666]">
-          <span>Progress</span>
-          <span>{progressPct}% complete</span>
-        </div>
-        <div className="h-[2px] w-full rounded-full overflow-hidden bg-[#1a1a1a]">
-          <div
-            className="h-full bg-white transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-      </div>
     </aside>
   )
 

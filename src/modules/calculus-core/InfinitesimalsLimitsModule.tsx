@@ -133,7 +133,7 @@ const InfCanvas: React.FC = () => {
       <div className="flex-1 flex flex-col min-h-0">
         <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
-            math="\\lim_{x\\to+\\infty} x^2[\\ln(x^2+5) - 2\\ln x] = \\lim_{x\\to+\\infty} x^2 \\ln\\!\\left(1+\\frac{5}{x^2}\\right) \\sim x^2 \\cdot \\frac{5}{x^2} = 5"
+            math={'\\lim_{x\\to+\\infty} x^2[\\ln(x^2+5) - 2\\ln x] = \\lim_{x\\to+\\infty} x^2 \\ln\\!\\left(1+\\frac{5}{x^2}\\right) \\sim x^2 \\cdot \\frac{5}{x^2} = 5'}
             displayMode
             throttleMs={0}
           />
@@ -201,7 +201,7 @@ const InfCanvas: React.FC = () => {
       <div className="flex-1 flex flex-col min-h-0">
         <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
-            math="\\lim_{x\\to+\\infty}\\left(1+\\frac{3}{x}\\right)^x = \\exp\\!\\left(\\lim_{x\\to+\\infty} x\\ln\\!\\left(1+\\frac{3}{x}\\right)\\right) = e^3 \\approx 20.086"
+            math={'\\lim_{x\\to+\\infty}\\left(1+\\frac{3}{x}\\right)^x = \\exp\\!\\left(\\lim_{x\\to+\\infty} x\\ln\\!\\left(1+\\frac{3}{x}\\right)\\right) = e^3 \\approx 20.086'}
             displayMode
             throttleMs={0}
           />
@@ -267,7 +267,7 @@ const InfCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math="\\text{Trap: } \\frac{\\sin x - x}{x^3} \\not\\equiv \\frac{x - x}{x^3} = 0 \\qquad \\text{Actual limit} = -\\frac{1}{6}"
+          math={'\\text{Trap: } \\frac{\\sin x - x}{x^3} \\not\\equiv \\frac{x - x}{x^3} = 0 \\qquad \\text{Actual limit} = -\\frac{1}{6}'}
           displayMode
           throttleMs={0}
         />
@@ -384,9 +384,9 @@ const InfControls: React.FC = () => {
                 onClick={() => setPairId(p.id)}
                 className="px-2 py-1.5 rounded-md border text-[11px] font-mono-num cursor-pointer"
                 style={{
-                  borderColor: pairId === p.id ? '#58c4dd' : '#1f1f1f',
-                  backgroundColor: pairId === p.id ? '#0d1a1f' : '#000000',
-                  color: pairId === p.id ? '#58c4dd' : '#a3a3a3',
+                  borderColor: pairId === p.id ? '#ffffff' : '#1f1f1f',
+                  backgroundColor: pairId === p.id ? '#141414' : '#000000',
+                  color: pairId === p.id ? '#ffffff' : '#a3a3a3',
                 }}
               >
                 {p.label}

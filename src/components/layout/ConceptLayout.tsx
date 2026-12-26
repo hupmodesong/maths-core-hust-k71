@@ -8,12 +8,10 @@ import {
 import { MANIM_HEX, type MathModuleContract } from '../../types/curriculum'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
-import { getProblemsForModule } from '../../data/practiceProblems'
 import { useAppStore, type WorkspaceTab } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 import { ModuleErrorBoundary } from '../common/ModuleErrorBoundary'
 import { FormulaAnatomyBar } from '../guide/FormulaAnatomyBar'
-import { PracticeDeck } from '../practice/PracticeDeck'
 import { CourseMaterialsView } from '../materials/CourseMaterialsView'
 
 interface ConceptLayoutProps {
@@ -22,7 +20,6 @@ interface ConceptLayoutProps {
 
 const TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: 'learn', label: 'Lesson' },
-  { id: 'practice', label: 'Practice' },
   { id: 'materials', label: 'Resources' },
 ]
 
@@ -51,10 +48,6 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
     () => HUST_K71_COURSES.find((c) => c.code === module.courseCode),
     [module.courseCode],
   )
-  const practiceCount = useMemo(
-    () => getProblemsForModule(module.id).length,
-    [module.id],
-  )
 
   const anatomy = module.formulaAnatomy ?? getFormulaAnatomyForModule(module.id)
   const activeTerm = anatomy?.terms.find((t) => t.id === hoveredTermId) ?? null
@@ -76,7 +69,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
       className="flex-1 flex flex-col min-h-0 overflow-hidden"
       style={{ backgroundColor: '#000000' }}
     >
-      {/* Top 3-tab strip */}
+      {/* Top 2-tab strip */}
       <div
         className="no-print border-b px-4 sm:px-6 shrink-0"
         style={{ backgroundColor: '#000000', borderColor: '#1f1f1f' }}
@@ -97,11 +90,6 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                   }}
                 >
                   {tab.label}
-                  {tab.id === 'practice' && practiceCount > 0 && (
-                    <span className="ml-1.5 font-mono-num text-[10.5px] text-[#555555]">
-                      {practiceCount}
-                    </span>
-                  )}
                 </button>
               )
             })}
@@ -205,11 +193,11 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
 
                 {activeTerm && activeTerm.visualHint && (
                   <div
-                    className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-md pointer-events-none px-3 py-1.5 rounded-lg border text-[11.5px] backdrop-blur-md"
+                    className="px-3.5 py-2 border-t text-[12px]"
                     style={{
-                      backgroundColor: 'rgba(0, 0, 0, 0.92)',
-                      borderColor: `${MANIM_HEX[activeTerm.color]}80`,
-                      color: '#ffffff',
+                      backgroundColor: '#050505',
+                      borderColor: `${MANIM_HEX[activeTerm.color]}55`,
+                      color: '#d4d4d4',
                     }}
                   >
                     <span
@@ -402,12 +390,6 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                 </div>
               </div>
             )}
-          </div>
-        )}
-
-        {activeWorkspaceTab === 'practice' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 pb-20">
-            <PracticeDeck moduleId={module.id} />
           </div>
         )}
 

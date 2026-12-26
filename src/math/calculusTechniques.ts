@@ -248,7 +248,7 @@ export function solvePartialFractions(input: PartialFractionInput): PartialFract
       },
       {
         title: 'Clear Denominators & Group Powers of x',
-        latex: `${numLatex} = (\\textcolor{#58C4DD}{A}+\\textcolor{#F4D03F}{B})x^2 + (\\textcolor{#83C167}{C} - ${fmt(r1)}\\textcolor{#F4D03F}{B})x + (${fmt(c2)}\\textcolor{#58C4DD}{A} - ${fmt(r1)}\\textcolor{#83C167}{C})`,
+        latex: `${numLatex} = (\\textcolor{#58C4DD}{A}+\\textcolor{#F4D03F}{B})x^2 + (\\textcolor{#83C167}{C} ${r1 >= 0 ? '-' : '+'} ${fmt(Math.abs(r1))}\\textcolor{#F4D03F}{B})x + (${fmt(c2)}\\textcolor{#58C4DD}{A} ${r1 >= 0 ? '-' : '+'} ${fmt(Math.abs(r1))}\\textcolor{#83C167}{C})`,
         explanation: 'Expand the right-hand side and match coefficients of x², x, and the constant term.',
       },
       {

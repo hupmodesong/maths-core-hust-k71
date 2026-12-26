@@ -23,7 +23,7 @@ const LaplaceCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math={`\\mathcal{L}\\!\\left\\{e^{-${a.toFixed(1)}t}\\sin(${w.toFixed(1)}t)\\right\\} = \\frac{\\textcolor{#F4D03F}{${w.toFixed(1)}}}{(s + \\textcolor{#58C4DD}{${a.toFixed(1)}})^2 + \\textcolor{#F4D03F}{${w.toFixed(1)}^2}}`}
+          math={`\\mathcal{L}\\!\\left\\{${a === 0 ? '' : `e^{${a < 0 ? '' : '-'}${Math.abs(a).toFixed(1)}t}`}\\sin(${w.toFixed(1)}t)\\right\\} = \\frac{\\textcolor{#F4D03F}{${w.toFixed(1)}}}{(s ${a >= 0 ? '+' : '-'} \\textcolor{#58C4DD}{${Math.abs(a).toFixed(1)}})^2 + \\textcolor{#F4D03F}{${w.toFixed(1)}^2}}`}
           displayMode
           throttleMs={0}
         />
@@ -35,12 +35,12 @@ const LaplaceCanvas: React.FC = () => {
             { label: 'Poles s', value: `${(-a).toFixed(1)} ± ${w.toFixed(1)}i`, accent: stable ? 'emerald' : 'rose' },
             { label: 'Stability', value: stable ? 'STABLE (Re < 0)' : 'UNSTABLE', accent: stable ? 'emerald' : 'rose' },
           ]}
-          draw={({ ctx, toScreen }) => {
+          draw={({ ctx, height, toScreen }) => {
             // Left half-plane shade
             const [ox] = toScreen(0, 0)
             ctx.save()
             ctx.fillStyle = 'rgba(131,193,103,0.06)'
-            ctx.fillRect(0, 0, ox, 1000)
+            ctx.fillRect(0, 0, ox, height)
 
             // Pole X markers
             for (const sgn of [-1, 1]) {

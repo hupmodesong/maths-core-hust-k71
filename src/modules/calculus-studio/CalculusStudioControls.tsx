@@ -188,10 +188,7 @@ export const CalculusStudioControls: React.FC = () => {
           />
         ))}
 
-        <div
-          className="rounded border p-2 grid grid-cols-2 gap-2"
-          style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
-        >
+        <div className="space-y-3 pt-1">
           <ScrubbableNumberInput
             label={`Bound ${mode.boundLabels[0]}`}
             value={st.a}

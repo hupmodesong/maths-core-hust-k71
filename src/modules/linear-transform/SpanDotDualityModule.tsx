@@ -71,7 +71,7 @@ const SpanDotCanvas: React.FC = () => {
 
   const bannerTex =
     st.mode === 'span'
-      ? `${fmtNum(st.c1, 1)}\\begin{bmatrix}${fmtNum(st.v1x, 1)}\\\\${fmtNum(st.v1y, 1)}\\end{bmatrix}+${fmtNum(st.c2, 1)}\\begin{bmatrix}${fmtNum(st.v2x, 1)}\\\\${fmtNum(st.v2y, 1)}\\end{bmatrix}=\\begin{bmatrix}${fmtNum(combo[0], 2)}\\\\${fmtNum(combo[1], 2)}\\end{bmatrix}`
+      ? `${fmtNum(st.c1, 1)}\\begin{bmatrix}${fmtNum(st.v1x, 1)}\\\\${fmtNum(st.v1y, 1)}\\end{bmatrix}${st.c2 >= 0 ? '+' : '-'}${fmtNum(Math.abs(st.c2), 1)}\\begin{bmatrix}${fmtNum(st.v2x, 1)}\\\\${fmtNum(st.v2y, 1)}\\end{bmatrix}=\\begin{bmatrix}${fmtNum(combo[0], 2)}\\\\${fmtNum(combo[1], 2)}\\end{bmatrix}`
       : `\\mathbf{u}\\cdot\\mathbf{v} = (${fmtNum(st.v1x, 1)})(${fmtNum(st.v2x, 1)})+(${fmtNum(st.v1y, 1)})(${fmtNum(st.v2y, 1)}) = ${fmtNum(dot, 2)}`
 
   return (

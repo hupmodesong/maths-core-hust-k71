@@ -336,37 +336,43 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
         onPointerCancel={(e) => endDrag(e, false)}
       />
 
-      {topLeftBanner && (
-        <div className="absolute top-3 left-3 pointer-events-none max-w-[62%]">
-          {topLeftBanner}
-        </div>
-      )}
-
-      {hudItems && hudItems.length > 0 && (
-        <div
-          className="glass-panel absolute top-3 right-3 rounded-lg border px-2.5 py-1.5 space-y-0.5 pointer-events-none shadow-sm"
-          style={{
-            borderColor: 'var(--border-grid)',
-          }}
-        >
-          {hudItems.map((item) => (
-            <div
-              key={item.label}
-              className="flex items-center justify-between gap-3 font-mono-num text-[11px]"
-            >
-              <span style={{ color: 'var(--fg-secondary)' }}>{item.label}</span>
-              <span
-                className="font-semibold"
-                style={{
-                  color: item.accent
-                    ? `var(--hl-${item.accent})`
-                    : 'var(--fg-primary)',
-                }}
-              >
-                {item.value}
-              </span>
+      {(topLeftBanner || (hudItems && hudItems.length > 0)) && (
+        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+          {topLeftBanner ? (
+            <div className="max-w-[min(100%,26rem)] min-w-0">
+              {topLeftBanner}
             </div>
-          ))}
+          ) : (
+            <div />
+          )}
+
+          {hudItems && hudItems.length > 0 && (
+            <div
+              className="glass-panel max-w-full rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1.5 space-y-0.5 shadow-sm shrink-0"
+              style={{
+                borderColor: 'var(--border-grid)',
+              }}
+            >
+              {hudItems.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-2.5 sm:gap-3 font-mono-num text-[10px] sm:text-[11px]"
+                >
+                  <span style={{ color: 'var(--fg-secondary)' }}>{item.label}</span>
+                  <span
+                    className="font-semibold"
+                    style={{
+                      color: item.accent
+                        ? `var(--hl-${item.accent})`
+                        : 'var(--fg-primary)',
+                    }}
+                  >
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

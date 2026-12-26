@@ -310,9 +310,9 @@ const MvtControls: React.FC = () => {
               onClick={() => setMvtPreset(key)}
               className="w-full px-3 py-2 rounded-md border text-left text-[12px] cursor-pointer"
               style={{
-                borderColor: mvtPreset === key ? '#58c4dd' : '#1f1f1f',
-                backgroundColor: mvtPreset === key ? '#0d1a1f' : '#000000',
-                color: mvtPreset === key ? '#58c4dd' : '#a3a3a3',
+                borderColor: mvtPreset === key ? '#ffffff' : '#1f1f1f',
+                backgroundColor: mvtPreset === key ? '#141414' : '#000000',
+                color: mvtPreset === key ? '#ffffff' : '#a3a3a3',
               }}
             >
               {MVT_FUNCS[key].label}

@@ -124,18 +124,24 @@ export const LinearTransformControls: React.FC = () => {
           className="rounded border p-2 space-y-1"
           style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
         >
-          <div className="font-mono-num text-[10px] uppercase" style={{ color: 'var(--hl-amber)' }}>
-            {pictureMode === 'column' ? 'Custom Input Vector x' : 'Custom Target RHS b'}
+          <div className="text-[11.5px] text-[#737373]">
+            {pictureMode === 'column' ? 'Input vector x' : 'Target vector b'}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-2.5">
             <ScrubbableNumberInput
               label={pictureMode === 'column' ? 'x₁' : 'b₁'}
               value={probe2D[0]}
+              min={-5}
+              max={5}
+              step={0.1}
               onChange={(v) => setProbe2D([v, probe2D[1]])}
             />
             <ScrubbableNumberInput
               label={pictureMode === 'column' ? 'x₂' : 'b₂'}
               value={probe2D[1]}
+              min={-5}
+              max={5}
+              step={0.1}
               onChange={(v) => setProbe2D([probe2D[0], v])}
             />
           </div>
@@ -146,8 +152,8 @@ export const LinearTransformControls: React.FC = () => {
           style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="font-mono-num text-[10px] uppercase" style={{ color: 'var(--hl-amber)' }}>
-              Test Vector x ∈ ℝ³
+            <span className="text-[11.5px] text-[#737373]">
+              Test vector x ∈ ℝ³
             </span>
             <div className="flex gap-1">
               <button
@@ -185,20 +191,29 @@ export const LinearTransformControls: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="space-y-2.5">
             <ScrubbableNumberInput
               label="x₁"
               value={probe3D[0]}
+              min={-5}
+              max={5}
+              step={0.1}
               onChange={(v) => setProbe3D([v, probe3D[1], probe3D[2]])}
             />
             <ScrubbableNumberInput
               label="x₂"
               value={probe3D[1]}
+              min={-5}
+              max={5}
+              step={0.1}
               onChange={(v) => setProbe3D([probe3D[0], v, probe3D[2]])}
             />
             <ScrubbableNumberInput
               label="x₃"
               value={probe3D[2]}
+              min={-5}
+              max={5}
+              step={0.1}
               onChange={(v) => setProbe3D([probe3D[0], probe3D[1], v])}
             />
           </div>

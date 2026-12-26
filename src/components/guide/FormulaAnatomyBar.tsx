@@ -80,7 +80,7 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
                   type="button"
                   onMouseEnter={() => setHoveredTermId(term.id)}
                   onClick={() => setHoveredTermId(isSelected ? null : term.id)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[12px] cursor-pointer transition-all duration-150"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 leading-normal rounded-full border text-[12px] cursor-pointer transition-all duration-150"
                   style={{
                     borderColor: isSelected ? hex : '#1f1f1f',
                     backgroundColor: isSelected ? `${hex}14` : '#000000',

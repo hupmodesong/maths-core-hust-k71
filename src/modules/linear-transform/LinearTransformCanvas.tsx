@@ -378,7 +378,7 @@ export const LinearTransformCanvas: React.FC = () => {
       <PlotCanvas2D
         topLeftBanner={
           <GraphFormulaCard
-            latex={`\\begin{cases}${fmtNum(a11, 1)}x + ${fmtNum(a12, 1)}y = ${fmtNum(b1, 1)} \\\\ ${fmtNum(a21, 1)}x + ${fmtNum(a22, 1)}y = ${fmtNum(b2, 1)}\\end{cases}`}
+            latex={`\\begin{cases}${fmtNum(a11, 1)}x ${a12 >= 0 ? '+' : '-'} ${fmtNum(Math.abs(a12), 1)}y = ${fmtNum(b1, 1)} \\\\ ${fmtNum(a21, 1)}x ${a22 >= 0 ? '+' : '-'} ${fmtNum(Math.abs(a22), 1)}y = ${fmtNum(b2, 1)}\\end{cases}`}
             explanation="Row picture: each row of Ax = b is a line; their intersection is the unique solution when det(A) ≠ 0."
           />
         }

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { CheckCircle2, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { ALL_MODULES } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
@@ -7,7 +7,6 @@ import { useAppStore } from '../../store/useAppStore'
 export const CommandPalette: React.FC = () => {
   const {
     commandPaletteOpen,
-    completedStepIds,
     setCommandPaletteOpen,
     selectCourse,
   } = useAppStore()
@@ -146,9 +145,6 @@ export const CommandPalette: React.FC = () => {
           ) : (
             results.map((mod, idx) => {
               const isSelected = idx === selectedIndex
-              const totalSteps = mod.guidedSteps.length
-              const doneSteps = mod.guidedSteps.filter((s) => !!completedStepIds[s.id]).length
-              const allDone = totalSteps > 0 && doneSteps === totalSteps
               return (
                 <button
                   key={mod.id}
@@ -160,11 +156,9 @@ export const CommandPalette: React.FC = () => {
                   onClick={() => openModule(idx)}
                   className="w-full text-left px-3.5 py-2.5 cursor-pointer flex items-center justify-between gap-3 border-l-2 transition-colors"
                   style={{
-                    borderBottomColor: 'var(--border-grid)',
-                    borderLeftColor: isSelected ? 'var(--hl-sky)' : 'transparent',
-                    backgroundColor: isSelected
-                      ? 'var(--bg-elevated)'
-                      : 'var(--bg-panel)',
+                    borderBottomColor: '#1a1a1a',
+                    borderLeftColor: isSelected ? '#ffffff' : 'transparent',
+                    backgroundColor: isSelected ? '#141414' : '#000000',
                   }}
                 >
                   <div className="min-w-0 flex-1">
@@ -172,40 +166,19 @@ export const CommandPalette: React.FC = () => {
                       <span
                         className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border shrink-0"
                         style={{
-                          borderColor: isSelected
-                            ? 'var(--hl-sky)'
-                            : 'var(--border-grid)',
-                          color: isSelected
-                            ? 'var(--hl-sky)'
-                            : 'var(--fg-muted)',
+                          borderColor: isSelected ? '#ffffff' : '#1f1f1f',
+                          color: isSelected ? '#ffffff' : '#737373',
                         }}
                       >
                         {mod.courseCode}
                       </span>
-                      <span
-                        className="text-[12.5px] font-medium truncate"
-                        style={{ color: 'var(--fg-primary)' }}
-                      >
+                      <span className="text-[12.5px] font-medium truncate text-white">
                         {mod.title}
                       </span>
                     </div>
-                    <p
-                      className="text-[11px] truncate mt-0.5"
-                      style={{ color: 'var(--fg-secondary)' }}
-                    >
+                    <p className="text-[11px] truncate mt-0.5 text-[#a3a3a3]">
                       {mod.beginnerSummary}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0 font-mono-num text-[10px]">
-                    {allDone && (
-                      <CheckCircle2
-                        className="w-3.5 h-3.5"
-                        style={{ color: 'var(--hl-emerald)' }}
-                      />
-                    )}
-                    <span style={{ color: 'var(--fg-muted)' }}>
-                      {doneSteps}/{totalSteps}
-                    </span>
                   </div>
                 </button>
               )

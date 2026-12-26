@@ -131,25 +131,25 @@ const HopCanvas: React.FC = () => {
       >
         <div className="grid grid-cols-2 gap-1.5 font-mono-num">
           <div className="px-2.5 py-1.5 rounded border flex justify-between" style={{ borderColor: '#1f1f1f' }}>
-            <span className="text-[#666666]">f_xx</span>
+            <span className="text-[#666666]">f<sub>xx</sub></span>
             <span className="text-[#58c4dd]">{info.fxx.toFixed(4)}</span>
           </div>
           <div
             className="px-2.5 py-1.5 rounded border flex justify-between"
             style={{ borderColor: info.schwarzHolds ? '#1f1f1f' : '#fc625588' }}
           >
-            <span className="text-[#666666]">f_xy</span>
+            <span className="text-[#666666]">f<sub>xy</sub></span>
             <span style={{ color: info.schwarzHolds ? '#83c167' : '#fc6255' }}>{info.fxy.toFixed(4)}</span>
           </div>
           <div
             className="px-2.5 py-1.5 rounded border flex justify-between"
             style={{ borderColor: info.schwarzHolds ? '#1f1f1f' : '#fc625588' }}
           >
-            <span className="text-[#666666]">f_yx</span>
+            <span className="text-[#666666]">f<sub>yx</sub></span>
             <span style={{ color: info.schwarzHolds ? '#83c167' : '#fc6255' }}>{info.fyx.toFixed(4)}</span>
           </div>
           <div className="px-2.5 py-1.5 rounded border flex justify-between" style={{ borderColor: '#1f1f1f' }}>
-            <span className="text-[#666666]">f_yy</span>
+            <span className="text-[#666666]">f<sub>yy</sub></span>
             <span className="text-[#f4d03f]">{info.fyy.toFixed(4)}</span>
           </div>
         </div>

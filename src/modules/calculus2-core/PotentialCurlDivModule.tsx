@@ -182,8 +182,8 @@ const PcdControls: React.FC = () => {
       </div>
 
       <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
-        <ScrubbableNumberInput label="Endpoint B_x" value={bx} onChange={(v) => setField({ bx: v })} step={0.1} min={-2.0} max={2.5} precision={1} />
-        <ScrubbableNumberInput label="Endpoint B_y" value={by} onChange={(v) => setField({ by: v })} step={0.1} min={-2.0} max={2.0} precision={1} />
+        <ScrubbableNumberInput label="Endpoint Bₓ" value={bx} onChange={(v) => setField({ bx: v })} step={0.1} min={-2.0} max={2.5} precision={1} />
+        <ScrubbableNumberInput label="Endpoint Bᵧ" value={by} onChange={(v) => setField({ by: v })} step={0.1} min={-2.0} max={2.0} precision={1} />
       </div>
     </div>
   )

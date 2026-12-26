@@ -41,7 +41,7 @@ const WrCanvas: React.FC = () => {
       <div className="flex-1 flex flex-col min-h-0">
         <div className="px-4 py-3 border-b text-center space-y-1" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
-            math="t = \\tan\\!\\frac{x}{2} \\implies \\sin x = \\frac{2t}{1+t^2},\\; \\cos x = \\frac{1-t^2}{1+t^2},\\; dx = \\frac{2\\,dt}{1+t^2}"
+            math={'t = \\tan\\!\\frac{x}{2} \\implies \\sin x = \\frac{2t}{1+t^2},\\; \\cos x = \\frac{1-t^2}{1+t^2},\\; dx = \\frac{2\\,dt}{1+t^2}'}
             displayMode
             throttleMs={0}
           />

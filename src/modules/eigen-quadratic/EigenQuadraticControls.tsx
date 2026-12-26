@@ -23,7 +23,7 @@ export const EigenQuadraticControls: React.FC = () => {
   const quadLatex =
     viewMode === 'bilinear'
       ? `B(\\mathbf{u},\\mathbf{v}) = \\mathbf{u}^T A \\mathbf{v} = ${fmtNum(bilVal, 3)}`
-      : `q(x,y) = ${fmtNum(a, 2)}x^2 + ${fmtNum(2 * bSym, 2)}xy + ${fmtNum(c, 2)}y^2`
+      : `q(x,y) = ${fmtNum(a, 2)}x^2 ${bSym >= 0 ? '+' : '-'} ${fmtNum(Math.abs(2 * bSym), 2)}xy ${c >= 0 ? '+' : '-'} ${fmtNum(Math.abs(c), 2)}y^2`
 
   const setSymEntry = (nextA: number, nextB: number, nextC: number) => {
     setMatrix([

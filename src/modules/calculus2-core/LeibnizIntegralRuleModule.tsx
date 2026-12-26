@@ -29,7 +29,7 @@ const LirCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b text-center space-y-1" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math="I(\\alpha) = \\int_0^{\\alpha} e^{-\\alpha x}\\,dx \\implies I'(\\alpha) = \\underbrace{e^{-\\alpha^2}}_{\\text{boundary}} + \\underbrace{\\int_0^{\\alpha} (-x e^{-\\alpha x})\\,dx}_{\\text{interior}}"
+          math={"I(\\alpha) = \\int_0^{\\alpha} e^{-\\alpha x}\\,dx \\implies I'(\\alpha) = \\underbrace{e^{-\\alpha^2}}_{\\text{boundary}} + \\underbrace{\\int_0^{\\alpha} (-x e^{-\\alpha x})\\,dx}_{\\text{interior}}"}
           displayMode
           throttleMs={0}
         />
@@ -153,11 +153,11 @@ const LirControls: React.FC = () => {
         <div className="text-[11px] text-[#737373]">
           Feynman&apos;s trick
         </div>
-        <KaTeXBlock math="I(a) = \\int_0^{\\infty} e^{-ax}\\frac{\\sin x}{x}\\,dx" throttleMs={0} />
+        <KaTeXBlock math={'I(a) = \\int_0^{\\infty} e^{-ax}\\frac{\\sin x}{x}\\,dx'} throttleMs={0} />
         <p>
           Differentiate w.r.t. <span className="font-mono-num">a</span> to kill <span className="font-mono-num">1/x</span>:
         </p>
-        <KaTeXBlock math="I'(a) = -\\int_0^{\\infty} e^{-ax}\\sin x\\,dx = -\\frac{1}{a^2+1}" throttleMs={0} />
+        <KaTeXBlock math={"I'(a) = -\\int_0^{\\infty} e^{-ax}\\sin x\\,dx = -\\frac{1}{a^2+1}"} throttleMs={0} />
         <p>
           Integrate back using <span className="font-mono-num">I(∞) = 0</span> to get <span className="text-[#83c167] font-mono-num">I(0) = π/2</span>.
         </p>

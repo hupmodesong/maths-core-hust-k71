@@ -101,4 +101,38 @@ describe('HUST K71 expanded university syllabus coverage', () => {
       expect(bad.ok).toBe(false)
     }
   })
+
+  it('prevents JSX double-quoted double-backslash KaTeX bugs and validates static KaTeXBlock math props', () => {
+    const rawModules = (
+      import.meta as unknown as {
+        glob: (pattern: string, opts: { query: string; import: string; eager: boolean }) => Record<string, string>
+      }
+    ).glob('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true })
+
+    const entries = Object.entries(rawModules)
+    expect(entries.length).toBeGreaterThan(20)
+
+    const badAttrRe = /(?:math|latex|symbol)="[^"]*\\\\/
+    const staticKatexRe = /<KaTeXBlock\b[^>]*\bmath=\{(["'])((?:\\.|(?!\1).)*)\1\}/g
+    const staticPlainAttrRe = /<KaTeXBlock\b[^>]*\bmath="([^"]*)"/g
+
+    for (const [rel, content] of entries) {
+      expect(badAttrRe.test(content), `Double-backslash in JSX quoted attr in ${rel}`).toBe(false)
+
+      for (const m of content.matchAll(staticKatexRe)) {
+        const raw = m[2].replace(/\\\\/g, '\\').replace(/\\'/g, "'").replace(/\\"/g, '"')
+        expect(() =>
+          katex.renderToString(raw, { displayMode: true, throwOnError: true, strict: false }),
+          `Invalid static KaTeXBlock math in ${rel}: ${raw}`,
+        ).not.toThrow()
+      }
+
+      for (const m of content.matchAll(staticPlainAttrRe)) {
+        expect(() =>
+          katex.renderToString(m[1], { displayMode: true, throwOnError: true, strict: false }),
+          `Invalid plain-attr KaTeXBlock math in ${rel}: ${m[1]}`,
+        ).not.toThrow()
+      }
+    }
+  })
 })

@@ -62,7 +62,7 @@ export const KaTeXBlock: React.FC<KaTeXBlockProps> = React.memo(
 
     return (
       <span
-        className={className}
+        className={`${displayMode ? 'block max-w-full overflow-x-auto ' : ''}${className}`}
         dangerouslySetInnerHTML={{ __html: rendered.html }}
       />
     )

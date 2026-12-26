@@ -164,7 +164,7 @@ const TiControls: React.FC = () => {
         {coordMode !== 'spherical' ? (
           <ScrubbableNumberInput label="Height H" value={H} onChange={(v) => setField({ H: v })} step={0.1} min={0.6} max={3.0} precision={1} />
         ) : (
-          <ScrubbableNumberInput label="Polar angle φ_max (deg)" value={phiDeg} onChange={(v) => setField({ phiDeg: v })} step={5} min={15} max={180} precision={0} />
+          <ScrubbableNumberInput label="Polar angle φ max (deg)" value={phiDeg} onChange={(v) => setField({ phiDeg: v })} step={5} min={15} max={180} precision={0} />
         )}
       </div>
     </div>

@@ -66,7 +66,7 @@ export function evalLeibnizPreset(
     return {
       fnLatex: 'f(x) = x^2 e^{2x}',
       targetLatex: `f^{(${n})}(x)`,
-      resultLatex: `(${aN}x^2 + ${c1}x + ${c0})e^{2x}`,
+      resultLatex: `(${aN}x^2 + ${c1}x${c0 > 0 ? ` + ${c0}` : ''})e^{2x}`,
       evalF: (x) => x * x * Math.exp(a * x),
       evalDn: (x) => (aN * x * x + c1 * x + c0) * Math.exp(a * x),
       terms: [
@@ -97,13 +97,13 @@ export function evalLeibnizPreset(
 
   // log-linear: ln(1 + x)
   const sign = (n - 1) % 2 === 0 ? 1 : -1
-  const coeff = sign * factorial(Math.min(n - 1, 10))
+  const coeff = sign * factorial(n - 1)
   return {
     fnLatex: 'f(x) = \\ln(1+x)',
     targetLatex: `f^{(${n})}(x)`,
     resultLatex: `${sign < 0 ? '-' : ''}\\frac{(${n - 1})!}{(1+x)^{${n}}}`,
     evalF: (x) => (x > -0.95 ? Math.log(1 + x) : NaN),
-    evalDn: (x) => (x > -0.95 ? coeff / Math.pow(1 + x, Math.min(n, 11)) : NaN),
+    evalDn: (x) => (x > -0.95 ? coeff / Math.pow(1 + x, n) : NaN),
     terms: [
       { k: 0, binom: '—', uDeriv: '\\ln(1+x)', vDeriv: '(1+x)^{-1}', termLatex: `${sign < 0 ? '-' : ''}(${n - 1})!(1+x)^{-${n}}`, alive: true },
     ],
@@ -937,14 +937,16 @@ export function evalJordan2x2(
 
   const f1 = l1.toFixed(1)
   const f2 = l2.toFixed(1)
+  const linFactor = (v: number) =>
+    v === 0 ? '\\lambda' : `(\\lambda ${v > 0 ? '-' : '+'} ${Math.abs(v).toFixed(1)})`
   const jordanLatex = isDefective
     ? `J = \\begin{pmatrix}${f1} & 1\\\\ 0 & ${f1}\\end{pmatrix}`
     : `J = \\begin{pmatrix}${f1} & 0\\\\ 0 & ${f2}\\end{pmatrix}`
   const minimalPolyLatex = isDefective
-    ? `m_A(\\lambda) = (\\lambda - (${f1}))^2`
+    ? `m_A(\\lambda) = ${linFactor(l1)}^2`
     : sameEig
-      ? `m_A(\\lambda) = \\lambda - (${f1})`
-      : `m_A(\\lambda) = (\\lambda - (${f1}))(\\lambda - (${f2}))`
+      ? `m_A(\\lambda) = ${linFactor(l1)}`
+      : `m_A(\\lambda) = ${linFactor(l1)}${linFactor(l2)}`
 
   return {
     A,

@@ -156,7 +156,7 @@ const IftCanvas: React.FC = () => {
         />
       </div>
 
-      {/* 4-step HUST exam proof checklist */}
+      {/* 4-step proof checklist */}
       <div
         className="px-4 py-3 border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
@@ -172,13 +172,13 @@ const IftCanvas: React.FC = () => {
         <div className="p-2.5 rounded-md border" style={{ borderColor: '#1f1f1f' }}>
           <div className="text-[11px] text-[#737373]">Step 2 · Smoothness</div>
           <div className="mt-1 font-semibold text-[#83c167]">F ∈ C¹ on domain</div>
-          <div className="text-[#a3a3a3] mt-0.5">F_x, F_y exist & continuous</div>
+          <div className="text-[#a3a3a3] mt-0.5">F<sub>x</sub>, F<sub>y</sub> exist &amp; continuous</div>
         </div>
 
         <div className="p-2.5 rounded-md border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[11px] text-[#737373]">Step 3 · Nonzero F_y</div>
+          <div className="text-[11px] text-[#737373]">Step 3 · Nonzero F<sub>y</sub></div>
           <div className="mt-1 font-mono-num font-semibold" style={{ color: ev.isNonDegenerate ? '#83c167' : '#fc6255' }}>
-            F_y = {ev.Fy.toFixed(4)} {ev.isNonDegenerate ? '≠ 0' : '= 0'}
+            F<sub>y</sub> = {ev.Fy.toFixed(4)} {ev.isNonDegenerate ? '≠ 0' : '= 0'}
           </div>
           <div className="text-[#a3a3a3] mt-0.5">
             {ev.isNonDegenerate ? 'Local y = y(x) exists' : 'IFT fails (vertical tangent)'}
@@ -190,7 +190,7 @@ const IftCanvas: React.FC = () => {
           <div className="mt-1 font-mono-num font-semibold" style={{ color: ev.isNonDegenerate ? '#83c167' : '#fc6255' }}>
             y&apos;(x₀) = {ev.isNonDegenerate ? ev.dydx.toFixed(4) : 'undefined'}
           </div>
-          <div className="text-[#a3a3a3] mt-0.5">Computed via −F_x / F_y</div>
+          <div className="text-[#a3a3a3] mt-0.5">Computed via −F<sub>x</sub> / F<sub>y</sub></div>
         </div>
       </div>
     </div>
@@ -299,7 +299,7 @@ export const ImplicitFunctionTheoremModule: MathModuleContract = {
     },
   ],
   guidedSteps: [
-    { id: 'ift-1', prompt: 'Inspect all 4 green proof cards for the HUST exam arctan equation at (−1, 0).', hint: 'Confirm F = 0, F ∈ C¹, F_y = 2 ≠ 0, and y′(−1) = 3/2.' },
+    { id: 'ift-1', prompt: 'Inspect all 4 green proof cards for the arctan equation at (−1, 0).', hint: 'Confirm F = 0, F ∈ C¹, F_y = 2 ≠ 0, and y′(−1) = 3/2.' },
     { id: 'ift-2', prompt: 'Switch to the Ellipse preset and move (x₀, y₀) to (2, 0).', hint: 'At (2, 0), F_y = 2y = 0, so the tangent becomes vertical and IFT fails.' },
   ],
   glossary: [

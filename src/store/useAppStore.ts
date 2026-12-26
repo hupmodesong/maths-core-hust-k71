@@ -28,7 +28,7 @@ const safeStorage = createJSONStorage(() => ({
 export type ThemeMode = 'dark'
 export type SidebarGrouping = 'semester' | 'category'
 export type InspectorTab = 'learn' | 'explore'
-export type WorkspaceTab = 'learn' | 'practice' | 'materials'
+export type WorkspaceTab = 'learn' | 'materials'
 export type AppViewMode = 'module' | 'overview'
 
 export interface SavedBookmark {
@@ -101,7 +101,7 @@ interface AppState {
 }
 
 function normalizeWorkspaceTab(raw?: string): WorkspaceTab {
-  if (raw === 'practice' || raw === 'materials') return raw
+  if (raw === 'materials') return 'materials'
   return 'learn'
 }
 

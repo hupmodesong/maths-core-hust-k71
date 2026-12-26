@@ -248,7 +248,7 @@ export const LeibnizHigherDerivativesModule: MathModuleContract = {
     },
   ],
   guidedSteps: [
-    { id: 'lb-1', prompt: 'Inspect the default HUST Exam preset at n = 10 and verify only k = 0 and k = 1 survive.', hint: 'All rows with k ≥ 2 vanish because u′′(x) = 0.' },
+    { id: 'lb-1', prompt: 'Inspect the default (x+1)e^(x+3y) preset at n = 10 and verify only k = 0 and k = 1 survive.', hint: 'All rows with k ≥ 2 vanish because u′′(x) = 0.' },
     { id: 'lb-2', prompt: 'Switch to x²e^(2x) and scrub n from 1 to 6 to see k = 2 turn on at n ≥ 2.', hint: 'Notice the factor of 2^n, 2^(n−1), 2^(n−2) from the chain rule.' },
   ],
   glossary: [
