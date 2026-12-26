@@ -51,8 +51,7 @@ export const LiveExpressionLab: React.FC<LiveExpressionLabProps> = ({
     >
       <div className="flex items-center justify-between gap-2">
         <span
-          className="text-xs font-semibold"
-          style={{ color: 'var(--hl-amber)' }}
+          className="text-xs font-medium text-white"
         >
           Try Your Own Formula
         </span>
@@ -84,11 +83,7 @@ export const LiveExpressionLab: React.FC<LiveExpressionLabProps> = ({
         <button
           type="button"
           onClick={() => apply(draft)}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 cursor-pointer"
-          style={{
-            backgroundColor: 'var(--hl-amber)',
-            color: 'var(--hl-on-accent)',
-          }}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 cursor-pointer bg-white text-black hover:bg-[#e5e5e5] transition-colors"
         >
           <Play className="w-3 h-3" />
           <span>Plot</span>

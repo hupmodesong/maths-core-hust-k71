@@ -47,9 +47,9 @@ export function ParameterPanel<TState>({
               }}
               className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border text-xs outline-none cursor-pointer transition-colors hover:border-[var(--fg-muted)]"
               style={{
-                backgroundColor: 'var(--bg-canvas)',
-                borderColor: 'var(--border-grid)',
-                color: 'var(--fg-primary)',
+                backgroundColor: '#000000',
+                borderColor: '#1f1f1f',
+                color: '#ffffff',
               }}
             >
               {!activePresetId && <option value="">Custom parameters</option>}
@@ -75,8 +75,8 @@ export function ParameterPanel<TState>({
         <div
           className="rounded-lg border p-3 space-y-3"
           style={{
-            backgroundColor: 'var(--bg-canvas)',
-            borderColor: 'var(--border-grid)',
+            backgroundColor: '#000000',
+            borderColor: '#1f1f1f',
           }}
         >
           {sliders.map((s) => (

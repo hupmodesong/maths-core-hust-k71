@@ -25,10 +25,10 @@ const safeStorage = createJSONStorage(() => ({
   },
 }))
 
-export type ThemeMode = 'dark' | 'light'
+export type ThemeMode = 'dark'
 export type SidebarGrouping = 'semester' | 'category'
 export type InspectorTab = 'learn' | 'explore'
-export type WorkspaceTab = 'lab' | 'theory' | 'practice' | 'materials'
+export type WorkspaceTab = 'learn' | 'practice' | 'materials'
 export type AppViewMode = 'module' | 'overview'
 
 export interface SavedBookmark {
@@ -53,6 +53,7 @@ export interface ProgressBackup {
 }
 
 interface AppState {
+  /** Pure-black 3B1B studio is permanently dark. */
   theme: ThemeMode
   beginnerMode: boolean
   sidebarGrouping: SidebarGrouping
@@ -99,6 +100,11 @@ interface AppState {
   importProgressJson: (json: string) => { ok: boolean; error?: string }
 }
 
+function normalizeWorkspaceTab(raw?: string): WorkspaceTab {
+  if (raw === 'practice' || raw === 'materials') return raw
+  return 'learn'
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -110,7 +116,7 @@ export const useAppStore = create<AppState>()(
       inspectorCollapsed: false,
       controlsDrawerOpen: true,
       commandPaletteOpen: false,
-      activeWorkspaceTab: 'lab',
+      activeWorkspaceTab: 'learn',
       viewMode: 'module',
       activeCourseCode: 'MI1111E',
       activeModuleId: 'limits-epsilon-delta',
@@ -121,9 +127,8 @@ export const useAppStore = create<AppState>()(
       studyNotes: {},
       bookmarks: [],
 
-      toggleTheme: () =>
-        set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
-      setTheme: (theme) => set({ theme }),
+      toggleTheme: () => set({ theme: 'dark' }),
+      setTheme: () => set({ theme: 'dark' }),
       toggleBeginnerMode: () =>
         set((s) => ({ beginnerMode: !s.beginnerMode })),
       setSidebarGrouping: (sidebarGrouping) => set({ sidebarGrouping }),
@@ -150,9 +155,15 @@ export const useAppStore = create<AppState>()(
           activeModuleId,
           hoveredTermId: null,
           viewMode: 'module',
+          activeWorkspaceTab: 'learn',
         }),
       selectModule: (activeModuleId) =>
-        set({ activeModuleId, hoveredTermId: null, viewMode: 'module' }),
+        set({
+          activeModuleId,
+          hoveredTermId: null,
+          viewMode: 'module',
+          activeWorkspaceTab: 'learn',
+        }),
       toggleGuidedStep: (stepId) =>
         set((s) => ({
           completedStepIds: {
@@ -249,7 +260,6 @@ export const useAppStore = create<AppState>()(
       name: 'maths_core_hust_k71_v3',
       storage: safeStorage,
       partialize: (s) => ({
-        theme: s.theme,
         beginnerMode: s.beginnerMode,
         sidebarGrouping: s.sidebarGrouping,
         sidebarOpen: s.sidebarOpen,
@@ -264,12 +274,14 @@ export const useAppStore = create<AppState>()(
         bookmarks: s.bookmarks,
       }),
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<AppState>
-        const validTheme: ThemeMode = persisted.theme === 'light' ? 'light' : 'dark'
+        const persisted = (persistedState ?? {}) as Partial<AppState> & {
+          activeWorkspaceTab?: string
+        }
         return {
           ...currentState,
           ...persisted,
-          theme: validTheme,
+          theme: 'dark',
+          activeWorkspaceTab: normalizeWorkspaceTab(persisted.activeWorkspaceTab),
           hoveredTermId: null,
           viewMode: 'module',
         }

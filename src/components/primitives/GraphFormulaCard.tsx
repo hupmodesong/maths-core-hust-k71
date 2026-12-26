@@ -17,7 +17,8 @@ export const GraphFormulaCard: React.FC<GraphFormulaCardProps> = ({
     <div
       className="glass-panel rounded-lg border px-3 py-2 pointer-events-auto max-w-md shadow-sm"
       style={{
-        borderColor: 'var(--border-grid)',
+        backgroundColor: 'rgba(0, 0, 0, 0.86)',
+        borderColor: '#1f1f1f',
       }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -31,8 +32,8 @@ export const GraphFormulaCard: React.FC<GraphFormulaCardProps> = ({
             title={collapsed ? 'Show formula explanation' : 'Hide explanation'}
             className="p-0.5 rounded border shrink-0 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
             style={{
-              borderColor: 'var(--border-grid)',
-              color: 'var(--fg-secondary)',
+              borderColor: '#1f1f1f',
+              color: '#a3a3a3',
             }}
           >
             {collapsed ? (
@@ -48,8 +49,8 @@ export const GraphFormulaCard: React.FC<GraphFormulaCardProps> = ({
         <p
           className="mt-1 pt-1 border-t text-[11px] leading-snug"
           style={{
-            borderColor: 'var(--border-grid)',
-            color: 'var(--fg-secondary)',
+            borderColor: '#1f1f1f',
+            color: '#a3a3a3',
           }}
         >
           {explanation}

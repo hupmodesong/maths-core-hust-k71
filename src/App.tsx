@@ -8,11 +8,11 @@ import { CourseOverviewDashboard } from './components/layout/CourseOverviewDashb
 import { ALL_MODULES, getModuleById, getModulesForCourse } from './modules/registry'
 
 export const App: React.FC = () => {
-  const { theme, activeCourseCode, activeModuleId, viewMode } = useAppStore()
+  const { activeCourseCode, activeModuleId, viewMode } = useAppStore()
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+    document.documentElement.dataset.theme = 'dark'
+  }, [])
 
   const activeModule =
     getModuleById(activeModuleId) ??
@@ -23,8 +23,8 @@ export const App: React.FC = () => {
     <div
       className="h-screen w-screen flex overflow-hidden"
       style={{
-        backgroundColor: 'var(--bg-canvas)',
-        color: 'var(--fg-primary)',
+        backgroundColor: '#000000',
+        color: '#ffffff',
       }}
     >
       <CurriculumSidebar />

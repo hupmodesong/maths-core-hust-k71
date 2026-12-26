@@ -55,7 +55,7 @@ export function createSyllabusChapterModule(spec: SyllabusChapterSpec): MathModu
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
-            onClick={() => setActiveWorkspaceTab('theory')}
+            onClick={() => setActiveWorkspaceTab('learn')}
             className="px-3.5 py-2 rounded-lg border text-[12.5px] font-medium cursor-pointer"
             style={{
               borderColor: 'var(--border-strong)',
@@ -128,7 +128,7 @@ export function createSyllabusChapterModule(spec: SyllabusChapterSpec): MathModu
           </div>
           <button
             type="button"
-            onClick={() => setActiveWorkspaceTab('theory')}
+            onClick={() => setActiveWorkspaceTab('learn')}
             className="w-full px-3 py-2 rounded-lg border text-left text-[12px] flex items-center justify-between gap-2 cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
             style={{
               borderColor: 'var(--border-grid)',

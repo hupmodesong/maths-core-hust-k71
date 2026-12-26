@@ -7,11 +7,18 @@ import {
   taylorLagrangeBound,
 } from '../calculusTechniques'
 import {
+  complexRootsOfUnity,
   computeRrefSteps,
   det3x3Cofactors,
   svd2x2,
-  complexRootsOfUnity,
 } from '../linearAlgebraCore'
+import {
+  classifyHessian,
+  classifyLinearSystem2x2,
+  evalParametricCurve,
+  evalSurfacePartial,
+  solveForcedOscillator,
+} from '../multivarOde'
 
 describe('Year 1-2 core math engines', () => {
   it('solves distinct linear partial fractions accurately and reconstructs original rational value', () => {
@@ -153,5 +160,26 @@ describe('Year 1-2 core math engines', () => {
     const sumIm = roots.reduce((a, r) => a + r.im, 0)
     expect(sumRe).toBeCloseTo(0, 6)
     expect(sumIm).toBeCloseTo(0, 6)
+  })
+
+  it('computes symmetric mixed partial derivatives, Hessian tests, resonance, ODE systems, and circle curvature', () => {
+    const w = evalSurfacePartial('wave', 0.7, 1.1)
+    expect(w.fxy).toBeCloseTo(w.fyx, 8)
+
+    expect(classifyHessian(2, 0, 2).label).toBe('Local Minimum')
+    expect(classifyHessian(-2, 0, -2).label).toBe('Local Maximum')
+    expect(classifyHessian(1, 2, 1).label).toBe('Saddle Point')
+    expect(classifyHessian(1, 1, 1).label).toBe('Degenerate (Test Inconclusive)')
+
+    const resAtT10 = solveForcedOscillator(0, 2, 2, 2, 10.2)
+    expect(resAtT10.isNearResonance).toBe(true)
+    expect(resAtT10.resonanceGain).toBe(Infinity)
+
+    expect(classifyLinearSystem2x2(1, 0, 0, -1).classification).toBe('Saddle Point (Unstable)')
+    expect(classifyLinearSystem2x2(0, -1, 1, 0).classification).toBe('Center (Neutrally Stable)')
+    expect(classifyLinearSystem2x2(-0.5, -1, 1, -0.5).classification).toBe('Stable Spiral')
+
+    const c = evalParametricCurve('circle', 0.8, 2)
+    expect(c.curvature).toBeCloseTo(0.5, 4)
   })
 })

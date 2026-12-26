@@ -35,12 +35,17 @@ import { TrigSubstitutionModule } from './calculus-core/TrigSubstitutionModule'
 import { LHopitalModule } from './calculus-core/LHopitalModule'
 import { ImproperIntegralsModule } from './calculus-core/ImproperIntegralsModule'
 import { TaylorMaclaurinModule } from './calculus-core/TaylorMaclaurinModule'
+import { ParametricPolarCurvatureModule } from './calculus-core/ParametricPolarCurvatureModule'
 
 import { GaussianRrefModule } from './linear-core/GaussianRrefModule'
 import { DeterminantsCramerModule } from './linear-core/DeterminantsCramerModule'
 import { SvdGeometryModule } from './linear-core/SvdGeometryModule'
 import { ComplexNumbersModule } from './linear-core/ComplexNumbersModule'
 
+import { PartialDerivatives3DModule } from './calculus2-core/PartialDerivatives3DModule'
+import { ChainRuleImplicitModule } from './calculus2-core/ChainRuleImplicitModule'
+import { HessianExtremaModule } from './calculus2-core/HessianExtremaModule'
+import { SurfaceIntegralsFluxModule } from './calculus2-core/SurfaceIntegralsFluxModule'
 import { GradientTangentPlaneModule } from './calculus2-core/GradientTangentPlaneModule'
 import { LagrangeMultipliersModule } from './calculus2-core/LagrangeMultipliersModule'
 import { MultipleIntegralsModule } from './calculus2-core/MultipleIntegralsModule'
@@ -48,7 +53,10 @@ import { VectorCalculusTheoremsModule } from './calculus2-core/VectorCalculusThe
 
 import { SeriesConvergenceModule } from './calculus3-core/SeriesConvergenceModule'
 import { FirstOrderOdeModule } from './calculus3-core/FirstOrderOdeModule'
+import { OdeMethodsLabModule } from './calculus3-core/OdeMethodsLabModule'
 import { SecondOrderOdeModule } from './calculus3-core/SecondOrderOdeModule'
+import { NonHomogeneousOdeModule } from './calculus3-core/NonHomogeneousOdeModule'
+import { OdeSystemsPhaseModule } from './calculus3-core/OdeSystemsPhaseModule'
 import { LaplaceTransformModule } from './calculus3-core/LaplaceTransformModule'
 
 import { BayesTheoremModule } from './probstats-core/BayesTheoremModule'
@@ -65,7 +73,7 @@ const chaptersFor = (code: string) =>
   UPPER_DIVISION_CHAPTER_MODULES.filter((m) => m.courseCode === code)
 
 export const ALL_MODULES: MathModuleContract[] = [
-  // Semester 1 — Calculus I (MI1111E): 10 modules
+  // Semester 1 — Calculus I (MI1111E): 11 modules
   LimitsEpsilonDeltaModule,
   DerivativeGeometryModule,
   LHopitalModule,
@@ -75,6 +83,7 @@ export const ALL_MODULES: MathModuleContract[] = [
   PartialFractionsModule,
   ImproperIntegralsModule,
   CalculusStudioModule,
+  ParametricPolarCurvatureModule,
   TaylorMaclaurinModule,
 
   // Semester 1 — Linear Algebra (MI1141E): 10 modules
@@ -89,19 +98,26 @@ export const ALL_MODULES: MathModuleContract[] = [
   EigenQuadraticModule,
   SvdGeometryModule,
 
-  // Semester 2 — Calculus II (MI1121E): 6 modules
+  // Semester 2 — Calculus II (MI1121E): 10 modules
+  PartialDerivatives3DModule,
+  ChainRuleImplicitModule,
   GradientTangentPlaneModule,
+  HessianExtremaModule,
   LagrangeMultipliersModule,
   MultivariableJacobianModule,
   MultipleIntegralsModule,
   ContourIntegralModule,
+  SurfaceIntegralsFluxModule,
   VectorCalculusTheoremsModule,
 
-  // Semester 2 — Calculus III (MI1131E): 5 modules
+  // Semester 2 — Calculus III (MI1131E): 8 modules
   SeriesConvergenceModule,
   Calculus3Module,
   FirstOrderOdeModule,
+  OdeMethodsLabModule,
   SecondOrderOdeModule,
+  NonHomogeneousOdeModule,
+  OdeSystemsPhaseModule,
   LaplaceTransformModule,
 
   // Semester 3 — Discrete Mathematics (MI3010E): 4 modules

@@ -262,7 +262,7 @@ export const CourseOverviewDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveWorkspaceTab('lab')
+                  setActiveWorkspaceTab('learn')
                   selectCourse(currentModule.courseCode, currentModule.id)
                 }}
                 className="h-9 px-4 rounded-lg inline-flex items-center gap-2 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90"
@@ -407,7 +407,7 @@ export const CourseOverviewDashboard: React.FC = () => {
                       type="button"
                       onClick={() => {
                         if (mods[0]) {
-                          setActiveWorkspaceTab('lab')
+                          setActiveWorkspaceTab('learn')
                           selectCourse(course.code, mods[0].id)
                         }
                       }}
