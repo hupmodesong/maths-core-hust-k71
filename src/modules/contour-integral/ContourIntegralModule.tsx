@@ -33,7 +33,7 @@ const PRESETS: MathPreset<ContourState>[] = [
     id: 'ci-vortex',
     label: 'Rotational Vortex F = k(-y, x) (Work = 2kπR²)',
     tier: 'standard',
-    description: 'Slide radius R or strength k, or type any custom F(x,y) and path (x(t), y(t))!',
+    description: 'Adjust radius R or strength k to observe how work accumulates along the path.',
     state: { pExpr: '-k*y', qExpr: 'k*x', xExpr: 'R*cos(t)', yExpr: 'R*sin(t)', tMax: 6.2832, radius: 1.5, strength: 1.0, tFrac: 1 },
   },
   {

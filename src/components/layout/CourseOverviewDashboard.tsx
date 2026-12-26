@@ -99,11 +99,11 @@ export const CourseOverviewDashboard: React.FC = () => {
         {/* Hero Header */}
         <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b pb-6" style={{ borderColor: '#1f1f1f' }}>
           <div className="space-y-1.5">
-            <div className="font-mono-num text-[10.5px] uppercase tracking-[0.16em] text-[#666666]">
-              HUST K71 · 19 Courses · {stats.totalModules} Modules
+            <div className="text-[12px] text-[#737373]">
+              19 courses · {stats.totalModules} modules
             </div>
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-              Curriculum Overview
+              Curriculum
             </h1>
           </div>
 
@@ -161,15 +161,15 @@ export const CourseOverviewDashboard: React.FC = () => {
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             {
-              label: 'Modules Completed',
+              label: 'Modules completed',
               value: `${stats.completedModules}/${stats.totalModules}`,
             },
             {
-              label: 'Checkpoints Done',
+              label: 'Checkpoints done',
               value: `${stats.doneSteps}/${stats.totalSteps}`,
             },
             {
-              label: 'Practice Solved',
+              label: 'Practice solved',
               value: String(stats.solvedProblems),
             },
             {
@@ -185,7 +185,7 @@ export const CourseOverviewDashboard: React.FC = () => {
                 borderColor: '#1f1f1f',
               }}
             >
-              <div className="font-mono-num text-[10px] uppercase tracking-[0.12em] text-[#666666]">
+              <div className="text-[11.5px] text-[#737373]">
                 {kpi.label}
               </div>
               <div className="font-mono-num text-2xl font-semibold text-white">
@@ -205,7 +205,7 @@ export const CourseOverviewDashboard: React.FC = () => {
             }}
           >
             <div className="space-y-1.5">
-              <div className="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#666666]">
+              <div className="text-[11.5px] text-[#737373]">
                 Continue
               </div>
               <div className="flex items-center gap-2">
@@ -260,13 +260,12 @@ export const CourseOverviewDashboard: React.FC = () => {
             }}
           >
             <div className="flex items-center justify-between">
-              <div
-                className="font-mono-num text-[10px] uppercase tracking-[0.14em] flex items-center gap-1.5"
-                style={{ color: 'var(--fg-muted)' }}
-              >
-                <Bookmark className="w-3.5 h-3.5" />
-                <span>Saved Bookmarks</span>
-              </div>
+                <div
+                  className="text-[12px] text-[#737373] flex items-center gap-1.5"
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>Saved bookmarks</span>
+                </div>
               <span
                 className="font-mono-num text-[10px]"
                 style={{ color: 'var(--fg-muted)' }}
@@ -327,10 +326,7 @@ export const CourseOverviewDashboard: React.FC = () => {
           {semesters.map(({ sem, courses }) => (
             <div key={sem} className="space-y-3">
               <div className="flex items-center gap-3">
-                <h2
-                  className="font-mono-num text-[11px] uppercase tracking-[0.16em]"
-                  style={{ color: 'var(--fg-muted)' }}
-                >
+                <h2 className="text-[12.5px] font-medium text-[#737373]">
                   Semester {sem}
                 </h2>
                 <div

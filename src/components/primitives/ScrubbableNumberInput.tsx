@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 interface ScrubbableNumberInputProps {
   value: number
@@ -23,9 +23,6 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
 }) => {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value.toFixed(precision))
-  const dragRef = useRef<{ startX: number; startVal: number; moved: boolean } | null>(
-    null,
-  )
 
   useEffect(() => {
     if (!editing) {
@@ -34,35 +31,6 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
   }, [value, precision, editing])
 
   const clamp = (v: number) => Math.max(min, Math.min(max, v))
-
-  const onPointerDown = (e: React.PointerEvent<HTMLInputElement>) => {
-    if (editing) return
-    dragRef.current = { startX: e.clientX, startVal: value, moved: false }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-
-  const onPointerMove = (e: React.PointerEvent<HTMLInputElement>) => {
-    if (!dragRef.current) return
-    const dx = e.clientX - dragRef.current.startX
-    if (Math.abs(dx) > 3) dragRef.current.moved = true
-    if (dragRef.current.moved) {
-      const next = clamp(dragRef.current.startVal + dx * step * 0.25)
-      onChange(Number(next.toFixed(precision + 1)))
-    }
-  }
-
-  const finishPointer = (e: React.PointerEvent<HTMLInputElement>, allowFocusEdit: boolean) => {
-    if (!dragRef.current) return
-    const wasMoved = dragRef.current.moved
-    dragRef.current = null
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    }
-    if (allowFocusEdit && !wasMoved) {
-      setEditing(true)
-      e.currentTarget.select()
-    }
-  }
 
   const commitDraft = () => {
     setEditing(false)
@@ -74,51 +42,60 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
     }
   }
 
-  return (
-    <div className={`flex flex-col gap-0.5 ${className}`}>
-      {label && (
-        <span
-          className="font-mono-num text-[10px]"
-          style={{ color: 'var(--fg-secondary)' }}
-        >
-          {label}
-        </span>
-      )}
-      <input
-        type="text"
-        value={editing ? draft : value.toFixed(precision)}
-        onChange={(e) => setDraft(e.target.value)}
-        onFocus={(e) => {
-          if (!dragRef.current) {
-            setEditing(true)
-            e.currentTarget.select()
-          }
-        }}
-        onBlur={commitDraft}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            commitDraft()
-            e.currentTarget.blur()
-          }
-          if (e.key === 'Escape') {
-            setEditing(false)
-            setDraft(value.toFixed(precision))
-            e.currentTarget.blur()
-          }
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={(e) => finishPointer(e, true)}
-        onPointerCancel={(e) => finishPointer(e, false)}
-        title="Click or Tab to type, or drag horizontally to scrub"
-        className="w-full px-1.5 py-1 rounded border text-center font-mono-num text-xs outline-none transition-colors hover:border-[var(--fg-muted)]"
-        style={{
-          backgroundColor: 'var(--bg-canvas)',
-          borderColor: editing ? 'var(--hl-sky)' : 'var(--border-grid)',
-          color: 'var(--fg-primary)',
-          cursor: editing ? 'text' : 'ew-resize',
-        }}
-      />
-    </div>
+  const numberControl = editing ? (
+    <input
+      type="text"
+      autoFocus
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commitDraft}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          commitDraft()
+        }
+        if (e.key === 'Escape') {
+          setEditing(false)
+          setDraft(value.toFixed(precision))
+        }
+      }}
+      className="w-16 px-1.5 py-0.5 rounded border text-right font-mono-num text-[12px] outline-none bg-black text-white"
+      style={{ borderColor: '#404040' }}
+    />
+  ) : (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      className={
+        label
+          ? 'font-mono-num text-[12px] text-white hover:text-[#d4d4d4] cursor-text tabular-nums'
+          : 'w-full px-1.5 py-1 rounded border text-center font-mono-num text-xs bg-black text-white border-[#1f1f1f] hover:border-[#404040] cursor-text transition-colors'
+      }
+    >
+      {value.toFixed(precision)}
+    </button>
   )
+
+  // Standalone labeled parameter → clean 3B1B slider + readout
+  if (label) {
+    return (
+      <div className={`space-y-1.5 ${className}`}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] text-[#a3a3a3] truncate">{label}</span>
+          {numberControl}
+        </div>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={clamp(value)}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full"
+        />
+      </div>
+    )
+  }
+
+  // Compact unlabeled cell (used inside ParameterPanel / MatrixEditor)
+  return <div className={className}>{numberControl}</div>
 }

@@ -150,8 +150,8 @@ const LirControls: React.FC = () => {
       </div>
 
       <div className="p-3 rounded-md border space-y-2 text-[11px] leading-relaxed text-[#a3a3a3]" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Feynman&apos;s Classic Trick
+        <div className="text-[11px] text-[#737373]">
+          Feynman&apos;s trick
         </div>
         <KaTeXBlock math="I(a) = \\int_0^{\\infty} e^{-ax}\\frac{\\sin x}{x}\\,dx" throttleMs={0} />
         <p>

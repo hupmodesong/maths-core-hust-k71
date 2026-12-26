@@ -10,7 +10,7 @@ import {
 } from '../../math/hustCalcExtras'
 
 const PRESET_OPTIONS: { id: HigherPartialPresetId; label: string }[] = [
-  { id: 'hust-exp', label: 'HUST Exam: (x+1)e^(x+3y)' },
+  { id: 'hust-exp', label: '(x+1)e^(x+3y)' },
   { id: 'poly-cubic', label: 'Polynomial: 0.25x³y² + xy' },
   { id: 'trig-wave', label: 'Wave: sin(x)cos(y)' },
   { id: 'peano', label: 'Peano Counterexample (f_xy ≠ f_yx)' },
@@ -156,8 +156,8 @@ const HopCanvas: React.FC = () => {
 
         <div className="flex flex-col justify-between gap-1.5 px-3 py-2 rounded border" style={{ borderColor: '#1f1f1f' }}>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-              Schwarz Symmetry
+            <span className="text-[11px] text-[#737373]">
+              Schwarz symmetry
             </span>
             <span
               className="font-mono-num text-[11px] font-semibold"
@@ -182,7 +182,7 @@ const HopControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="text-[11.5px] text-[#737373]">
           Surface f(x, y)
         </div>
         {PRESET_OPTIONS.map((p) => (
@@ -235,7 +235,7 @@ export const HigherOrderPartialsModule: MathModuleContract = {
   },
   workedDerivations: [
     {
-      title: 'HUST Example: Compute f_xx, f_xy, f_yy & d²f for f(x,y) = (x+1)e^{x+3y}',
+      title: 'Example: f_xx, f_xy, f_yy & d²f for (x+1)e^{x+3y}',
       latex: 'f_x = (x+2)e^{x+3y},\\quad f_y = 3(x+1)e^{x+3y}',
       explanation: 'Differentiate once with respect to x (product rule) and once with respect to y (chain rule).',
     },

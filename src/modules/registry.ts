@@ -6,6 +6,7 @@ import { ChangeOfBasisModule } from './linear-transform/ChangeOfBasisModule'
 import { GramSchmidtModule } from './linear-transform/GramSchmidtModule'
 import { EigenQuadraticModule } from './eigen-quadratic/EigenQuadraticModule'
 import { SubspacesLeastSquaresModule } from './linear-core/SubspacesLeastSquaresModule'
+import { JordanCayleyHamiltonModule } from './linear-core/JordanCayleyHamiltonModule'
 import { LimitsEpsilonDeltaModule } from './calculus-studio/LimitsEpsilonDeltaModule'
 import { DerivativeGeometryModule } from './calculus-studio/DerivativeGeometryModule'
 import { FundamentalTheoremModule } from './calculus-studio/FundamentalTheoremModule'
@@ -42,6 +43,7 @@ import { WeierstrassReductionModule } from './calculus-core/WeierstrassReduction
 import { ImproperIntegralsModule } from './calculus-core/ImproperIntegralsModule'
 import { TaylorMaclaurinModule } from './calculus-core/TaylorMaclaurinModule'
 import { ParametricPolarCurvatureModule } from './calculus-core/ParametricPolarCurvatureModule'
+import { SequencesCauchyModule } from './calculus-core/SequencesCauchyModule'
 
 import { GaussianRrefModule } from './linear-core/GaussianRrefModule'
 import { DeterminantsCramerModule } from './linear-core/DeterminantsCramerModule'
@@ -59,9 +61,11 @@ import { MultipleIntegralsModule } from './calculus2-core/MultipleIntegralsModul
 import { TripleIntegralsModule } from './calculus2-core/TripleIntegralsModule'
 import { PotentialCurlDivModule } from './calculus2-core/PotentialCurlDivModule'
 import { LeibnizIntegralRuleModule } from './calculus2-core/LeibnizIntegralRuleModule'
+import { BanachFixedPointModule } from './calculus2-core/BanachFixedPointModule'
 import { VectorCalculusTheoremsModule } from './calculus2-core/VectorCalculusTheoremsModule'
 
 import { SeriesConvergenceModule } from './calculus3-core/SeriesConvergenceModule'
+import { UniformConvergenceModule } from './calculus3-core/UniformConvergenceModule'
 import { FirstOrderOdeModule } from './calculus3-core/FirstOrderOdeModule'
 import { OdeMethodsLabModule } from './calculus3-core/OdeMethodsLabModule'
 import { SecondOrderOdeModule } from './calculus3-core/SecondOrderOdeModule'
@@ -83,7 +87,8 @@ const chaptersFor = (code: string) =>
   UPPER_DIVISION_CHAPTER_MODULES.filter((m) => m.courseCode === code)
 
 export const ALL_MODULES: MathModuleContract[] = [
-  // Semester 1 — Calculus I (MI1111E): 16 modules
+  // Semester 1 — Calculus I (MI1111E): 17 modules
+  SequencesCauchyModule,
   LimitsEpsilonDeltaModule,
   DerivativeGeometryModule,
   LeibnizHigherDerivativesModule,
@@ -101,7 +106,7 @@ export const ALL_MODULES: MathModuleContract[] = [
   ParametricPolarCurvatureModule,
   TaylorMaclaurinModule,
 
-  // Semester 1 — Linear Algebra (MI1141E): 11 modules
+  // Semester 1 — Linear Algebra (MI1141E): 12 modules
   ComplexNumbersModule,
   GaussianRrefModule,
   DeterminantsCramerModule,
@@ -112,9 +117,10 @@ export const ALL_MODULES: MathModuleContract[] = [
   GramSchmidtModule,
   SubspacesLeastSquaresModule,
   EigenQuadraticModule,
+  JordanCayleyHamiltonModule,
   SvdGeometryModule,
 
-  // Semester 2 — Calculus II (MI1121E): 14 modules
+  // Semester 2 — Calculus II (MI1121E): 15 modules
   PartialDerivatives3DModule,
   HigherOrderPartialsModule,
   ChainRuleImplicitModule,
@@ -129,9 +135,11 @@ export const ALL_MODULES: MathModuleContract[] = [
   PotentialCurlDivModule,
   SurfaceIntegralsFluxModule,
   VectorCalculusTheoremsModule,
+  BanachFixedPointModule,
 
-  // Semester 2 — Calculus III (MI1131E): 8 modules
+  // Semester 2 — Calculus III (MI1131E): 9 modules
   SeriesConvergenceModule,
+  UniformConvergenceModule,
   Calculus3Module,
   FirstOrderOdeModule,
   OdeMethodsLabModule,

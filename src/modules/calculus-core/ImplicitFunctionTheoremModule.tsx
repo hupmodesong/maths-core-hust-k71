@@ -162,7 +162,7 @@ const IftCanvas: React.FC = () => {
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="p-2.5 rounded-md border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">Step 1 · On Curve</div>
+          <div className="text-[11px] text-[#737373]">Step 1 · On curve</div>
           <div className="mt-1 font-mono-num font-semibold" style={{ color: onCurve ? '#83c167' : '#fc6255' }}>
             F({x0.toFixed(2)}, {y0.toFixed(2)}) = {ev.F.toFixed(4)}
           </div>
@@ -170,13 +170,13 @@ const IftCanvas: React.FC = () => {
         </div>
 
         <div className="p-2.5 rounded-md border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">Step 2 · Smoothness</div>
+          <div className="text-[11px] text-[#737373]">Step 2 · Smoothness</div>
           <div className="mt-1 font-semibold text-[#83c167]">F ∈ C¹ on domain</div>
           <div className="text-[#a3a3a3] mt-0.5">F_x, F_y exist & continuous</div>
         </div>
 
         <div className="p-2.5 rounded-md border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">Step 3 · Non-Zero F_y</div>
+          <div className="text-[11px] text-[#737373]">Step 3 · Nonzero F_y</div>
           <div className="mt-1 font-mono-num font-semibold" style={{ color: ev.isNonDegenerate ? '#83c167' : '#fc6255' }}>
             F_y = {ev.Fy.toFixed(4)} {ev.isNonDegenerate ? '≠ 0' : '= 0'}
           </div>
@@ -186,7 +186,7 @@ const IftCanvas: React.FC = () => {
         </div>
 
         <div className="p-2.5 rounded-md border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">Step 4 · Slope Formula</div>
+          <div className="text-[11px] text-[#737373]">Step 4 · Slope formula</div>
           <div className="mt-1 font-mono-num font-semibold" style={{ color: ev.isNonDegenerate ? '#83c167' : '#fc6255' }}>
             y&apos;(x₀) = {ev.isNonDegenerate ? ev.dydx.toFixed(4) : 'undefined'}
           </div>
@@ -203,8 +203,8 @@ const IftControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Implicit Equation F(x, y) = 0
+        <div className="text-[11.5px] text-[#737373]">
+          Equation F(x, y) = 0
         </div>
         {IMPLICIT_PRESETS.map((p) => (
           <button
@@ -248,7 +248,7 @@ const IftControls: React.FC = () => {
           className="w-full px-3 py-1.5 rounded-md border text-[11px] font-medium cursor-pointer text-[#a3a3a3] hover:text-white"
           style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
         >
-          Reset to Exam Point
+          Reset point
         </button>
       </div>
     </div>
@@ -273,7 +273,7 @@ export const ImplicitFunctionTheoremModule: MathModuleContract = {
   },
   workedDerivations: [
     {
-      title: 'HUST Exam Problem: Prove y(x) exists near (−1, 0) and find y′(−1)',
+      title: 'Example: prove y(x) exists near (−1, 0) and find y′(−1)',
       latex: 'F(x,y) = \\arctan(y+x+1) + x^2y - 4x - 4 = 0, \\quad (x_0, y_0) = (-1, 0)',
       explanation: 'Verify all three theorem conditions first, then plug into −F_x/F_y.',
     },

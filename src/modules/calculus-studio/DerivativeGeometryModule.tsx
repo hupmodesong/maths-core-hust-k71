@@ -23,7 +23,7 @@ const PRESETS: MathPreset<DerivState>[] = [
     id: 'der-zoom',
     label: 'Secant -> Tangent Zoom: p·x² + q·sin(x)',
     tier: 'starter',
-    description: 'Type any custom f(x) or adjust p, q, then shrink dx -> 0 to watch secant snap onto f\'(x₀).',
+    description: 'Adjust p and q, then shrink dx → 0 to watch the secant line approach f\'(x₀).',
     state: { tab: 'zoom', expr: 'p*x^2 + q*sin(x)', x0: 1.0, dx: 0.8, p: 0.5, q: 1.0 },
   },
   {

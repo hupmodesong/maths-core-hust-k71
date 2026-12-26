@@ -161,8 +161,8 @@ const PcdControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Vector Field F = (P, Q)
+        <div className="text-[11.5px] text-[#737373]">
+          Vector field F = (P, Q)
         </div>
         {(Object.keys(FIELD_META) as VectorField2DPresetId[]).map((k) => (
           <button

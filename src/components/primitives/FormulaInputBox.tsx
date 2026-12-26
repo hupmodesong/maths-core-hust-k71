@@ -15,10 +15,8 @@ export const FormulaInputBox: React.FC<FormulaInputBoxProps> = ({
   label,
   latexPrefix,
   value,
-  onChange,
-  error,
-  hint,
 }) => {
+  const cleanLabel = label.replace(/^Custom\s+/i, '')
   const previewTex = useMemo(() => {
     const body = exprToLatex(value)
     return latexPrefix ? `${latexPrefix} = ${body}` : body
@@ -26,59 +24,15 @@ export const FormulaInputBox: React.FC<FormulaInputBoxProps> = ({
 
   return (
     <div
-      className="rounded-md border p-2.5 space-y-1.5"
-      style={{
-        backgroundColor: 'var(--bg-canvas)',
-        borderColor: 'var(--border-grid)',
-      }}
+      className="py-2 border-b space-y-1"
+      style={{ borderColor: '#1a1a1a' }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className="font-mono-num text-[10px] uppercase"
-          style={{ color: 'var(--hl-sky)' }}
-        >
-          {label}
-        </span>
-        {hint && (
-          <span
-            className="font-mono-num text-[9px]"
-            style={{ color: 'var(--fg-muted)' }}
-          >
-            {hint}
-          </span>
-        )}
+      <span className="block text-[11.5px] text-[#737373]">
+        {cleanLabel}
+      </span>
+      <div className="overflow-x-auto py-0.5 text-[13px]">
+        <KaTeXBlock math={previewTex} throttleMs={0} />
       </div>
-
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full px-2 py-1 rounded border font-mono-num text-xs outline-none transition-colors hover:border-[var(--fg-muted)] focus:border-[var(--hl-sky)]"
-        style={{
-          backgroundColor: 'var(--bg-panel)',
-          borderColor: error ? 'var(--hl-rose)' : 'var(--border-grid)',
-          color: 'var(--fg-primary)',
-        }}
-      />
-
-      <div
-        className="px-2 py-1 rounded border overflow-x-auto"
-        style={{
-          backgroundColor: 'var(--bg-panel)',
-          borderColor: 'var(--border-grid)',
-        }}
-      >
-        <KaTeXBlock math={previewTex} />
-      </div>
-
-      {error && (
-        <div
-          className="font-mono-num text-[10px]"
-          style={{ color: 'var(--hl-rose)' }}
-        >
-          Syntax pending (last valid plot active): {error}
-        </div>
-      )}
     </div>
   )
 }

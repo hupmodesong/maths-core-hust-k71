@@ -139,8 +139,8 @@ const LsqControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-2.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Target Vector b = (y₁, y₂, y₃, y₄)
+        <div className="text-[11.5px] text-[#737373]">
+          Target vector b = (y₁, y₂, y₃, y₄)
         </div>
         {FIXED_XS.map((x, i) => (
           <ScrubbableNumberInput

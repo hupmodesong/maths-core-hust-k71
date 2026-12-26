@@ -267,7 +267,7 @@ const InfCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math="\\text{TRAP: } \\frac{\\sin x - x}{x^3} \\not\\equiv \\frac{x - x}{x^3} = 0 \\qquad \\text{Actual limit} = -\\frac{1}{6}"
+          math="\\text{Trap: } \\frac{\\sin x - x}{x^3} \\not\\equiv \\frac{x - x}{x^3} = 0 \\qquad \\text{Actual limit} = -\\frac{1}{6}"
           displayMode
           throttleMs={0}
         />
@@ -342,7 +342,7 @@ const InfControls: React.FC = () => {
   const { mode, pairId, uVal, setMode, setPairId, setUVal } = useInfStore()
   const modes: { id: InfMode; label: string; sub: string }[] = [
     { id: 'table', label: 'Equivalent Table (u → 0)', sub: 'Zoom-in ratio proof f/g → 1' },
-    { id: 'hust-inf-zero', label: 'HUST Exam: ∞ · 0 Trick', sub: 'x²[ln(x²+5) − 2 ln x] → 5' },
+    { id: 'hust-inf-zero', label: '∞ · 0 product form', sub: 'x²[ln(x²+5) − 2 ln x] → 5' },
     { id: 'one-pow-inf', label: '1^∞ Power Form', sub: '(1 + 3/x)^x → e³' },
     { id: 'trap', label: 'Cancellation Trap', sub: 'Why sin x − x ≁ 0 inside sums' },
   ]
@@ -350,8 +350,8 @@ const InfControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Demonstration Mode
+        <div className="text-[11.5px] text-[#737373]">
+          Mode
         </div>
         {modes.map((m) => (
           <button
@@ -373,8 +373,8 @@ const InfControls: React.FC = () => {
 
       {mode === 'table' && (
         <div className="space-y-3 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-            Infinitesimal Pair
+          <div className="text-[11.5px] text-[#737373]">
+            Pair
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {INF_PAIRS.map((p) => (
@@ -427,7 +427,7 @@ export const InfinitesimalsLimitsModule: MathModuleContract = {
   },
   workedDerivations: [
     {
-      title: 'HUST Exam Problem: Evaluate lim_{x→+∞} x²[ln(x²+5) − 2 ln x]',
+      title: 'Example: lim_{x→+∞} x²[ln(x²+5) − 2 ln x]',
       latex: 'x^2[\\ln(x^2+5) - \\ln(x^2)] = x^2 \\ln\\!\\left(1 + \\frac{5}{x^2}\\right)',
       explanation: 'Merge the logarithms first to convert ∞ − ∞ into ∞ · 0.',
     },

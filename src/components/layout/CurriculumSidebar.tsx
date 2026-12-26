@@ -99,8 +99,8 @@ export const CurriculumSidebar: React.FC = () => {
         className="h-11 px-3.5 border-b flex items-center justify-between shrink-0"
         style={{ borderColor: '#1f1f1f' }}
       >
-        <span className="font-mono-num text-[11px] font-semibold tracking-[0.16em] uppercase text-white">
-          HUST K71
+        <span className="text-[13px] font-medium text-white">
+          Math Studio
         </span>
         <button
           type="button"
@@ -165,7 +165,7 @@ export const CurriculumSidebar: React.FC = () => {
         ) : (
           semesters.map(({ sem, courses }) => (
             <div key={sem} className="space-y-1">
-              <div className="px-2 pb-1 font-mono-num text-[9.5px] uppercase tracking-[0.16em] text-[#555555]">
+              <div className="px-2 pb-1 text-[11px] font-medium text-[#555555]">
                 Semester {sem}
               </div>
 

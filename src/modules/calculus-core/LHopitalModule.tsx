@@ -59,7 +59,7 @@ const LH_PRESETS: LhPreset[] = [
   },
   {
     id: 'hust-inf-zero',
-    label: 'HUST Exam: x²[ln(x²+5) − 2 ln x] as x → +∞',
+    label: 'x²[ln(x²+5) − 2 ln x] as x → +∞',
     form: '∞ · 0 → 0/0',
     a: Infinity,
     f: (x) => (x > 0.1 ? Math.log(1 + 5 / (x * x)) : NaN),
@@ -188,8 +188,8 @@ const LHopitalControls: React.FC = () => {
   const { id, setId } = useLhStore()
   return (
     <div className="space-y-2">
-      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-        Indeterminate Limit Preset
+      <div className="text-[11.5px] text-[#737373]">
+        Indeterminate limit
       </div>
       {LH_PRESETS.map((p) => (
         <button
@@ -229,7 +229,7 @@ export const LHopitalModule: MathModuleContract = {
   },
   workedDerivations: [
     {
-      title: 'HUST Exam Problem: Rewrite ∞ · 0 as 0/0',
+      title: 'Rewrite ∞ · 0 as 0/0',
       latex: '\\lim_{x\\to+\\infty} x^2[\\ln(x^2+5)-2\\ln x] = \\lim_{x\\to+\\infty} x^2\\ln\\!\\left(1+\\frac{5}{x^2}\\right) = \\lim_{x\\to+\\infty}\\frac{\\ln(1+5/x^2)}{1/x^2}',
       explanation: 'Combine logarithms using 2 ln x = ln(x²), then move x² to the denominator as 1/x².',
     },

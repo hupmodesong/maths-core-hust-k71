@@ -134,7 +134,7 @@ export interface ImplicitPresetMeta {
 export const IMPLICIT_PRESETS: ImplicitPresetMeta[] = [
   {
     id: 'hust-arctan',
-    label: 'HUST Exam: arctan(y+x+1)+x²y−4x−4=0',
+    label: 'arctan(y+x+1) + x²y − 4x − 4 = 0',
     latex: '\\arctan(y+x+1) + x^2y - 4x - 4 = 0',
     defaultPt: [-1, 0],
     fxLatex: 'F_x = \\frac{1}{(y+x+1)^2+1} + 2xy - 4',
@@ -376,7 +376,7 @@ export function evalHigherPartialPreset(
     const df = fx * dx + fy * dy
     const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
     return {
-      label: 'HUST Exam: (x+1)e^(x+3y)',
+      label: '(x+1)e^(x+3y)',
       latex: 'f(x,y) = (x+1)e^{x+3y}',
       f,
       fx,
@@ -644,4 +644,317 @@ export function solveLeastSquaresLine(points: [number, number][]): LeastSquaresR
     orthoDot1 += x * e
   }
   return { c0, c1, residuals, rss, orthoDot0, orthoDot1 }
+}
+
+/* -------------------------------------------------------------------------- */
+/* German Analysis 1–2 & Lineare Algebra 2 Engines (TUM / RWTH Aachen)        */
+/* -------------------------------------------------------------------------- */
+
+export type SequencePresetId =
+  | 'euler-e'
+  | 'alt-harmonic'
+  | 'heron-sqrt2'
+  | 'sin-bounded'
+  | 'harmonic-div'
+
+export interface SequenceEvalResult {
+  label: string
+  latex: string
+  terms: number[]
+  limit: number | null
+  converges: boolean
+  cauchyTailSpread: number
+  firstNInsideEps: number | null
+  note: string
+}
+
+export function evalSequencePreset(
+  presetId: SequencePresetId,
+  nMaxRaw: number,
+  epsRaw: number,
+): SequenceEvalResult {
+  const nMax = Math.max(8, Math.min(40, Math.round(nMaxRaw)))
+  const eps = Math.max(0.02, Math.min(0.6, epsRaw))
+  const terms: number[] = []
+
+  let label = ''
+  let latex = ''
+  let limit: number | null = null
+  let note = ''
+
+  if (presetId === 'euler-e') {
+    label = '(1 + 1/n)^n → e'
+    latex = 'a_n = \\left(1 + \\frac{1}{n}\\right)^n \\longrightarrow e \\approx 2.7183'
+    limit = Math.E
+    note = 'Monotonically increasing and bounded above by 3, so it converges by completeness.'
+    for (let n = 1; n <= nMax; n++) terms.push(Math.pow(1 + 1 / n, n))
+  } else if (presetId === 'alt-harmonic') {
+    label = '(−1)^n / n → 0'
+    latex = 'a_n = \\frac{(-1)^n}{n} \\longrightarrow 0'
+    limit = 0
+    note = 'Oscillates across zero with shrinking amplitude; satisfies the Cauchy criterion.'
+    for (let n = 1; n <= nMax; n++) terms.push(Math.pow(-1, n) / n)
+  } else if (presetId === 'heron-sqrt2') {
+    label = 'Heron iteration → √2'
+    latex = 'a_{n+1} = \\frac{1}{2}\\left(a_n + \\frac{2}{a_n}\\right),\\; a_1 = 2 \\longrightarrow \\sqrt{2}'
+    limit = Math.SQRT2
+    note = 'Quadratic convergence: the number of correct digits roughly doubles each step.'
+    let a = 2
+    for (let n = 1; n <= nMax; n++) {
+      terms.push(a)
+      a = 0.5 * (a + 2 / a)
+    }
+  } else if (presetId === 'sin-bounded') {
+    label = 'sin(n) (bounded, non-convergent)'
+    latex = 'a_n = \\sin(n) \\in [-1, 1]'
+    limit = null
+    note = 'No limit exists, yet Bolzano–Weierstrass guarantees a convergent subsequence in [−1, 1].'
+    for (let n = 1; n <= nMax; n++) terms.push(Math.sin(n))
+  } else {
+    label = 'Harmonic partial sums H_n'
+    latex = 'H_n = \\sum_{k=1}^{n} \\frac{1}{k} \\longrightarrow +\\infty'
+    limit = null
+    note = 'Increments shrink to 0, yet H_{2n} − H_n ≥ 1/2 forever, violating the Cauchy criterion.'
+    let s = 0
+    for (let n = 1; n <= nMax; n++) {
+      s += 1 / n
+      terms.push(s)
+    }
+  }
+
+  const tailStart = Math.floor(nMax / 2)
+  let tailMin = Infinity
+  let tailMax = -Infinity
+  for (let i = tailStart; i < nMax; i++) {
+    tailMin = Math.min(tailMin, terms[i])
+    tailMax = Math.max(tailMax, terms[i])
+  }
+  const cauchyTailSpread = tailMax - tailMin
+
+  let firstNInsideEps: number | null = null
+  if (limit !== null) {
+    for (let i = 0; i < nMax; i++) {
+      const restAllIn = terms.slice(i).every((v) => Math.abs(v - limit!) < eps)
+      if (restAllIn) {
+        firstNInsideEps = i + 1
+        break
+      }
+    }
+  }
+
+  return {
+    label,
+    latex,
+    terms,
+    limit,
+    converges: limit !== null,
+    cauchyTailSpread,
+    firstNInsideEps,
+    note,
+  }
+}
+
+export type UniformConvPresetId = 'xn-power' | 'sliding-bump' | 'sin-over-n'
+
+export interface UniformConvResult {
+  label: string
+  latex: string
+  uniform: boolean
+  supError: number
+  intFn: number
+  intLim: number
+  evalFn: (x: number) => number
+  evalLim: (x: number) => number
+}
+
+export function evalUniformConvPreset(
+  presetId: UniformConvPresetId,
+  nRaw: number,
+): UniformConvResult {
+  const n = Math.max(1, Math.min(30, Math.round(nRaw)))
+  if (presetId === 'xn-power') {
+    return {
+      label: 'x^n on [0, 1]',
+      latex: 'f_n(x) = x^n \\longrightarrow f(x) = \\begin{cases}0 & 0\\le x<1\\\\ 1 & x=1\\end{cases}',
+      uniform: false,
+      supError: 1,
+      intFn: 1 / (n + 1),
+      intLim: 0,
+      evalFn: (x) => Math.pow(Math.max(0, Math.min(1, x)), n),
+      evalLim: (x) => (x >= 0.999 ? 1 : 0),
+    }
+  }
+  if (presetId === 'sliding-bump') {
+    return {
+      label: 'nx / (1 + n²x²) on [0, 1]',
+      latex: 'f_n(x) = \\frac{nx}{1 + n^2 x^2} \\longrightarrow 0 \\quad (\\sup |f_n| = \\tfrac{1}{2})',
+      uniform: false,
+      supError: 0.5,
+      intFn: Math.log(1 + n * n) / (2 * n),
+      intLim: 0,
+      evalFn: (x) => (n * x) / (1 + n * n * x * x),
+      evalLim: () => 0,
+    }
+  }
+  return {
+    label: 'sin(nπx) / n on [0, 1]',
+    latex: 'f_n(x) = \\frac{\\sin(n\\pi x)}{n} \\rightrightarrows 0 \\quad (\\|f_n\\|_\\infty = 1/n)',
+    uniform: true,
+    supError: 1 / n,
+    intFn: (1 - Math.cos(n * Math.PI)) / (n * n * Math.PI),
+    intLim: 0,
+    evalFn: (x) => Math.sin(n * Math.PI * x) / n,
+    evalLim: () => 0,
+  }
+}
+
+export type BanachPresetId = 'cos-fixed' | 'linear-contraction' | 'heron-root'
+
+export interface BanachCobwebResult {
+  label: string
+  latex: string
+  evalT: (x: number) => number
+  q: number
+  isContraction: boolean
+  fixedPoint: number | null
+  iterates: number[]
+  aPrioriBound: number | null
+  actualError: number | null
+}
+
+export function evalBanachCobweb(
+  presetId: BanachPresetId,
+  x0: number,
+  stepsRaw: number,
+  qLinear = 0.6,
+): BanachCobwebResult {
+  const steps = Math.max(1, Math.min(15, Math.round(stepsRaw)))
+  let label = ''
+  let latex = ''
+  let evalT: (x: number) => number
+  let q = 0.5
+  let fixedPoint: number | null = null
+
+  if (presetId === 'cos-fixed') {
+    label = 'T(x) = cos(x)'
+    latex = 'x_{n+1} = \\cos(x_n),\\quad q = \\max_{[0,1]}|\\sin x| \\approx 0.8415'
+    evalT = Math.cos
+    q = Math.sin(1)
+    fixedPoint = 0.7390851332
+  } else if (presetId === 'linear-contraction') {
+    label = 'T(x) = qx + 1'
+    latex = `x_{n+1} = ${qLinear.toFixed(2)}\\,x_n + 1,\\quad q = ${qLinear.toFixed(2)}`
+    evalT = (x) => qLinear * x + 1
+    q = qLinear
+    fixedPoint = qLinear < 0.999 ? 1 / (1 - qLinear) : null
+  } else {
+    label = 'T(x) = ½(x + 2/x)'
+    latex = 'x_{n+1} = \\frac{1}{2}\\left(x_n + \\frac{2}{x_n}\\right),\\quad x^* = \\sqrt{2}'
+    evalT = (x) => 0.5 * (x + 2 / Math.max(0.2, x))
+    q = 0.5
+    fixedPoint = Math.SQRT2
+  }
+
+  const iterates: number[] = [x0]
+  for (let i = 0; i < steps; i++) {
+    const nxt = evalT(iterates[i])
+    iterates.push(Math.max(-20, Math.min(20, nxt)))
+  }
+
+  const isContraction = q < 1
+  const d01 = Math.abs(iterates[1] - iterates[0])
+  const aPrioriBound = isContraction ? (Math.pow(q, steps) / (1 - q)) * d01 : null
+  const actualError = fixedPoint !== null ? Math.abs(iterates[steps] - fixedPoint) : null
+
+  return {
+    label,
+    latex,
+    evalT,
+    q,
+    isContraction,
+    fixedPoint,
+    iterates,
+    aPrioriBound,
+    actualError,
+  }
+}
+
+export interface Jordan2x2Result {
+  A: [[number, number], [number, number]]
+  Ak: [[number, number], [number, number]]
+  trace: number
+  det: number
+  chResidualNorm: number
+  isDefective: boolean
+  jordanLatex: string
+  minimalPolyLatex: string
+  orbit: [number, number][]
+}
+
+export function evalJordan2x2(
+  l1: number,
+  l2: number,
+  shear: number,
+  kRaw: number,
+): Jordan2x2Result {
+  const k = Math.max(1, Math.min(8, Math.round(kRaw)))
+  const A: [[number, number], [number, number]] = [
+    [l1, shear],
+    [0, l2],
+  ]
+  const trace = l1 + l2
+  const det = l1 * l2
+
+  // p(A) = A^2 - trace*A + det*I
+  const A2 = [
+    [A[0][0] * A[0][0] + A[0][1] * A[1][0], A[0][0] * A[0][1] + A[0][1] * A[1][1]],
+    [A[1][0] * A[0][0] + A[1][1] * A[1][0], A[1][0] * A[0][1] + A[1][1] * A[1][1]],
+  ]
+  const R = [
+    [A2[0][0] - trace * A[0][0] + det, A2[0][1] - trace * A[0][1]],
+    [A2[1][0] - trace * A[1][0], A2[1][1] - trace * A[1][1] + det],
+  ]
+  const chResidualNorm = Math.hypot(R[0][0], R[0][1], R[1][0], R[1][1])
+
+  const sameEig = Math.abs(l1 - l2) < 1e-4
+  const isDefective = sameEig && Math.abs(shear) > 1e-4
+
+  const a11 = Math.pow(l1, k)
+  const a22 = Math.pow(l2, k)
+  const a12 = sameEig
+    ? k * Math.pow(l1, k - 1) * shear
+    : (shear * (Math.pow(l1, k) - Math.pow(l2, k))) / (l1 - l2)
+  const Ak: [[number, number], [number, number]] = [
+    [a11, a12],
+    [0, a22],
+  ]
+
+  const orbit: [number, number][] = [[0.3, 1.0]]
+  for (let i = 0; i < k; i++) {
+    const [vx, vy] = orbit[i]
+    orbit.push([l1 * vx + shear * vy, l2 * vy])
+  }
+
+  const f1 = l1.toFixed(1)
+  const f2 = l2.toFixed(1)
+  const jordanLatex = isDefective
+    ? `J = \\begin{pmatrix}${f1} & 1\\\\ 0 & ${f1}\\end{pmatrix}`
+    : `J = \\begin{pmatrix}${f1} & 0\\\\ 0 & ${f2}\\end{pmatrix}`
+  const minimalPolyLatex = isDefective
+    ? `m_A(\\lambda) = (\\lambda - (${f1}))^2`
+    : sameEig
+      ? `m_A(\\lambda) = \\lambda - (${f1})`
+      : `m_A(\\lambda) = (\\lambda - (${f1}))(\\lambda - (${f2}))`
+
+  return {
+    A,
+    Ak,
+    trace,
+    det,
+    chResidualNorm,
+    isDefective,
+    jordanLatex,
+    minimalPolyLatex,
+    orbit,
+  }
 }

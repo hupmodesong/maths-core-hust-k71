@@ -20,9 +20,13 @@ import {
   solveForcedOscillator,
 } from '../multivarOde'
 import {
+  evalBanachCobweb,
   evalHigherPartialPreset,
   evalImplicitPreset,
+  evalJordan2x2,
   evalLeibnizPreset,
+  evalSequencePreset,
+  evalUniformConvPreset,
   evalVectorField2D,
   extractImplicitContourSegments,
   findLagrangeMvtPoint,
@@ -260,5 +264,31 @@ describe('Year 1-2 core math engines', () => {
     ])
     expect(fit.orthoDot0).toBeCloseTo(0, 8)
     expect(fit.orthoDot1).toBeCloseTo(0, 8)
+  })
+
+  it('verifies German Analysis 1-2 & Lineare Algebra 2 engines (Sequences, Uniform Conv, Banach, Jordan/CH)', () => {
+    const alt = evalSequencePreset('alt-harmonic', 20, 0.1)
+    expect(alt.converges).toBe(true)
+    expect(alt.firstNInsideEps).toBe(11)
+
+    const harm = evalSequencePreset('harmonic-div', 20, 0.1)
+    expect(harm.converges).toBe(false)
+
+    const xn = evalUniformConvPreset('xn-power', 10)
+    expect(xn.uniform).toBe(false)
+    expect(xn.supError).toBe(1)
+
+    const sn = evalUniformConvPreset('sin-over-n', 10)
+    expect(sn.uniform).toBe(true)
+    expect(sn.supError).toBeCloseTo(0.1, 6)
+
+    const bfp = evalBanachCobweb('linear-contraction', 0, 12, 0.5)
+    expect(bfp.fixedPoint).toBeCloseTo(2, 6)
+    expect(bfp.actualError!).toBeLessThanOrEqual(bfp.aPrioriBound! + 1e-9)
+
+    const j = evalJordan2x2(2, 2, 1, 3)
+    expect(j.isDefective).toBe(true)
+    expect(j.chResidualNorm).toBeCloseTo(0, 8)
+    expect(j.Ak[0][1]).toBeCloseTo(12, 6)
   })
 })

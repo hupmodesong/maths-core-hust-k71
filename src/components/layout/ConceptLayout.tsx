@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bookmark,
-  Check,
   ChevronDown,
   SlidersHorizontal,
   X,
@@ -31,28 +30,20 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
   const {
     activeWorkspaceTab,
     controlsDrawerOpen,
-    completedStepIds,
     hoveredTermId,
-    studyNotes,
     bookmarks,
     setActiveWorkspaceTab,
     toggleControlsDrawer,
-    toggleGuidedStep,
-    setStudyNote,
     addBookmark,
     removeBookmark,
   } = useAppStore()
 
   const [expandedStep, setExpandedStep] = useState<number | null>(0)
-  const [checkpointsOpen, setCheckpointsOpen] = useState(false)
-  const [notesOpen, setNotesOpen] = useState(false)
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     setExpandedStep(0)
-    setCheckpointsOpen(false)
-    setNotesOpen(false)
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [module.id, activeWorkspaceTab])
 
@@ -69,20 +60,15 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
   const activeTerm = anatomy?.terms.find((t) => t.id === hoveredTermId) ?? null
   const existingBookmark = bookmarks.find((b) => b.moduleId === module.id)
 
-  const totalGuided = module.guidedSteps.length
-  const doneGuided = module.guidedSteps.filter((s) => !!completedStepIds[s.id]).length
-
   const { CanvasComponent, ControlsComponent } = module
 
   const controlsContent = (
-    <div className="space-y-4">
-      <ModuleErrorBoundary
-        key={`${module.id}-controls`}
-        scopeLabel={`${module.title} Controls`}
-      >
-        <ControlsComponent />
-      </ModuleErrorBoundary>
-    </div>
+    <ModuleErrorBoundary
+      key={`${module.id}-controls`}
+      scopeLabel={`${module.title} controls`}
+    >
+      <ControlsComponent />
+    </ModuleErrorBoundary>
   )
 
   return (
@@ -90,7 +76,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
       className="flex-1 flex flex-col min-h-0 overflow-hidden"
       style={{ backgroundColor: '#000000' }}
     >
-      {/* Clean 3-Tab Sub-Navigation Strip */}
+      {/* Top 3-tab strip */}
       <div
         className="no-print border-b px-4 sm:px-6 shrink-0"
         style={{ backgroundColor: '#000000', borderColor: '#1f1f1f' }}
@@ -112,7 +98,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                 >
                   {tab.label}
                   {tab.id === 'practice' && practiceCount > 0 && (
-                    <span className="ml-1.5 font-mono-num text-[10px] text-[#555555]">
+                    <span className="ml-1.5 font-mono-num text-[10.5px] text-[#555555]">
                       {practiceCount}
                     </span>
                   )}
@@ -127,7 +113,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                 <button
                   type="button"
                   onClick={toggleControlsDrawer}
-                  className="hidden lg:inline-flex h-7 px-2.5 rounded-md border items-center gap-1.5 text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
+                  className="hidden lg:inline-flex h-7 px-2.5 rounded-md border items-center gap-1.5 text-[11.5px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
                   style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -136,7 +122,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                 <button
                   type="button"
                   onClick={() => setMobileControlsOpen(true)}
-                  className="lg:hidden h-7 px-2.5 rounded-md border inline-flex items-center gap-1.5 text-[11px] text-white cursor-pointer"
+                  className="lg:hidden h-7 px-2.5 rounded-md border inline-flex items-center gap-1.5 text-[11.5px] text-white cursor-pointer"
                   style={{ borderColor: '#2e2e2e', backgroundColor: '#090909' }}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -174,32 +160,32 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
         </div>
       </div>
 
-      {/* Main Scrollable Viewport */}
+      {/* Main scroll area */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
         {activeWorkspaceTab === 'learn' && (
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-7 pb-20">
-            {/* 1. Title & Plain-English Intuition (Always Visible First!) */}
-            <header className="space-y-2.5 max-w-3xl">
-              <div className="font-mono-num text-[10.5px] uppercase tracking-[0.16em] text-[#666666]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-24">
+            {/* Title & plain intuition */}
+            <header className="space-y-2 max-w-3xl">
+              <div className="text-[12px] text-[#737373]">
                 {module.courseCode}
                 {course ? ` · ${course.name}` : ''}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+              <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-white">
                 {module.title}
               </h1>
-              <p className="text-[15px] text-[#b3b3b3] leading-relaxed">
+              <p className="text-[14.5px] text-[#a3a3a3] leading-relaxed">
                 {module.beginnerSummary}
               </p>
             </header>
 
-            {/* 2. 3Blue1Brown Color-Coded Formula Breakdown */}
+            {/* Formula centerpiece */}
             <FormulaAnatomyBar module={module} />
 
-            {/* 3. Full-Width Visual / Algebraic Stage + Clean Controls */}
+            {/* Interactive canvas + slider controls */}
             <section
               className={`grid gap-4 items-stretch ${
                 controlsDrawerOpen
-                  ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px]'
+                  ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]'
                   : 'grid-cols-1'
               }`}
             >
@@ -246,8 +232,8 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                   }}
                 >
                   <div
-                    className="pb-2 mb-3 border-b font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#666666]"
-                    style={{ borderColor: '#1f1f1f' }}
+                    className="pb-2 mb-3 border-b text-[12px] text-[#737373]"
+                    style={{ borderColor: '#1a1a1a' }}
                   >
                     Controls
                   </div>
@@ -256,44 +242,40 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
               )}
             </section>
 
-            {/* 4. Deep Dive Sections (Derivations, Theorems, Glossary, Checkpoints, Notes) */}
-            <div className="max-w-4xl space-y-8 pt-2">
+            {/* De-boxed editorial sections */}
+            <div className="max-w-3xl space-y-10 pt-2">
               {module.workedDerivations && module.workedDerivations.length > 0 && (
                 <section className="space-y-3">
                   <div
                     className="pb-2 border-b flex items-center justify-between"
-                    style={{ borderColor: '#1f1f1f' }}
+                    style={{ borderColor: '#1a1a1a' }}
                   >
-                    <h2 className="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#a3a3a3]">
-                      Step-by-Step Worked Derivation
+                    <h2 className="text-[13px] font-medium text-[#d4d4d4]">
+                      Worked derivation
                     </h2>
                     <button
                       type="button"
                       onClick={() => setExpandedStep(expandedStep === -1 ? 0 : -1)}
-                      className="font-mono-num text-[10.5px] text-[#737373] hover:text-white cursor-pointer"
+                      className="text-[11.5px] text-[#737373] hover:text-white cursor-pointer"
                     >
-                      {expandedStep === -1 ? 'Collapse all' : 'Expand all'}
+                      {expandedStep === -1 ? 'Collapse' : 'Show all'}
                     </button>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="divide-y" style={{ borderColor: '#141414' }}>
                     {module.workedDerivations.map((step, idx) => {
                       const isOpen = expandedStep === -1 || expandedStep === idx
                       return (
-                        <div
-                          key={step.title}
-                          className="rounded-xl border overflow-hidden"
-                          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-                        >
+                        <div key={step.title} style={{ borderColor: '#141414' }}>
                           <button
                             type="button"
                             onClick={() =>
                               setExpandedStep(isOpen && expandedStep !== -1 ? null : idx)
                             }
-                            className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#0d0d0d] transition-colors"
+                            className="w-full py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:text-white transition-colors"
                           >
-                            <div className="flex items-center gap-3">
-                              <span className="font-mono-num text-[10.5px] text-[#555555]">
+                            <div className="flex items-baseline gap-3">
+                              <span className="font-mono-num text-[11px] text-[#555555]">
                                 {String(idx + 1).padStart(2, '0')}
                               </span>
                               <span className="text-[13.5px] font-medium text-white">
@@ -301,17 +283,14 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                               </span>
                             </div>
                             <ChevronDown
-                              className={`w-4 h-4 text-[#666666] transition-transform ${
+                              className={`w-4 h-4 text-[#666666] shrink-0 transition-transform ${
                                 isOpen ? 'rotate-180' : ''
                               }`}
                             />
                           </button>
                           {isOpen && (
-                            <div
-                              className="px-4 pb-4 pt-2 border-t space-y-2.5"
-                              style={{ borderColor: '#141414' }}
-                            >
-                              <div className="overflow-x-auto py-1">
+                            <div className="pl-7 pb-4 space-y-2">
+                              <div className="overflow-x-auto">
                                 <KaTeXBlock math={step.latex} displayMode throttleMs={0} />
                               </div>
                               <p className="text-[13px] text-[#a3a3a3] leading-relaxed">
@@ -326,19 +305,19 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                 </section>
               )}
 
-              <section className="space-y-3">
+              <section className="space-y-4">
                 <h2
-                  className="font-mono-num text-[11px] uppercase tracking-[0.16em] pb-2 border-b text-[#a3a3a3]"
-                  style={{ borderColor: '#1f1f1f' }}
+                  className="text-[13px] font-medium text-[#d4d4d4] pb-2 border-b"
+                  style={{ borderColor: '#1a1a1a' }}
                 >
-                  Key Theorems &amp; Conditions
+                  Key theorems &amp; conditions
                 </h2>
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {module.theoryLatex.map((tex, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border px-5 py-3.5 overflow-x-auto"
-                      style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
+                      className="pl-4 border-l overflow-x-auto py-1"
+                      style={{ borderColor: '#262626' }}
                     >
                       <KaTeXBlock math={tex} displayMode throttleMs={0} />
                     </div>
@@ -350,7 +329,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                       key={i}
                       className="text-[13px] text-[#a3a3a3] leading-relaxed flex items-start gap-2.5"
                     >
-                      <span className="font-mono-num text-[10.5px] text-[#555555] mt-1 shrink-0">
+                      <span className="font-mono-num text-[11px] text-[#555555] mt-0.5 shrink-0">
                         {i + 1}.
                       </span>
                       <span>{h}</span>
@@ -361,17 +340,17 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
 
               <section className="space-y-3">
                 <h2
-                  className="font-mono-num text-[11px] uppercase tracking-[0.16em] pb-2 border-b text-[#a3a3a3]"
-                  style={{ borderColor: '#1f1f1f' }}
+                  className="text-[13px] font-medium text-[#d4d4d4] pb-2 border-b"
+                  style={{ borderColor: '#1a1a1a' }}
                 >
                   Glossary
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 pt-1">
                   {module.glossary.map((g) => (
                     <div
                       key={g.term}
-                      className="rounded-xl border p-3.5 space-y-1"
-                      style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
+                      className="pt-3 border-t space-y-1"
+                      style={{ borderColor: '#141414' }}
                     >
                       <div className="flex items-baseline gap-2">
                         <span className="text-[13px] font-medium text-white">
@@ -390,110 +369,9 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                   ))}
                 </div>
               </section>
-
-              {/* Collapsible Self-Check Checkpoints */}
-              {totalGuided > 0 && (
-                <section
-                  className="rounded-xl border overflow-hidden"
-                  style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setCheckpointsOpen((v) => !v)}
-                    className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-[#0d0d0d] transition-colors"
-                  >
-                    <span className="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#888888]">
-                      Self-Check Checkpoints ({doneGuided}/{totalGuided})
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-[#666666] transition-transform ${
-                        checkpointsOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  {checkpointsOpen && (
-                    <div
-                      className="px-4 pb-4 pt-2 border-t space-y-2"
-                      style={{ borderColor: '#141414' }}
-                    >
-                      {module.guidedSteps.map((step, i) => {
-                        const isDone = !!completedStepIds[step.id]
-                        return (
-                          <button
-                            key={step.id}
-                            type="button"
-                            onClick={() => toggleGuidedStep(step.id)}
-                            className="w-full text-left flex items-start gap-3 p-2.5 rounded-lg border cursor-pointer hover:bg-[#0d0d0d] transition-colors"
-                            style={{
-                              borderColor: isDone ? '#83c16755' : '#1f1f1f',
-                              backgroundColor: '#000000',
-                            }}
-                          >
-                            <span
-                              className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
-                              style={{
-                                borderColor: isDone ? '#83c167' : '#404040',
-                                backgroundColor: isDone ? '#83c16722' : 'transparent',
-                                color: '#83c167',
-                              }}
-                            >
-                              {isDone && <Check className="w-3 h-3" />}
-                            </span>
-                            <div className="space-y-0.5">
-                              <div
-                                className="text-[12.5px] leading-snug"
-                                style={{ color: isDone ? '#83c167' : '#d4d4d4' }}
-                              >
-                                {i + 1}. {step.prompt}
-                              </div>
-                              <div className="text-[11.5px] text-[#666666] leading-snug">
-                                {step.hint}
-                              </div>
-                            </div>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* Collapsible Personal Study Notes */}
-              <section
-                className="rounded-xl border overflow-hidden"
-                style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setNotesOpen((v) => !v)}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-[#0d0d0d] transition-colors"
-                >
-                  <span className="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#888888]">
-                    Personal Notes
-                    {studyNotes[module.id]?.trim() ? ' · Saved' : ''}
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[#666666] transition-transform ${
-                      notesOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {notesOpen && (
-                  <div className="px-4 pb-4 pt-1 border-t" style={{ borderColor: '#141414' }}>
-                    <textarea
-                      rows={4}
-                      value={studyNotes[module.id] ?? ''}
-                      onChange={(e) => setStudyNote(module.id, e.target.value)}
-                      placeholder="Write reminders, proof shortcuts, or exam traps..."
-                      className="w-full rounded-lg border p-3 text-[13px] leading-relaxed outline-none resize-y bg-black text-white placeholder:text-[#555555] focus:border-[#404040]"
-                      style={{ borderColor: '#1f1f1f' }}
-                    />
-                  </div>
-                )}
-              </section>
             </div>
 
-            {/* Mobile Controls Sheet */}
+            {/* Mobile controls sheet */}
             {mobileControlsOpen && (
               <div className="lg:hidden fixed inset-0 z-50 flex items-end no-print">
                 <div
@@ -509,7 +387,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                     className="flex items-center justify-between pb-3 mb-3 border-b"
                     style={{ borderColor: '#1f1f1f' }}
                   >
-                    <span className="font-mono-num text-[11px] uppercase tracking-[0.14em] text-white">
+                    <span className="text-[12.5px] font-medium text-white">
                       Controls
                     </span>
                     <button

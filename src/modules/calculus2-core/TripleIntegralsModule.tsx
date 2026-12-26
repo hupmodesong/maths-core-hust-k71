@@ -139,8 +139,8 @@ const TiControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Coordinate System
+        <div className="text-[11.5px] text-[#737373]">
+          Coordinate system
         </div>
         {modes.map((m) => (
           <button

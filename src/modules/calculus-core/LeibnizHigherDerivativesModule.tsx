@@ -7,7 +7,7 @@ import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { evalLeibnizPreset, type LeibnizPresetId } from '../../math/hustCalcExtras'
 
 const PRESET_META: { id: LeibnizPresetId; label: string; sub: string }[] = [
-  { id: 'exp-linear-partial', label: 'HUST Exam: (x+1)e^(x+3y)', sub: '∂ⁿf/∂xⁿ (freeze y)' },
+  { id: 'exp-linear-partial', label: '(x+1)e^(x+3y)', sub: '∂ⁿf/∂xⁿ (y fixed)' },
   { id: 'quad-exp', label: 'x² e^(2x)', sub: 'Degree-2 polynomial cutoff' },
   { id: 'linear-sin', label: 'x sin(x)', sub: 'Phase shift +π/2 per step' },
   { id: 'log-linear', label: 'ln(1 + x)', sub: 'Factorial Maclaurin pattern' },
@@ -116,14 +116,14 @@ const LeibnizCanvas: React.FC = () => {
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-            Leibniz Binomial Expansion Breakdown
+          <span className="text-[11.5px] text-[#737373]">
+            Binomial expansion terms
           </span>
           <span className="text-[11px] text-[#a3a3a3]">{res.note}</span>
         </div>
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b text-[10px] uppercase tracking-wider text-[#666666]" style={{ borderColor: '#1f1f1f' }}>
+            <tr className="border-b text-[11px] text-[#666666]" style={{ borderColor: '#1f1f1f' }}>
               <th className="py-1.5 pr-3 font-mono-num">k</th>
               <th className="py-1.5 pr-3">Binomial</th>
               <th className="py-1.5 pr-3">u^(k)</th>
@@ -161,8 +161,8 @@ const LeibnizControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
-          Function Preset
+        <div className="text-[11.5px] text-[#737373]">
+          Function
         </div>
         {PRESET_META.map((p) => (
           <button
@@ -227,7 +227,7 @@ export const LeibnizHigherDerivativesModule: MathModuleContract = {
   },
   workedDerivations: [
     {
-      title: 'HUST Exam Problem: Find ∂¹⁰f/∂x¹⁰ for f(x,y) = (x+1)e^{x+3y}',
+      title: 'Example: ∂¹⁰f/∂x¹⁰ for f(x,y) = (x+1)e^{x+3y}',
       latex: 'u(x) = x + 1, \\quad v(x) = e^{x+3y} \\quad (y \\text{ held constant})',
       explanation: 'When taking partial derivatives strictly with respect to x, treat e^{3y} as a constant scalar inside v(x).',
     },
