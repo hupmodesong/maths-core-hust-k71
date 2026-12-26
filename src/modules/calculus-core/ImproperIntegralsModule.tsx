@@ -1,0 +1,161 @@
+import React, { useMemo } from 'react'
+import { create } from 'zustand'
+import type { MathModuleContract } from '../../types/curriculum'
+import { evaluateImproperPIntegral } from '../../math/calculusTechniques'
+import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+
+const useImpStore = create<{
+  type: 'type1' | 'type2'
+  p: number
+  bound: number
+  setField: (patch: Partial<{ type: 'type1' | 'type2'; p: number; bound: number }>) => void
+}>((set) => ({
+  type: 'type1',
+  p: 1.5,
+  bound: 8,
+  setField: (patch) => set(patch),
+}))
+
+const ImproperIntegralsCanvas: React.FC = () => {
+  const { type, p, bound } = useImpStore()
+  const res = useMemo(() => evaluateImproperPIntegral(p, bound, type), [p, bound, type])
+  const area = res.partialArea(bound)
+
+  return (
+    <div className="flex-1 min-h-[380px]">
+      <PlotCanvas2D
+        initialScale={52}
+        initialOffset={type === 'type1' ? [4, 1.2] : [0.9, 2.2]}
+        hudItems={[
+          { label: 'Status', value: res.converges ? 'CONVERGES' : 'DIVERGES', accent: res.converges ? 'emerald' : 'rose' },
+          { label: 'Partial Area', value: area.toFixed(4), accent: 'sky' },
+          { label: 'Exact Limit', value: res.converges ? res.value.toFixed(4) : '+∞', accent: res.converges ? 'amber' : 'rose' },
+        ]}
+        legendItems={[
+          { label: '1 / xᵖ', style: 'sky' },
+          { label: 'Shaded accumulation', style: 'fill' },
+        ]}
+        draw={({ ctx, width, toScreen, toWorld }) => {
+          const [wxMin] = toWorld(0, 0)
+          const [wxMax] = toWorld(width, 0)
+
+          // Shaded area
+          const lo = type === 'type1' ? 1 : Math.max(0.01, bound)
+          const hi = type === 'type1' ? bound : 1
+          ctx.save()
+          ctx.fillStyle = res.converges ? 'rgba(88,196,221,0.2)' : 'rgba(252,98,85,0.22)'
+          ctx.beginPath()
+          const [sx0, sy0] = toScreen(lo, 0)
+          ctx.moveTo(sx0, sy0)
+          for (let i = 0; i <= 220; i++) {
+            const x = lo + (i / 220) * (hi - lo)
+            const y = Math.min(20, Math.pow(x, -p))
+            const [sx, sy] = toScreen(x, y)
+            ctx.lineTo(sx, sy)
+          }
+          const [sx1, sy1] = toScreen(hi, 0)
+          ctx.lineTo(sx1, sy1)
+          ctx.closePath()
+          ctx.fill()
+          ctx.restore()
+
+          // Curve 1/x^p
+          ctx.save()
+          ctx.strokeStyle = '#58c4dd'
+          ctx.lineWidth = 2.4
+          ctx.beginPath()
+          let on = false
+          for (let i = 0; i <= 400; i++) {
+            const x = Math.max(0.015, wxMin + (i / 400) * (wxMax - wxMin))
+            const y = Math.pow(x, -p)
+            if (!Number.isFinite(y) || y > 25) {
+              on = false
+              continue
+            }
+            const [sx, sy] = toScreen(x, y)
+            if (!on) {
+              ctx.moveTo(sx, sy)
+              on = true
+            } else ctx.lineTo(sx, sy)
+          }
+          ctx.stroke()
+          ctx.restore()
+        }}
+      />
+    </div>
+  )
+}
+
+const ImproperIntegralsControls: React.FC = () => {
+  const { type, p, bound, setField } = useImpStore()
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-1">
+        {(['type1', 'type2'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setField({ type: t, bound: t === 'type1' ? 8 : 0.08 })}
+            className="px-2 py-1.5 rounded-md border font-mono-num text-[11px] cursor-pointer"
+            style={{
+              borderColor: type === t ? '#ffffff' : '#1f1f1f',
+              backgroundColor: type === t ? '#141414' : '#000000',
+              color: type === t ? '#ffffff' : '#a3a3a3',
+            }}
+          >
+            {t === 'type1' ? '∫₁^b (Type I)' : '∫_ε¹ (Type II)'}
+          </button>
+        ))}
+      </div>
+      <ScrubbableNumberInput label="Exponent p" value={p} min={0.2} max={3.5} step={0.1} onChange={(v) => setField({ p: v })} />
+      {type === 'type1' ? (
+        <ScrubbableNumberInput label="Upper b" value={bound} min={1.5} max={40} step={0.5} onChange={(v) => setField({ bound: v })} />
+      ) : (
+        <ScrubbableNumberInput label="Lower ε" value={bound} min={0.01} max={0.9} step={0.01} onChange={(v) => setField({ bound: v })} />
+      )}
+      <div className="rounded-md border p-3 text-[12px] text-[#a3a3a3] leading-relaxed" style={{ borderColor: '#1f1f1f' }}>
+        {type === 'type1'
+          ? 'Type I tail integral converges iff p > 1. At p = 1 (harmonic tail 1/x), ln(b) grows forever.'
+          : 'Type II singularity integral at x = 0 converges iff p < 1. The rules flip!'}
+      </div>
+    </div>
+  )
+}
+
+export const ImproperIntegralsModule: MathModuleContract = {
+  id: 'improper-integrals',
+  courseCode: 'MI1111E',
+  title: 'Improper Integrals & p-Test Convergence',
+  kind: 'visual',
+  beginnerSummary:
+    'An infinite interval or a vertical asymptote can still enclose a finite area—if the curve collapses fast enough. Slide p across the critical threshold p = 1 to watch convergence flip.',
+  formulaAnatomy: {
+    title: 'Improper p-Integral Threshold',
+    fullLatex:
+      '\\int_1^{\\textcolor{#FC6255}{\\infty}} \\frac{dx}{x^{\\textcolor{#58C4DD}{p}}} = \\begin{cases} \\frac{1}{\\textcolor{#58C4DD}{p}-1} & \\text{if } \\textcolor{#83C167}{p > 1} \\\\ +\\infty & \\text{if } \\textcolor{#FC6255}{p \\le 1} \\end{cases}',
+    terms: [
+      { id: 'imp-p', latex: 'p', color: 'blue', label: 'Decay Exponent', meaning: 'Controls how quickly 1/xᵖ shrinks as x → ∞.' },
+      { id: 'imp-inf', latex: '\\infty', color: 'red', label: 'Infinite Bound', meaning: 'Evaluated strictly as a limit as b → ∞.' },
+    ],
+  },
+  guidedSteps: [
+    { id: 'imp-1', prompt: 'In Type I, set p = 1.0 and push b from 5 to 40.', hint: 'The area equals ln(b), which diverges slowly to infinity.' },
+    { id: 'imp-2', prompt: 'Switch to Type II and try p = 0.5 vs p = 1.5.', hint: '∫₀¹ x⁻⁰·⁵ dx = 2 converges even though 1/√x blows up at x = 0.' },
+  ],
+  glossary: [
+    { term: 'Type I Improper', symbol: '\\int_a^\\infty f(x)dx', plainEnglish: 'Integral with an infinite integration limit.' },
+    { term: 'Type II Improper', symbol: '\\int_a^b f(x)dx', plainEnglish: 'Integral whose integrand blows up inside or at an endpoint of [a, b].' },
+    { term: 'Comparison Test', plainEnglish: 'If 0 ≤ f(x) ≤ g(x) and ∫g converges, then ∫f converges too.' },
+  ],
+  theoryLatex: [
+    '\\int_1^\\infty x^{-p}\\,dx \\text{ converges} \\iff p > 1',
+    '\\int_0^1 x^{-p}\\,dx \\text{ converges} \\iff p < 1',
+  ],
+  hypotheses: [
+    'Never ignore an interior vertical asymptote; split the integral at the discontinuity first.',
+    'An integral over (−∞, ∞) converges only if BOTH (−∞, 0] and [0, ∞) converge independently.',
+  ],
+  CanvasComponent: ImproperIntegralsCanvas,
+  ControlsComponent: ImproperIntegralsControls,
+}

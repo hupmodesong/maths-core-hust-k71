@@ -1,5 +1,4 @@
 import type { MathModuleContract } from '../types/curriculum'
-import { LogicSetsComplexModule } from './linear-transform/LogicSetsComplexModule'
 import { SpanDotDualityModule } from './linear-transform/SpanDotDualityModule'
 import { LinearTransformModule } from './linear-transform/LinearTransformModule'
 import { CrossProduct3DModule } from './linear-transform/CrossProduct3DModule'
@@ -29,43 +28,145 @@ import { QueueingModule } from './courses/QueueingModule'
 import { MonteCarloModule } from './courses/MonteCarloModule'
 import { ComplexAnalysisModule } from './courses/ComplexAnalysisModule'
 
+// New Year 1-2 deep interactive labs & visualizers
+import { PartialFractionsModule } from './calculus-core/PartialFractionsModule'
+import { IntegrationTechniquesModule } from './calculus-core/IntegrationTechniquesModule'
+import { TrigSubstitutionModule } from './calculus-core/TrigSubstitutionModule'
+import { LHopitalModule } from './calculus-core/LHopitalModule'
+import { ImproperIntegralsModule } from './calculus-core/ImproperIntegralsModule'
+import { TaylorMaclaurinModule } from './calculus-core/TaylorMaclaurinModule'
+
+import { GaussianRrefModule } from './linear-core/GaussianRrefModule'
+import { DeterminantsCramerModule } from './linear-core/DeterminantsCramerModule'
+import { SvdGeometryModule } from './linear-core/SvdGeometryModule'
+import { ComplexNumbersModule } from './linear-core/ComplexNumbersModule'
+
+import { GradientTangentPlaneModule } from './calculus2-core/GradientTangentPlaneModule'
+import { LagrangeMultipliersModule } from './calculus2-core/LagrangeMultipliersModule'
+import { MultipleIntegralsModule } from './calculus2-core/MultipleIntegralsModule'
+import { VectorCalculusTheoremsModule } from './calculus2-core/VectorCalculusTheoremsModule'
+
+import { SeriesConvergenceModule } from './calculus3-core/SeriesConvergenceModule'
+import { FirstOrderOdeModule } from './calculus3-core/FirstOrderOdeModule'
+import { SecondOrderOdeModule } from './calculus3-core/SecondOrderOdeModule'
+import { LaplaceTransformModule } from './calculus3-core/LaplaceTransformModule'
+
+import { BayesTheoremModule } from './probstats-core/BayesTheoremModule'
+import { MleConfidenceModule } from './probstats-core/MleConfidenceModule'
+import { HypothesisRegressionModule } from './probstats-core/HypothesisRegressionModule'
+
+import { PropositionalLogicModule } from './discrete-core/PropositionalLogicModule'
+import { CombinatoricsRecurrenceModule } from './discrete-core/CombinatoricsRecurrenceModule'
+import { NumberTheoryModModule } from './discrete-core/NumberTheoryModModule'
+
+import { UPPER_DIVISION_CHAPTER_MODULES } from '../data/upperDivisionChapters'
+
+const chaptersFor = (code: string) =>
+  UPPER_DIVISION_CHAPTER_MODULES.filter((m) => m.courseCode === code)
+
 export const ALL_MODULES: MathModuleContract[] = [
-  // Calculus I (MI1111E) — 3B1B Sequence
+  // Semester 1 — Calculus I (MI1111E): 10 modules
   LimitsEpsilonDeltaModule,
   DerivativeGeometryModule,
+  LHopitalModule,
   FundamentalTheoremModule,
+  IntegrationTechniquesModule,
+  TrigSubstitutionModule,
+  PartialFractionsModule,
+  ImproperIntegralsModule,
   CalculusStudioModule,
+  TaylorMaclaurinModule,
 
-  // Linear Algebra (MI1141E) — Chapters 1–5 Complete Sequence
-  LogicSetsComplexModule,
+  // Semester 1 — Linear Algebra (MI1141E): 10 modules
+  ComplexNumbersModule,
+  GaussianRrefModule,
+  DeterminantsCramerModule,
   SpanDotDualityModule,
   LinearTransformModule,
   CrossProduct3DModule,
   ChangeOfBasisModule,
   GramSchmidtModule,
   EigenQuadraticModule,
+  SvdGeometryModule,
 
-  // Calculus II (MI1121E)
+  // Semester 2 — Calculus II (MI1121E): 6 modules
+  GradientTangentPlaneModule,
+  LagrangeMultipliersModule,
   MultivariableJacobianModule,
+  MultipleIntegralsModule,
   ContourIntegralModule,
+  VectorCalculusTheoremsModule,
 
-  // Remaining HUST K71 Courses
+  // Semester 2 — Calculus III (MI1131E): 5 modules
+  SeriesConvergenceModule,
   Calculus3Module,
+  FirstOrderOdeModule,
+  SecondOrderOdeModule,
+  LaplaceTransformModule,
+
+  // Semester 3 — Discrete Mathematics (MI3010E): 4 modules
+  PropositionalLogicModule,
+  CombinatoricsRecurrenceModule,
+  NumberTheoryModModule,
   DiscreteMathModule,
+
+  // Semester 3 — Optimization Methods (MI3050E): 3 modules
   GradientDescentModule,
+  ...chaptersFor('MI3050E'),
+
+  // Semester 4 — Probability & Statistics (MI3030E): 4 modules
+  BayesTheoremModule,
   ProbStatsModule,
+  MleConfidenceModule,
+  HypothesisRegressionModule,
+
+  // Semester 4 — Abstract Algebra (MI2150E): 3 modules
   AbstractAlgebraModule,
+  ...chaptersFor('MI2150E'),
+
+  // Semester 4 — Numerical Analysis (MI3041E): 3 modules
   NumericalAnalysisModule,
+  ...chaptersFor('MI3041E'),
+
+  // Semester 5 — Functional Analysis (MI2060E): 3 modules
   FunctionalAnalysisModule,
+  ...chaptersFor('MI2060E'),
+
+  // Semester 5 — Numerical Methods (MI3042E): 3 modules
   NumericalMethodsModule,
+  ...chaptersFor('MI3042E'),
+
+  // Semester 5 — Optimal Control (MI3552E): 3 modules
   OptimalControlModule,
+  ...chaptersFor('MI3552E'),
+
+  // Semester 6 — Combinatorial Optimization (MI3611E): 3 modules
   CombinatorialOptModule,
+  ...chaptersFor('MI3611E'),
+
+  // Semester 7 — PDE (MI3070E): 3 modules
   PdeModule,
+  ...chaptersFor('MI3070E'),
+
+  // Semester 7 — Modeling & Simulation (MI3562E): 3 modules
   ModelingSimModule,
+  ...chaptersFor('MI3562E'),
+
+  // Semester 7 — Time Series Analysis (MI4050E): 3 modules
   TimeSeriesModule,
+  ...chaptersFor('MI4050E'),
+
+  // Semester 7 — Queueing Systems (MI4721E): 3 modules
   QueueingModule,
+  ...chaptersFor('MI4721E'),
+
+  // Semester 7 — Monte Carlo Simulation (MI4752E): 3 modules
   MonteCarloModule,
+  ...chaptersFor('MI4752E'),
+
+  // Semester 7 — Complex Analysis (MI3080E): 3 modules
   ComplexAnalysisModule,
+  ...chaptersFor('MI3080E'),
 ]
 
 export function getModulesForCourse(courseCode: string): MathModuleContract[] {

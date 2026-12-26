@@ -8,7 +8,6 @@ import { fmtNum } from '../../math/constants'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
-import { useAppStore } from '../../store/useAppStore'
 
 interface CrossState {
   u: [number, number, number]
@@ -66,13 +65,11 @@ const to3 = (p: [number, number, number]): [number, number, number] => [p[0], p[
 
 const CrossScene: React.FC = () => {
   const { u, v, w, showVolumeBox } = useCpStore()
-  const theme = useAppStore((s) => s.theme)
-  const isLight = theme === 'light'
-  const sky = isLight ? '#0284c7' : '#38bdf8'
-  const emerald = isLight ? '#059669' : '#10b981'
-  const amber = isLight ? '#d97706' : '#f59e0b'
-  const rose = isLight ? '#e11d48' : '#f43f5e'
-  const badgeBg = isLight ? 'rgba(248,250,252,0.94)' : 'rgba(13,17,25,0.92)'
+  const sky = '#58c4dd'
+  const emerald = '#83c167'
+  const amber = '#f4d03f'
+  const rose = '#fc6255'
+  const badgeBg = 'rgba(0,0,0,0.92)'
   const cp = useMemo(() => crossProduct3D(u, v), [u, v])
 
   const paraGeo = useMemo(() => {

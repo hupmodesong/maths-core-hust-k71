@@ -15,7 +15,6 @@ import { FormulaInputBox } from '../../components/primitives/FormulaInputBox'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D, drawCanvasTag } from '../../components/primitives/canvasAnnotations'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
-import { useAppStore } from '../../store/useAppStore'
 
 interface GdState {
   expr: string
@@ -165,8 +164,7 @@ export const useGdStore = create<
 
 const GradientDescentCanvas: React.FC = () => {
   const st = useGdStore()
-  const theme = useAppStore((s) => s.theme)
-  const amber = theme === 'light' ? '#d97706' : '#f59e0b'
+  const amber = '#f4d03f'
 
   const run = useMemo(
     () => runGradientDescent(st.compiledFn, st.x0, st.y0, st.alpha, 40, st.momentum),

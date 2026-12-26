@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import katex from 'katex'
+import {
+  solvePartialFractions,
+  evaluateImproperPIntegral,
+  evalTaylorPoly,
+  taylorLagrangeBound,
+} from '../calculusTechniques'
+import {
+  computeRrefSteps,
+  det3x3Cofactors,
+  svd2x2,
+  complexRootsOfUnity,
+} from '../linearAlgebraCore'
+
+describe('Year 1-2 core math engines', () => {
+  it('solves distinct linear partial fractions accurately and reconstructs original rational value', () => {
+    const res = solvePartialFractions({
+      caseType: 'distinct-linear',
+      P: 0,
+      Q: 5,
+      R: 1,
+      r1: 1,
+      r2: -2,
+      c: 1,
+    })
+    expect(res.valid).toBe(true)
+    expect(res.coefficients.A).toBeCloseTo(2, 6)
+    expect(res.coefficients.B).toBeCloseTo(3, 6)
+
+    for (const x of [-4, -0.5, 0, 2.5, 5]) {
+      const sum = res.evalParts.reduce((acc, p) => acc + p.fn(x), 0)
+      expect(sum).toBeCloseTo(res.evalOriginal(x), 6)
+    }
+    expect(() => katex.renderToString(res.decomposedLatex, { throwOnError: true, strict: false })).not.toThrow()
+    expect(() => katex.renderToString(res.antiderivativeLatex, { throwOnError: true, strict: false })).not.toThrow()
+  })
+
+  it('solves repeated linear partial fractions accurately', () => {
+    const res = solvePartialFractions({
+      caseType: 'repeated-linear',
+      P: 1,
+      Q: 2,
+      R: 3,
+      r1: 1,
+      r2: -1,
+      c: 1,
+    })
+    expect(res.valid).toBe(true)
+    for (const x of [-3, 0, 2, 4]) {
+      const sum = res.evalParts.reduce((acc, p) => acc + p.fn(x), 0)
+      expect(sum).toBeCloseTo(res.evalOriginal(x), 6)
+    }
+  })
+
+  it('solves irreducible quadratic partial fractions accurately', () => {
+    const res = solvePartialFractions({
+      caseType: 'irreducible-quadratic',
+      P: 2,
+      Q: -1,
+      R: 4,
+      r1: 1,
+      r2: 0,
+      c: 2,
+    })
+    expect(res.valid).toBe(true)
+    for (const x of [-2, 0, 2.5, 4]) {
+      const sum = res.evalParts.reduce((acc, p) => acc + p.fn(x), 0)
+      expect(sum).toBeCloseTo(res.evalOriginal(x), 6)
+    }
+  })
+
+  it('evaluates improper p-integral convergence thresholds correctly', () => {
+    expect(evaluateImproperPIntegral(2, 10, 'type1').converges).toBe(true)
+    expect(evaluateImproperPIntegral(2, 10, 'type1').value).toBeCloseTo(1, 6)
+    expect(evaluateImproperPIntegral(1, 10, 'type1').converges).toBe(false)
+    expect(evaluateImproperPIntegral(0.5, 0.01, 'type2').converges).toBe(true)
+    expect(evaluateImproperPIntegral(0.5, 0.01, 'type2').value).toBeCloseTo(2, 6)
+    expect(evaluateImproperPIntegral(1.5, 0.01, 'type2').converges).toBe(false)
+  })
+
+  it('computes accurate Taylor polynomials and valid Lagrange bounds', () => {
+    const approx = evalTaylorPoly('sin', 0.5, 7)
+    expect(Math.abs(Math.sin(0.5) - approx)).toBeLessThanOrEqual(taylorLagrangeBound('sin', 0.5, 7))
+  })
+
+  it('computes RREF steps, rank, and nullity correctly', () => {
+    const unique = computeRrefSteps([
+      [2, 1, -1, 8],
+      [-3, -1, 2, -11],
+      [-2, 1, 2, -3],
+    ], 3)
+    expect(unique.rank).toBe(3)
+    expect(unique.nullity).toBe(0)
+    expect(unique.rref[0][3]).toBeCloseTo(2, 5)
+    expect(unique.rref[1][3]).toBeCloseTo(3, 5)
+    expect(unique.rref[2][3]).toBeCloseTo(-1, 5)
+
+    const dep = computeRrefSteps([
+      [1, 2, 1, 4],
+      [2, 4, 3, 9],
+      [3, 6, 4, 13],
+    ], 3)
+    expect(dep.rank).toBe(2)
+    expect(dep.nullity).toBe(1)
+  })
+
+  it('computes 3x3 cofactor determinant accurately', () => {
+    const singular = det3x3Cofactors([
+      [1, 2, 3],
+      [4, 5, 6],
+      [7, 8, 9],
+    ])
+    expect(singular.det).toBeCloseTo(0, 6)
+
+    const diag = det3x3Cofactors([
+      [2, 0, 0],
+      [0, -3, 0],
+      [0, 0, 4],
+    ])
+    expect(diag.det).toBeCloseTo(-24, 6)
+  })
+
+  it('reconstructs arbitrary 2x2 matrices from SVD factors U Σ V^T', () => {
+    const A = [
+      [1.8, 0.7],
+      [0.4, 1.1],
+    ]
+    const { U, S, Vt } = svd2x2(A[0][0], A[0][1], A[1][0], A[1][1])
+    expect(S[0]).toBeGreaterThanOrEqual(S[1])
+
+    const recon = [
+      [
+        U[0][0] * S[0] * Vt[0][0] + U[0][1] * S[1] * Vt[1][0],
+        U[0][0] * S[0] * Vt[0][1] + U[0][1] * S[1] * Vt[1][1],
+      ],
+      [
+        U[1][0] * S[0] * Vt[0][0] + U[1][1] * S[1] * Vt[1][0],
+        U[1][0] * S[0] * Vt[0][1] + U[1][1] * S[1] * Vt[1][1],
+      ],
+    ]
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 2; c++) {
+        expect(recon[r][c]).toBeCloseTo(A[r][c], 5)
+      }
+    }
+  })
+
+  it('computes n-th roots of unity summing to zero', () => {
+    const roots = complexRootsOfUnity(5, 1, 0)
+    expect(roots).toHaveLength(5)
+    const sumRe = roots.reduce((a, r) => a + r.re, 0)
+    const sumIm = roots.reduce((a, r) => a + r.im, 0)
+    expect(sumRe).toBeCloseTo(0, 6)
+    expect(sumIm).toBeCloseTo(0, 6)
+  })
+})

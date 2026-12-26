@@ -14,7 +14,6 @@ import { InteractiveGrid2D } from '../../components/primitives/InteractiveGrid2D
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
-import { useAppStore } from '../../store/useAppStore'
 import { useLinearTransformStore } from './store'
 
 const CUBE_EDGES: [[number, number, number], [number, number, number]][] = [
@@ -45,14 +44,12 @@ const toThree = (v: number[]): [number, number, number] => [v[0], v[2], -v[1]]
 
 const Scene3DContent: React.FC = () => {
   const { matrix3, t, probe3D } = useLinearTransformStore()
-  const theme = useAppStore((s) => s.theme)
-  const isLight = theme === 'light'
-  const sky = isLight ? '#0284c7' : '#38bdf8'
-  const rose = isLight ? '#e11d48' : '#f43f5e'
-  const amber = isLight ? '#d97706' : '#f59e0b'
-  const emerald = isLight ? '#059669' : '#10b981'
-  const ghost = isLight ? '#cbd5e1' : '#334155'
-  const badgeBg = isLight ? 'rgba(248,250,252,0.94)' : 'rgba(13,17,25,0.92)'
+  const sky = '#58c4dd'
+  const rose = '#fc6255'
+  const amber = '#f4d03f'
+  const emerald = '#83c167'
+  const ghost = '#333333'
+  const badgeBg = 'rgba(0,0,0,0.92)'
 
   useFrame((_, delta) => {
     const st = useLinearTransformStore.getState()

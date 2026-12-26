@@ -7,19 +7,78 @@ export type CourseCategory =
   | 'Module 2: Computational Data Science'
   | 'Module 3: Computational Science'
 
+export type ManimColorKey = 'blue' | 'yellow' | 'green' | 'red' | 'purple' | 'teal'
+
+export const MANIM_HEX: Record<ManimColorKey, string> = {
+  blue: '#58C4DD',
+  yellow: '#F4D03F',
+  green: '#83C167',
+  red: '#FC6255',
+  purple: '#9A72AC',
+  teal: '#5CD0B3',
+}
+
+export interface FormulaTermToken {
+  id: string
+  latex: string
+  color: ManimColorKey
+  label: string
+  meaning: string
+  visualHint?: string
+}
+
+export interface FormulaAnatomySpec {
+  title: string
+  fullLatex: string
+  terms: FormulaTermToken[]
+}
+
+export interface WorkedStep {
+  title: string
+  latex: string
+  explanation: string
+}
+
+export type ModuleKind = 'visual' | 'algebraic-lab' | 'chapter'
+
 export interface CourseMaterial {
   id: string
   title: string
-  kind: 'syllabus' | 'exercises' | 'solutions'
+  kind: 'syllabus' | 'exercises' | 'solutions' | 'study-pack'
   url: string
   detail: string
+}
+
+export type PracticeDifficulty = 'core' | 'exam' | 'challenge'
+export type PracticeKind = 'mcq' | 'numeric' | 'symbolic'
+
+export interface PracticeOption {
+  id: string
+  label: string
+  latex?: string
+}
+
+export interface PracticeProblem {
+  id: string
+  moduleId: string
+  difficulty: PracticeDifficulty
+  kind: PracticeKind
+  promptText: string
+  promptLatex: string
+  options?: PracticeOption[]
+  expectedAnswer: string
+  variables?: string[]
+  tolerance?: number
+  hints: string[]
+  solutionLatex: string
+  solutionText: string
 }
 
 export interface CourseDefinition {
   no: number
   code: string
   name: string
-  subtitleVi: string
+  subtitleVi?: string
   credits: string
   semesters: number[]
   categories: CourseCategory[]
@@ -78,8 +137,11 @@ export interface MathModuleContract {
   id: string
   courseCode: string
   title: string
-  subtitleVi: string
+  subtitleVi?: string
+  kind?: ModuleKind
   beginnerSummary: string
+  formulaAnatomy?: FormulaAnatomySpec
+  workedDerivations?: WorkedStep[]
   guidedSteps: GuidedStep[]
   glossary: GlossaryTerm[]
   theoryLatex: string[]

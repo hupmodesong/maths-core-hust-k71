@@ -9,14 +9,12 @@ import {
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D } from '../../components/primitives/canvasAnnotations'
-import { useAppStore } from '../../store/useAppStore'
 import { useEigenQuadStore } from './store'
 
 export const EigenQuadraticCanvas: React.FC = () => {
   const { matrix, viewMode, thetaU, thetaV, setViewMode } = useEigenQuadStore()
-  const appTheme = useAppStore((s) => s.theme)
-  const amber = appTheme === 'light' ? '#d97706' : '#f59e0b'
-  const emerald = appTheme === 'light' ? '#059669' : '#10b981'
+  const amber = '#f4d03f'
+  const emerald = '#83c167'
 
   const qf = useMemo(() => quadraticFormClassify(matrix), [matrix])
   const eigA = useMemo(() => eigen2x2(matrix), [matrix])
@@ -188,7 +186,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
                 <div
                   className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] pointer-events-none shadow-sm"
                   style={{
-                    backgroundColor: appTheme === 'light' ? 'rgba(248,250,252,0.94)' : 'rgba(13,17,25,0.92)',
+                    backgroundColor: 'rgba(0,0,0,0.92)',
                     borderColor: amber,
                     color: amber,
                   }}
@@ -200,7 +198,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
                 <div
                   className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] pointer-events-none shadow-sm"
                   style={{
-                    backgroundColor: appTheme === 'light' ? 'rgba(248,250,252,0.94)' : 'rgba(13,17,25,0.92)',
+                    backgroundColor: 'rgba(0,0,0,0.92)',
                     borderColor: emerald,
                     color: emerald,
                   }}

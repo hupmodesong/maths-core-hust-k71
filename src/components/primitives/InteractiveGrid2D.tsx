@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { Coordinates, Line, Mafs, MovablePoint, Polygon, Vector } from 'mafs'
 import { RotateCcw } from 'lucide-react'
-import { useAppStore } from '../../store/useAppStore'
 
 interface InteractiveGrid2DProps {
   e1: [number, number]
@@ -33,13 +32,12 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
   topLeftBanner,
   hudItems,
 }) => {
-  const theme = useAppStore((s) => s.theme)
   const [viewKey, setViewKey] = useState(0)
-  const sky = theme === 'light' ? '#0284c7' : '#38bdf8'
-  const amber = theme === 'light' ? '#d97706' : '#f59e0b'
-  const rose = theme === 'light' ? '#e11d48' : '#f43f5e'
-  const emerald = theme === 'light' ? '#059669' : '#10b981'
-  const gridLine = theme === 'light' ? '#cbd5e1' : '#1e293b'
+  const sky = '#58c4dd'
+  const amber = '#f4d03f'
+  const rose = '#fc6255'
+  const emerald = '#83c167'
+  const gridLine = '#1f1f1f'
 
   const gridRange = [-3, -2, -1, 0, 1, 2, 3]
 

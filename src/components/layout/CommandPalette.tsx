@@ -42,10 +42,8 @@ export const CommandPalette: React.FC = () => {
       const haystack = [
         mod.courseCode,
         mod.title,
-        mod.subtitleVi,
         mod.beginnerSummary,
         course?.name ?? '',
-        course?.subtitleVi ?? '',
         ...mod.glossary.map((g) => g.term),
       ]
         .join(' ')
@@ -60,9 +58,7 @@ export const CommandPalette: React.FC = () => {
 
   useEffect(() => {
     const el = itemRefs.current[selectedIndex]
-    if (el) {
-      el.scrollIntoView({ block: 'nearest' })
-    }
+    if (el) el.scrollIntoView({ block: 'nearest' })
   }, [selectedIndex])
 
   if (!commandPaletteOpen) return null
@@ -76,8 +72,8 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 backdrop-blur-sm"
-      style={{ backgroundColor: 'rgba(7, 10, 16, 0.72)' }}
+      className="no-print fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 backdrop-blur-sm"
+      style={{ backgroundColor: 'var(--bg-overlay)' }}
       onClick={() => setCommandPaletteOpen(false)}
     >
       <div
@@ -85,16 +81,19 @@ export const CommandPalette: React.FC = () => {
         aria-label="Search HUST K71 modules"
         className="w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden"
         style={{
-          backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-grid)',
+          backgroundColor: 'var(--bg-panel)',
+          borderColor: 'var(--border-strong)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center gap-2.5 px-3.5 py-2.5 border-b"
+          className="flex items-center gap-2.5 px-3.5 py-3 border-b"
           style={{ borderColor: 'var(--border-grid)' }}
         >
-          <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--hl-sky)' }} />
+          <Search
+            className="w-4 h-4 shrink-0"
+            style={{ color: 'var(--fg-secondary)' }}
+          />
           <input
             autoFocus
             value={query}
@@ -115,7 +114,7 @@ export const CommandPalette: React.FC = () => {
                 openModule(selectedIndex)
               }
             }}
-            placeholder="Search HUST K71 course code, Vietnamese name, theorem, or term..."
+            placeholder="Search course code, topic, theorem, or term..."
             className="w-full bg-transparent outline-none text-xs font-mono-num"
             style={{ color: 'var(--fg-primary)' }}
           />
@@ -124,19 +123,22 @@ export const CommandPalette: React.FC = () => {
             onClick={() => setCommandPaletteOpen(false)}
             aria-label="Close search"
             className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
-            style={{ color: 'var(--fg-secondary)' }}
+            style={{ color: 'var(--fg-muted)' }}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y" style={{ borderColor: 'var(--border-grid)' }}>
+        <div
+          className="max-h-80 overflow-y-auto divide-y"
+          style={{ borderColor: 'var(--border-grid)' }}
+        >
           {results.length === 0 ? (
             <div
               className="p-5 text-center text-xs font-mono-num"
-              style={{ color: 'var(--fg-secondary)' }}
+              style={{ color: 'var(--fg-muted)' }}
             >
-              No matching HUST K71 module found.
+              No matching syllabus module found.
             </div>
           ) : (
             results.map((mod, idx) => {
@@ -157,75 +159,55 @@ export const CommandPalette: React.FC = () => {
                   style={{
                     borderBottomColor: 'var(--border-grid)',
                     borderLeftColor: isSelected ? 'var(--hl-sky)' : 'transparent',
-                    backgroundColor: isSelected ? 'var(--bg-hover)' : 'var(--bg-canvas)',
+                    backgroundColor: isSelected
+                      ? 'var(--bg-elevated)'
+                      : 'var(--bg-panel)',
                   }}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span
-                        className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0"
+                        className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border shrink-0"
                         style={{
-                          backgroundColor: isSelected
+                          borderColor: isSelected
                             ? 'var(--hl-sky)'
-                            : 'var(--hl-sky-soft)',
+                            : 'var(--border-grid)',
                           color: isSelected
-                            ? 'var(--hl-on-accent)'
-                            : 'var(--hl-sky)',
+                            ? 'var(--hl-sky)'
+                            : 'var(--fg-muted)',
                         }}
                       >
                         {mod.courseCode}
                       </span>
-                      <span className="text-xs font-semibold truncate">
+                      <span
+                        className="text-[12.5px] font-medium truncate"
+                        style={{ color: 'var(--fg-primary)' }}
+                      >
                         {mod.title}
                       </span>
                     </div>
-                    <div
+                    <p
                       className="text-[11px] truncate mt-0.5"
                       style={{ color: 'var(--fg-secondary)' }}
                     >
-                      {mod.subtitleVi} — {mod.beginnerSummary}
-                    </div>
+                      {mod.beginnerSummary}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {totalSteps > 0 && (
-                      <span
-                        className="font-mono-num text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1"
-                        style={{
-                          backgroundColor: allDone
-                            ? 'var(--hl-emerald-soft)'
-                            : 'var(--bg-panel)',
-                          color: allDone
-                            ? 'var(--hl-emerald)'
-                            : 'var(--fg-muted)',
-                        }}
-                      >
-                        {allDone && <CheckCircle2 className="w-3 h-3" />}
-                        {doneSteps}/{totalSteps}
-                      </span>
+                  <div className="flex items-center gap-1.5 shrink-0 font-mono-num text-[10px]">
+                    {allDone && (
+                      <CheckCircle2
+                        className="w-3.5 h-3.5"
+                        style={{ color: 'var(--hl-emerald)' }}
+                      />
                     )}
-                    <span
-                      className="font-mono-num text-[10px]"
-                      style={{ color: isSelected ? 'var(--hl-sky)' : 'var(--fg-muted)' }}
-                    >
-                      OPEN ↵
+                    <span style={{ color: 'var(--fg-muted)' }}>
+                      {doneSteps}/{totalSteps}
                     </span>
                   </div>
                 </button>
               )
             })
           )}
-        </div>
-
-        <div
-          className="px-3.5 py-1.5 border-t flex items-center justify-between font-mono-num text-[10px]"
-          style={{
-            backgroundColor: 'var(--bg-panel)',
-            borderColor: 'var(--border-grid)',
-            color: 'var(--fg-muted)',
-          }}
-        >
-          <span>{results.length} modules</span>
-          <span>↑↓ Navigate · ↵ Open · Esc Close</span>
         </div>
       </div>
     </div>

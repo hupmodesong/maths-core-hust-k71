@@ -110,33 +110,19 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     ctx.save()
     ctx.scale(dpr, dpr)
 
-    const { appTheme: curTheme, showGrid: curShowGrid, polarGrid: curPolarGrid } = propsRef.current
-    const isLight = curTheme === 'light'
-    const theme: Plot2DTheme = isLight
-      ? {
-          bg: '#ffffff',
-          gridMinor: '#f1f5f9',
-          axis: '#94a3b8',
-          fg: '#0f172a',
-          secondary: '#475569',
-          muted: '#64748b',
-          sky: '#0284c7',
-          amber: '#d97706',
-          rose: '#e11d48',
-          emerald: '#059669',
-        }
-      : {
-          bg: '#070a10',
-          gridMinor: '#111827',
-          axis: '#334155',
-          fg: '#f8fafc',
-          secondary: '#94a3b8',
-          muted: '#64748b',
-          sky: '#38bdf8',
-          amber: '#f59e0b',
-          rose: '#f43f5e',
-          emerald: '#10b981',
-        }
+    const { showGrid: curShowGrid, polarGrid: curPolarGrid } = propsRef.current
+    const theme: Plot2DTheme = {
+      bg: '#000000',
+      gridMinor: '#111111',
+      axis: '#333333',
+      fg: '#ffffff',
+      secondary: '#a3a3a3',
+      muted: '#666666',
+      sky: '#58c4dd',
+      amber: '#f4d03f',
+      rose: '#fc6255',
+      emerald: '#83c167',
+    }
 
     const width = rect.width
     const height = rect.height

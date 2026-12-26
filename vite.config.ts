@@ -13,7 +13,23 @@ export default defineConfig(({ mode }) => {
           assetsInlineLimit: 100_000_000,
           cssCodeSplit: false,
         }
-      : {},
+      : {
+          rollupOptions: {
+            output: {
+              manualChunks(id) {
+                if (!id.includes('node_modules')) return undefined
+                if (id.includes('/three/') || id.includes('/three-stdlib/') || id.includes('/@react-three/')) {
+                  return 'vendor-three'
+                }
+                if (id.includes('/mathjs/')) return 'vendor-mathjs'
+                if (id.includes('/katex/')) return 'vendor-katex'
+                if (id.includes('/mafs/')) return 'vendor-mafs'
+                return undefined
+              },
+            },
+          },
+          chunkSizeWarningLimit: 900,
+        },
     test: {
       environment: 'node',
       include: ['src/**/*.test.ts'],

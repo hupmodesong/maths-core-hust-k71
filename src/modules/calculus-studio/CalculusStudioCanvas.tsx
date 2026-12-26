@@ -13,7 +13,6 @@ import { fmtNum } from '../../math/constants'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
-import { useAppStore } from '../../store/useAppStore'
 import { CALC_MODES } from './modes'
 import { useCalcStudioStore } from './store'
 
@@ -93,8 +92,6 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
   axis,
 }) => {
   const unrollFrac = useCalcStudioStore((s) => s.unrollFrac)
-  const theme = useAppStore((s) => s.theme)
-  const isLight = theme === 'light'
 
   useFrame((_, delta) => {
     const st = useCalcStudioStore.getState()
@@ -169,8 +166,8 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
     }
   }, [geo, wireGeo])
 
-  const amber = isLight ? '#d97706' : '#f59e0b'
-  const badgeBg = isLight ? 'rgba(248,250,252,0.94)' : 'rgba(13,17,25,0.92)'
+  const amber = '#f4d03f'
+  const badgeBg = 'rgba(0,0,0,0.92)'
   return (
     <group position={[0, 0, unrollFrac * 2.2]}>
       <mesh geometry={geo}>
@@ -195,8 +192,7 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
 
 const RevolutionSolidMesh: React.FC = () => {
   const { subModeId, axis, compiledExprs, a, b, sweepDeg, sliceFrac } = useCalcStudioStore()
-  const theme = useAppStore((s) => s.theme)
-  const isLight = theme === 'light'
+  const isLight = false
   const mode = CALC_MODES.find((m) => m.id === subModeId) ?? CALC_MODES[0]
   const activeAxis = mode.hasAxisToggle ? axis : (mode.defaultAxis ?? 'Ox')
 
@@ -292,7 +288,7 @@ const RevolutionSolidMesh: React.FC = () => {
         <meshBasicMaterial vertexColors transparent opacity={0.32} side={THREE.DoubleSide} />
       </mesh>
       <lineSegments geometry={wireGeo}>
-        <lineBasicMaterial color={isLight ? '#0284c7' : '#38bdf8'} transparent opacity={0.35} />
+        <lineBasicMaterial color="#58c4dd" transparent opacity={0.35} />
       </lineSegments>
 
       {innerSolidGeo && innerWireGeo && (
@@ -301,7 +297,7 @@ const RevolutionSolidMesh: React.FC = () => {
             <meshBasicMaterial vertexColors transparent opacity={0.28} side={THREE.DoubleSide} />
           </mesh>
           <lineSegments geometry={innerWireGeo}>
-            <lineBasicMaterial color={isLight ? '#059669' : '#10b981'} transparent opacity={0.45} />
+            <lineBasicMaterial color="#83c167" transparent opacity={0.45} />
           </lineSegments>
         </group>
       )}

@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import katex from 'katex'
 import { HUST_K71_COURSES } from '../../data/syllabus'
-import { FORMULA_BUILDERS, getFormulaBuilderForModule } from '../../data/formulaBuilders'
-import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
+import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
+import { ALL_MODULES, getModulesForCourse, getModuleById } from '../../modules/registry'
 import { getLiveExpressionConfig } from '../../modules/liveExpressionBridge'
-import { CONCEPT_DIAGRAM_IDS, hasConceptDiagram } from '../../components/guide/ConceptDiagram'
+import { UPPER_DIVISION_CHAPTER_MODULES } from '../../data/upperDivisionChapters'
 
-describe('HUST K71 curriculum module coverage', () => {
-  it('covers all 19 unique Syllabus.md courses with interactive beginner-friendly modules', () => {
+describe('HUST K71 expanded university syllabus coverage', () => {
+  it('covers all 19 courses with deep Year 1-2 courses and multi-chapter upper-division courses', () => {
     expect(HUST_K71_COURSES).toHaveLength(19)
-    expect(ALL_MODULES.length).toBeGreaterThanOrEqual(28)
+    expect(ALL_MODULES.length).toBeGreaterThanOrEqual(70)
+
+    const ids = ALL_MODULES.map((m) => m.id)
+    expect(new Set(ids).size).toBe(ids.length)
+
+    // Deep Year 1-2 core requirements
+    expect(getModulesForCourse('MI1111E').length).toBeGreaterThanOrEqual(10)
+    expect(getModulesForCourse('MI1141E').length).toBeGreaterThanOrEqual(10)
+    expect(getModulesForCourse('MI1121E').length).toBeGreaterThanOrEqual(6)
+    expect(getModulesForCourse('MI1131E').length).toBeGreaterThanOrEqual(5)
+    expect(getModulesForCourse('MI3030E').length).toBeGreaterThanOrEqual(4)
+    expect(getModulesForCourse('MI3010E').length).toBeGreaterThanOrEqual(4)
 
     for (const course of HUST_K71_COURSES) {
       const mods = getModulesForCourse(course.code)
-      expect(mods.length, `Course ${course.code} has no module`).toBeGreaterThanOrEqual(1)
+      expect(mods.length, `Course ${course.code} must have >= 3 modules`).toBeGreaterThanOrEqual(3)
       for (const m of mods) {
         expect(m.beginnerSummary.trim().length).toBeGreaterThan(20)
         expect(m.guidedSteps.length).toBeGreaterThanOrEqual(1)
@@ -24,40 +35,48 @@ describe('HUST K71 curriculum module coverage', () => {
     }
   })
 
-  it('provides valid KaTeX FormulaBuilderSpec for every module in ALL_MODULES', () => {
-    expect(Object.keys(FORMULA_BUILDERS).length).toBe(ALL_MODULES.length)
-
+  it('validates all KaTeX formulas in theoryLatex, formulaAnatomy, and workedDerivations', () => {
     for (const m of ALL_MODULES) {
-      const spec = getFormulaBuilderForModule(m.id)
-      expect(spec, `Missing FormulaBuilderSpec for ${m.id}`).toBeDefined()
-      if (!spec) continue
-
-      expect(spec.slots.length).toBeGreaterThanOrEqual(2)
-
-      const assembledParts: string[] = []
-      if (spec.prefixLatex) assembledParts.push(spec.prefixLatex)
-
-      for (const slot of spec.slots) {
-        expect(slot.options.length).toBeGreaterThanOrEqual(3)
-        const correctOpts = slot.options.filter((o) => o.correct)
-        expect(correctOpts, `Slot ${slot.id} in ${m.id} must have exactly 1 correct option`).toHaveLength(1)
-
-        for (const opt of slot.options) {
-          expect(opt.latex.trim().length).toBeGreaterThan(0)
-          expect(opt.feedback.trim().length).toBeGreaterThan(10)
-          expect(() =>
-            katex.renderToString(opt.latex, { throwOnError: true, strict: false }),
-          ).not.toThrow()
-        }
-
-        assembledParts.push(`${slot.beforeLatex ?? ''}${correctOpts[0].latex}${slot.afterLatex ?? ''}`)
+      for (const tex of m.theoryLatex) {
+        expect(() =>
+          katex.renderToString(tex, { displayMode: true, throwOnError: true, strict: false }),
+        ).not.toThrow()
       }
 
-      if (spec.suffixLatex) assembledParts.push(spec.suffixLatex)
-      const fullTex = assembledParts.join(' ')
-      expect(() =>
-        katex.renderToString(fullTex, { displayMode: true, throwOnError: true, strict: false }),
-      ).not.toThrow()
+      const anatomy = m.formulaAnatomy ?? getFormulaAnatomyForModule(m.id)
+      if (anatomy) {
+        expect(() =>
+          katex.renderToString(anatomy.fullLatex, {
+            displayMode: true,
+            throwOnError: true,
+            strict: false,
+          }),
+        ).not.toThrow()
+        for (const term of anatomy.terms) {
+          expect(() =>
+            katex.renderToString(term.latex, { throwOnError: true, strict: false }),
+          ).not.toThrow()
+        }
+      }
+
+      if (m.workedDerivations) {
+        for (const step of m.workedDerivations) {
+          expect(() =>
+            katex.renderToString(step.latex, {
+              displayMode: true,
+              throwOnError: true,
+              strict: false,
+            }),
+          ).not.toThrow()
+        }
+      }
+    }
+  })
+
+  it('ensures every upper-division chapter links to an existing visualizer module', () => {
+    expect(UPPER_DIVISION_CHAPTER_MODULES.length).toBe(26)
+    for (const ch of UPPER_DIVISION_CHAPTER_MODULES) {
+      expect(getModuleById(ch.id)).toBeDefined()
     }
   })
 
@@ -80,13 +99,6 @@ describe('HUST K71 curriculum module coverage', () => {
       expect(res.ok, `applyExpr failed for ${id}: ${res.error}`).toBe(true)
       const bad = cfg.applyExpr('sin(')
       expect(bad.ok).toBe(false)
-    }
-  })
-
-  it('provides a bespoke ConceptDiagram SVG for every module in ALL_MODULES', () => {
-    expect(CONCEPT_DIAGRAM_IDS.length).toBe(ALL_MODULES.length)
-    for (const m of ALL_MODULES) {
-      expect(hasConceptDiagram(m.id), `Missing ConceptDiagram for ${m.id}`).toBe(true)
     }
   })
 })

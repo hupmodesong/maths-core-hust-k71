@@ -74,7 +74,7 @@ export const InteractiveFormulaBuilder: React.FC<
   }, [activeSlot])
 
   const assembledLatex = useMemo(() => {
-    const activeColor = theme === 'light' ? '#0284c7' : '#38bdf8'
+    const activeColor = '#58c4dd'
     const parts: string[] = []
     if (spec.prefixLatex) parts.push(spec.prefixLatex)
 

@@ -3,7 +3,6 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { Line, OrbitControls } from '@react-three/drei'
 import { RotateCcw } from 'lucide-react'
 import * as THREE from 'three'
-import { useAppStore } from '../../store/useAppStore'
 
 interface MonochromeAxes3DProps {
   size?: number
@@ -12,13 +11,11 @@ interface MonochromeAxes3DProps {
 export const MonochromeAxes3D: React.FC<MonochromeAxes3DProps> = ({
   size = 4,
 }) => {
-  const theme = useAppStore((s) => s.theme)
-  const isLight = theme === 'light'
-  const axisColor = isLight ? '#94a3b8' : '#334155'
-  const gridColor = isLight ? '#e2e8f0' : '#111827'
-  const sky = isLight ? '#0284c7' : '#38bdf8'
-  const emerald = isLight ? '#059669' : '#10b981'
-  const amber = isLight ? '#d97706' : '#f59e0b'
+  const axisColor = '#333333'
+  const gridColor = '#111111'
+  const sky = '#58c4dd'
+  const emerald = '#83c167'
+  const amber = '#f4d03f'
 
   return (
     <group>
@@ -43,8 +40,7 @@ export const MonochromeSurfaceMesh: React.FC<MonochromeSurfaceMeshProps> = ({
   segments = 44,
   showGroundProjection = true,
 }) => {
-  const theme = useAppStore((s) => s.theme)
-  const isLight = theme === 'light'
+  const isLight = false
 
   const { solidGeo, wireGeo } = useMemo(() => {
     const geo = new THREE.PlaneGeometry(range * 2, range * 2, segments, segments)
@@ -99,11 +95,11 @@ export const MonochromeSurfaceMesh: React.FC<MonochromeSurfaceMeshProps> = ({
         <meshBasicMaterial vertexColors side={THREE.DoubleSide} transparent opacity={0.76} />
       </mesh>
       <lineSegments geometry={wireGeo}>
-        <lineBasicMaterial color={isLight ? '#94a3b8' : '#334155'} transparent opacity={0.55} />
+        <lineBasicMaterial color="#333333" transparent opacity={0.55} />
       </lineSegments>
       {showGroundProjection && (
         <gridHelper
-          args={[range * 2, 10, isLight ? '#cbd5e1' : '#1e293b', isLight ? '#f1f5f9' : '#0f172a']}
+          args={[range * 2, 10, '#1f1f1f', '#0d0d0d']}
           position={[0, -3.5, 0]}
         />
       )}
@@ -149,8 +145,7 @@ export const InteractiveSpace3D: React.FC<InteractiveSpace3DProps> = ({
   hudItems,
   bottomBar,
 }) => {
-  const theme = useAppStore((s) => s.theme)
-  const bg = theme === 'light' ? '#ffffff' : '#070a10'
+  const bg = '#000000'
   const [resetTick, setResetTick] = useState(0)
 
   return (

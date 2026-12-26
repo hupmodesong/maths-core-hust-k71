@@ -114,25 +114,25 @@ const GsCanvas: React.FC = () => {
       >
         <mesh>
           <sphereGeometry args={[1, 20, 14]} />
-          <meshBasicMaterial color="#334155" wireframe transparent opacity={0.35} />
+          <meshBasicMaterial color="#333333" wireframe transparent opacity={0.35} />
         </mesh>
 
-        <Line points={[[0, 0, 0], to3(st.v1)]} color="#38bdf8" lineWidth={2.5} />
-        <Line points={[[0, 0, 0], to3(st.v2)]} color="#38bdf8" lineWidth={2.5} />
-        <Line points={[[0, 0, 0], to3(st.v3)]} color="#38bdf8" lineWidth={2.5} />
+        <Line points={[[0, 0, 0], to3(st.v1)]} color="#58c4dd" lineWidth={2.5} />
+        <Line points={[[0, 0, 0], to3(st.v2)]} color="#58c4dd" lineWidth={2.5} />
+        <Line points={[[0, 0, 0], to3(st.v3)]} color="#58c4dd" lineWidth={2.5} />
 
         {st.stepProgress >= 2 && (
           <>
-            <Line points={[[0, 0, 0], to3(u2)]} color="#f59e0b" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.2} />
-            <Line points={[[0, 0, 0], to3(u3)]} color="#f59e0b" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.2} />
+            <Line points={[[0, 0, 0], to3(u2)]} color="#f4d03f" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.2} />
+            <Line points={[[0, 0, 0], to3(u3)]} color="#f4d03f" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.2} />
           </>
         )}
 
-        {st.stepProgress >= 1 && <Line points={[[0, 0, 0], to3(e1)]} color="#10b981" lineWidth={3.8} />}
+        {st.stepProgress >= 1 && <Line points={[[0, 0, 0], to3(e1)]} color="#83c167" lineWidth={3.8} />}
         {st.stepProgress >= 3 && gs.linearlyIndependent && (
           <>
-            <Line points={[[0, 0, 0], to3(e2)]} color="#10b981" lineWidth={3.8} />
-            <Line points={[[0, 0, 0], to3(e3)]} color="#10b981" lineWidth={3.8} />
+            <Line points={[[0, 0, 0], to3(e2)]} color="#83c167" lineWidth={3.8} />
+            <Line points={[[0, 0, 0], to3(e3)]} color="#83c167" lineWidth={3.8} />
           </>
         )}
       </InteractiveSpace3D>
