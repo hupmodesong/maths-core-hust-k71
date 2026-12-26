@@ -97,27 +97,14 @@ export const CourseOverviewDashboard: React.FC = () => {
     >
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 pb-16">
         {/* Hero Header */}
-        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b pb-6" style={{ borderColor: 'var(--border-grid)' }}>
+        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b pb-6" style={{ borderColor: '#1f1f1f' }}>
           <div className="space-y-1.5">
-            <div
-              className="font-mono-num text-[10.5px] uppercase tracking-[0.16em]"
-              style={{ color: 'var(--hl-sky)' }}
-            >
-              HUST K71 Mathematics Studio · 19 Courses · {stats.totalModules} Modules
+            <div className="font-mono-num text-[10.5px] uppercase tracking-[0.16em] text-[#666666]">
+              HUST K71 · 19 Courses · {stats.totalModules} Modules
             </div>
-            <h1
-              className="text-2xl sm:text-3xl font-semibold tracking-tight"
-              style={{ color: 'var(--fg-primary)' }}
-            >
-              Curriculum &amp; Mastery Overview
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+              Curriculum Overview
             </h1>
-            <p
-              className="text-[13.5px] max-w-2xl leading-relaxed"
-              style={{ color: 'var(--fg-secondary)' }}
-            >
-              Interactive 2D/3D labs, derivations, HUST-style practice problems, and
-              printable study sheets spanning Semesters 1–7.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -176,42 +163,32 @@ export const CourseOverviewDashboard: React.FC = () => {
             {
               label: 'Modules Completed',
               value: `${stats.completedModules}/${stats.totalModules}`,
-              accent: 'var(--hl-sky)',
             },
             {
-              label: 'Guided Steps Done',
+              label: 'Checkpoints Done',
               value: `${stats.doneSteps}/${stats.totalSteps}`,
-              accent: 'var(--hl-emerald)',
             },
             {
-              label: 'Practice Problems Solved',
+              label: 'Practice Solved',
               value: String(stats.solvedProblems),
-              accent: 'var(--hl-amber)',
             },
             {
-              label: 'Saved Bookmarks',
+              label: 'Bookmarks',
               value: String(stats.bookmarksCount),
-              accent: 'var(--hl-purple)',
             },
           ].map((kpi) => (
             <div
               key={kpi.label}
               className="rounded-xl border p-4 space-y-1"
               style={{
-                backgroundColor: 'var(--bg-panel)',
-                borderColor: 'var(--border-grid)',
+                backgroundColor: '#000000',
+                borderColor: '#1f1f1f',
               }}
             >
-              <div
-                className="font-mono-num text-[10px] uppercase tracking-[0.12em]"
-                style={{ color: 'var(--fg-muted)' }}
-              >
+              <div className="font-mono-num text-[10px] uppercase tracking-[0.12em] text-[#666666]">
                 {kpi.label}
               </div>
-              <div
-                className="font-mono-num text-2xl font-semibold"
-                style={{ color: kpi.accent }}
-              >
+              <div className="font-mono-num text-2xl font-semibold text-white">
                 {kpi.value}
               </div>
             </div>
@@ -223,38 +200,26 @@ export const CourseOverviewDashboard: React.FC = () => {
           <div
             className="rounded-xl border p-5 flex flex-col justify-between gap-4"
             style={{
-              backgroundColor: 'var(--bg-panel)',
-              borderColor: 'var(--border-strong)',
+              backgroundColor: '#000000',
+              borderColor: '#2e2e2e',
             }}
           >
             <div className="space-y-1.5">
-              <div
-                className="font-mono-num text-[10px] uppercase tracking-[0.14em]"
-                style={{ color: 'var(--hl-sky)' }}
-              >
-                Continue Where You Left Off
+              <div className="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#666666]">
+                Continue
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border"
-                  style={{
-                    borderColor: 'var(--border-grid)',
-                    color: 'var(--fg-secondary)',
-                  }}
+                  className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border text-[#a3a3a3]"
+                  style={{ borderColor: '#1f1f1f' }}
                 >
                   {activeCourseCode}
                 </span>
-                <h2
-                  className="text-lg font-semibold"
-                  style={{ color: 'var(--fg-primary)' }}
-                >
+                <h2 className="text-lg font-semibold text-white">
                   {currentModule.title}
                 </h2>
               </div>
-              <p
-                className="text-[13px] leading-relaxed"
-                style={{ color: 'var(--fg-secondary)' }}
-              >
+              <p className="text-[13px] leading-relaxed text-[#a3a3a3]">
                 {currentModule.beginnerSummary}
               </p>
             </div>
@@ -265,13 +230,9 @@ export const CourseOverviewDashboard: React.FC = () => {
                   setActiveWorkspaceTab('learn')
                   selectCourse(currentModule.courseCode, currentModule.id)
                 }}
-                className="h-9 px-4 rounded-lg inline-flex items-center gap-2 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--hl-sky)',
-                  color: 'var(--hl-on-accent)',
-                }}
+                className="h-9 px-4 rounded-lg inline-flex items-center gap-2 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90 bg-white text-black"
               >
-                <span>Resume Interactive Lab</span>
+                <span>Resume Lesson</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -338,16 +299,10 @@ export const CourseOverviewDashboard: React.FC = () => {
                       onClick={() => selectCourse(bm.courseCode, bm.moduleId)}
                       className="text-left min-w-0 flex-1 cursor-pointer"
                     >
-                      <span
-                        className="font-mono-num text-[10px] mr-1.5"
-                        style={{ color: 'var(--hl-sky)' }}
-                      >
+                      <span className="font-mono-num text-[10px] mr-1.5 text-[#a3a3a3]">
                         {bm.courseCode}
                       </span>
-                      <span
-                        className="text-[12px] truncate"
-                        style={{ color: 'var(--fg-primary)' }}
-                      >
+                      <span className="text-[12px] truncate text-white">
                         {bm.label}
                       </span>
                     </button>
@@ -411,78 +366,54 @@ export const CourseOverviewDashboard: React.FC = () => {
                           selectCourse(course.code, mods[0].id)
                         }
                       }}
-                      className="text-left rounded-xl border p-4 space-y-3 cursor-pointer transition-all hover:border-[var(--hl-sky)] hover:bg-[var(--bg-elevated)]"
+                      className="text-left rounded-xl border p-4 space-y-3 cursor-pointer transition-all hover:border-white hover:bg-[#0a0a0a]"
                       style={{
-                        backgroundColor: 'var(--bg-panel)',
+                        backgroundColor: '#000000',
                         borderColor:
-                          course.code === activeCourseCode
-                            ? 'var(--border-strong)'
-                            : 'var(--border-grid)',
+                          course.code === activeCourseCode ? '#404040' : '#1f1f1f',
                       }}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-0.5 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span
-                              className="font-mono-num text-[10.5px] font-semibold"
-                              style={{ color: 'var(--hl-sky)' }}
-                            >
+                            <span className="font-mono-num text-[10.5px] font-semibold text-[#a3a3a3]">
                               {course.code}
                             </span>
-                            <span
-                              className="font-mono-num text-[10px]"
-                              style={{ color: 'var(--fg-muted)' }}
-                            >
+                            <span className="font-mono-num text-[10px] text-[#555555]">
                               {course.credits}
                             </span>
                           </div>
-                          <h3
-                            className="text-[14.5px] font-semibold truncate"
-                            style={{ color: 'var(--fg-primary)' }}
-                          >
+                          <h3 className="text-[14.5px] font-semibold truncate text-white">
                             {course.name}
                           </h3>
                         </div>
                         {pdfs.length > 0 && (
-                          <span
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono-num text-[9.5px] shrink-0"
-                            style={{
-                              backgroundColor: 'var(--hl-emerald-soft)',
-                              color: 'var(--hl-emerald)',
-                            }}
-                          >
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono-num text-[9.5px] shrink-0 border border-[#1f1f1f] text-[#a3a3a3]">
                             <FileText className="w-3 h-3" />
                             {pdfs.length}
                           </span>
                         )}
                       </div>
 
-                      <p
-                        className="text-[12px] line-clamp-2 leading-relaxed"
-                        style={{ color: 'var(--fg-secondary)' }}
-                      >
+                      <p className="text-[12px] line-clamp-2 leading-relaxed text-[#737373]">
                         {course.summary}
                       </p>
 
                       <div className="space-y-1.5 pt-1">
                         <div className="flex items-center justify-between font-mono-num text-[10px]">
-                          <span style={{ color: 'var(--fg-muted)' }}>
+                          <span className="text-[#555555]">
                             {mods.length} modules
                           </span>
-                          <span style={{ color: 'var(--fg-secondary)' }}>
-                            {pct}% guided ({doneSteps}/{totalSteps})
+                          <span className="text-[#888888]">
+                            {pct}% ({doneSteps}/{totalSteps})
                           </span>
                         </div>
-                        <div
-                          className="h-1.5 w-full rounded-full overflow-hidden"
-                          style={{ backgroundColor: 'var(--bg-canvas)' }}
-                        >
+                        <div className="h-[2px] w-full rounded-full overflow-hidden bg-[#1a1a1a]">
                           <div
                             className="h-full rounded-full transition-all duration-300"
                             style={{
                               width: `${pct}%`,
-                              backgroundColor:
-                                pct === 100 ? 'var(--hl-emerald)' : 'var(--hl-sky)',
+                              backgroundColor: pct === 100 ? '#83c167' : '#ffffff',
                             }}
                           />
                         </div>

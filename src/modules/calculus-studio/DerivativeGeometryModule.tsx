@@ -382,7 +382,7 @@ export const DerivativeGeometryModule: MathModuleContract = {
   title: 'Derivatives: Zoom, Power, Product & Chain Rules',
   subtitleVi: 'Đạo hàm: Hình học quy tắc lũy thừa, tích & hàm hợp',
   beginnerSummary:
-    'Type any custom curve f(x) in Zoom mode or explore 3Blue1Brown’s geometric proofs: Power Rule is the thin edge of a growing square, Product Rule is two strips on a growing rectangle, and Chain Rule is 3 linked number lines!',
+    "Zoom infinitely close into any smooth curve and it flattens into a straight line of slope f'(x). Geometrically, the Power Rule is the outer rim of a growing square, the Product Rule is two strips on a growing rectangle, and the Chain Rule links three rates of change.",
   guidedSteps: [
     {
       id: 'der-s1',

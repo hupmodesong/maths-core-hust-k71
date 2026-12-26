@@ -204,11 +204,6 @@ const LeibnizControls: React.FC = () => {
           />
         )}
       </div>
-
-      <div className="p-3 rounded-md border text-[11px] leading-relaxed text-[#a3a3a3]" style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}>
-        <span className="text-[#83c167] font-medium">Exam Shortcut:</span> Always assign the low-degree polynomial to{' '}
-        <span className="text-[#58c4dd]">u(x)</span> so <span className="font-mono-num">u^(k) = 0</span> kills the tail of the binomial sum.
-      </div>
     </div>
   )
 }

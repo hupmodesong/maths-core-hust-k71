@@ -20,11 +20,15 @@ import {
   solveForcedOscillator,
 } from '../multivarOde'
 import {
+  evalHigherPartialPreset,
   evalImplicitPreset,
   evalLeibnizPreset,
+  evalVectorField2D,
   extractImplicitContourSegments,
   findLagrangeMvtPoint,
   leibnizIntegralNumeric,
+  lineIntegral2D,
+  solveLeastSquaresLine,
   wallisIntegral,
 } from '../hustCalcExtras'
 
@@ -221,5 +225,40 @@ describe('Year 1-2 core math engines', () => {
     const h = 1e-4
     const numDeriv = (leibnizIntegralNumeric(1.2 + h).value - leibnizIntegralNumeric(1.2 - h).value) / (2 * h)
     expect(leibnizIntegralNumeric(1.2).totalDeriv).toBeCloseTo(numDeriv, 3)
+  })
+
+  it('verifies Higher-Order Partials, Peano counterexample, Conservative Curl/Line Integrals, and Least Squares', () => {
+    const exp = evalHigherPartialPreset('hust-exp', 0, 0, 0.2, 0.1)
+    expect(exp.fx).toBeCloseTo(2, 6)
+    expect(exp.fy).toBeCloseTo(3, 6)
+    expect(exp.fxx).toBeCloseTo(3, 6)
+    expect(exp.fxy).toBeCloseTo(6, 6)
+    expect(exp.fyy).toBeCloseTo(9, 6)
+    expect(exp.schwarzHolds).toBe(true)
+
+    const peano = evalHigherPartialPreset('peano', 0, 0, 0.1, 0.1)
+    expect(peano.fxy).toBe(-1)
+    expect(peano.fyx).toBe(1)
+    expect(peano.schwarzHolds).toBe(false)
+
+    // Path independence for conservative-poly from (0,0) to (1,1): φ(1,1) - φ(0,0) = 3
+    const c1 = lineIntegral2D('conservative-poly', (t) => [t, t], 200)
+    const c2 = lineIntegral2D('conservative-poly', (t) => [t, t * t], 200)
+    expect(c1).toBeCloseTo(3, 3)
+    expect(c2).toBeCloseTo(3, 3)
+    expect(evalVectorField2D('vortex', 0, 0).curl).toBe(2)
+
+    const v1 = lineIntegral2D('vortex', (t) => [t, t], 200)
+    const v2 = lineIntegral2D('vortex', (t) => [t, t * t], 200)
+    expect(Math.abs(v1 - v2)).toBeGreaterThan(0.1)
+
+    const fit = solveLeastSquaresLine([
+      [-1.5, 0.2],
+      [-0.5, 0.9],
+      [0.5, 1.8],
+      [1.5, 2.2],
+    ])
+    expect(fit.orthoDot0).toBeCloseTo(0, 8)
+    expect(fit.orthoDot1).toBeCloseTo(0, 8)
   })
 })

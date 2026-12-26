@@ -36,8 +36,9 @@ export const CommandPalette: React.FC = () => {
   }, [commandPaletteOpen])
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const tokens = query.trim().replace(/-/g, ' ').toLowerCase().split(/\s+/).filter(Boolean)
     return ALL_MODULES.filter((mod) => {
+      if (tokens.length === 0) return true
       const course = HUST_K71_COURSES.find((c) => c.code === mod.courseCode)
       const haystack = [
         mod.courseCode,
@@ -45,10 +46,12 @@ export const CommandPalette: React.FC = () => {
         mod.beginnerSummary,
         course?.name ?? '',
         ...mod.glossary.map((g) => g.term),
+        ...mod.theoryLatex,
       ]
         .join(' ')
+        .replace(/-/g, ' ')
         .toLowerCase()
-      return q === '' || haystack.includes(q)
+      return tokens.every((t) => haystack.includes(t))
     })
   }, [query])
 

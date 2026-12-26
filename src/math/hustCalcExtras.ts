@@ -328,3 +328,320 @@ export function leibnizIntegralNumeric(alpha: number): {
     totalDeriv: boundary + interior,
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Higher-Order Partial Derivatives & Differentials (MI1121E)                 */
+/* -------------------------------------------------------------------------- */
+
+export type HigherPartialPresetId = 'hust-exp' | 'poly-cubic' | 'trig-wave' | 'peano'
+
+export interface HigherPartialEvalResult {
+  label: string
+  latex: string
+  f: number
+  fx: number
+  fy: number
+  fxx: number
+  fxy: number
+  fyx: number
+  fyy: number
+  df: number
+  d2f: number
+  taylor1: number
+  taylor2: number
+  schwarzHolds: boolean
+  evalAt: (x: number, y: number) => number
+  note: string
+}
+
+export function evalHigherPartialPreset(
+  presetId: HigherPartialPresetId,
+  x0: number,
+  y0: number,
+  dx: number,
+  dy: number,
+): HigherPartialEvalResult {
+  const safeExp = (z: number) => Math.exp(Math.max(-10, Math.min(6, z)))
+
+  if (presetId === 'hust-exp') {
+    const evalAt = (x: number, y: number) => (x + 1) * safeExp(x + 3 * y)
+    const e = safeExp(x0 + 3 * y0)
+    const f = (x0 + 1) * e
+    const fx = (x0 + 2) * e
+    const fy = 3 * (x0 + 1) * e
+    const fxx = (x0 + 3) * e
+    const fxy = 3 * (x0 + 2) * e
+    const fyx = fxy
+    const fyy = 9 * (x0 + 1) * e
+    const df = fx * dx + fy * dy
+    const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
+    return {
+      label: 'HUST Exam: (x+1)e^(x+3y)',
+      latex: 'f(x,y) = (x+1)e^{x+3y}',
+      f,
+      fx,
+      fy,
+      fxx,
+      fxy,
+      fyx,
+      fyy,
+      df,
+      d2f,
+      taylor1: f + df,
+      taylor2: f + df + 0.5 * d2f,
+      schwarzHolds: true,
+      evalAt,
+      note: 'Smooth C^∞ function: Schwarz’s theorem holds identically everywhere.',
+    }
+  }
+
+  if (presetId === 'poly-cubic') {
+    const evalAt = (x: number, y: number) => 0.25 * x * x * x * y * y + x * y
+    const f = evalAt(x0, y0)
+    const fx = 0.75 * x0 * x0 * y0 * y0 + y0
+    const fy = 0.5 * x0 * x0 * x0 * y0 + x0
+    const fxx = 1.5 * x0 * y0 * y0
+    const fxy = 1.5 * x0 * x0 * y0 + 1
+    const fyx = fxy
+    const fyy = 0.5 * x0 * x0 * x0
+    const df = fx * dx + fy * dy
+    const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
+    return {
+      label: 'Polynomial: 0.25x³y² + xy',
+      latex: 'f(x,y) = 0.25x^3 y^2 + xy',
+      f,
+      fx,
+      fy,
+      fxx,
+      fxy,
+      fyx,
+      fyy,
+      df,
+      d2f,
+      taylor1: f + df,
+      taylor2: f + df + 0.5 * d2f,
+      schwarzHolds: true,
+      evalAt,
+      note: 'All mixed partials match; third-order term ∂³f/∂x²∂y = 3xy.',
+    }
+  }
+
+  if (presetId === 'trig-wave') {
+    const evalAt = (x: number, y: number) => Math.sin(x) * Math.cos(y)
+    const f = evalAt(x0, y0)
+    const fx = Math.cos(x0) * Math.cos(y0)
+    const fy = -Math.sin(x0) * Math.sin(y0)
+    const fxx = -Math.sin(x0) * Math.cos(y0)
+    const fxy = -Math.cos(x0) * Math.sin(y0)
+    const fyx = fxy
+    const fyy = -Math.sin(x0) * Math.cos(y0)
+    const df = fx * dx + fy * dy
+    const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
+    return {
+      label: 'Harmonic Wave: sin(x)cos(y)',
+      latex: 'f(x,y) = \\sin x\\cos y',
+      f,
+      fx,
+      fy,
+      fxx,
+      fxy,
+      fyx,
+      fyy,
+      df,
+      d2f,
+      taylor1: f + df,
+      taylor2: f + df + 0.5 * d2f,
+      schwarzHolds: true,
+      evalAt,
+      note: 'Curvature changes sign smoothly across crests, troughs, and saddles.',
+    }
+  }
+
+  // Peano counterexample: f(x,y) = xy(x^2 - y^2) / (x^2 + y^2), f(0,0) = 0
+  const evalAt = (x: number, y: number) => {
+    const r2 = x * x + y * y
+    return r2 < 1e-10 ? 0 : (x * y * (x * x - y * y)) / r2
+  }
+
+  if (x0 * x0 + y0 * y0 < 1e-6) {
+    return {
+      label: 'Peano Counterexample (f_xy ≠ f_yx)',
+      latex: 'f(x,y) = \\frac{xy(x^2-y^2)}{x^2+y^2}',
+      f: 0,
+      fx: 0,
+      fy: 0,
+      fxx: 0,
+      fxy: -1,
+      fyx: 1,
+      fyy: 0,
+      df: 0,
+      d2f: 0,
+      taylor1: 0,
+      taylor2: 0,
+      schwarzHolds: false,
+      evalAt,
+      note: 'At (0,0), mixed partials exist but are discontinuous: f_xy(0,0) = −1 ≠ +1 = f_yx(0,0).',
+    }
+  }
+
+  const h = 1e-4
+  const f = evalAt(x0, y0)
+  const fx = (evalAt(x0 + h, y0) - evalAt(x0 - h, y0)) / (2 * h)
+  const fy = (evalAt(x0, y0 + h) - evalAt(x0, y0 - h)) / (2 * h)
+  const fxx = (evalAt(x0 + h, y0) - 2 * f + evalAt(x0 - h, y0)) / (h * h)
+  const fyy = (evalAt(x0, y0 + h) - 2 * f + evalAt(x0, y0 - h)) / (h * h)
+  const fxy =
+    (evalAt(x0 + h, y0 + h) - evalAt(x0 + h, y0 - h) - evalAt(x0 - h, y0 + h) + evalAt(x0 - h, y0 - h)) /
+    (4 * h * h)
+  const fyx = fxy
+  const df = fx * dx + fy * dy
+  const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
+
+  return {
+    label: 'Peano Counterexample (f_xy ≠ f_yx)',
+    latex: 'f(x,y) = \\frac{xy(x^2-y^2)}{x^2+y^2}',
+    f,
+    fx,
+    fy,
+    fxx,
+    fxy,
+    fyx,
+    fyy,
+    df,
+    d2f,
+    taylor1: f + df,
+    taylor2: f + df + 0.5 * d2f,
+    schwarzHolds: Math.abs(fxy - fyx) < 1e-3,
+    evalAt,
+    note: 'Away from (0,0), Peano’s function is C^∞ so Schwarz holds; return to (0,0) to see the jump.',
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Conservative Vector Fields, Potentials, Curl & Divergence (MI1121E)        */
+/* -------------------------------------------------------------------------- */
+
+export type VectorField2DPresetId = 'conservative-poly' | 'radial-source' | 'vortex' | 'shear-saddle'
+
+export interface VectorField2DEval {
+  P: number
+  Q: number
+  div: number
+  curl: number
+  conservative: boolean
+  phi: number | null
+}
+
+export function evalVectorField2D(
+  id: VectorField2DPresetId,
+  x: number,
+  y: number,
+): VectorField2DEval {
+  if (id === 'conservative-poly') {
+    // F = (2xy + 1, x^2 + 3y^2), phi = x^2 y + x + y^3
+    return {
+      P: 2 * x * y + 1,
+      Q: x * x + 3 * y * y,
+      div: 2 * y + 6 * y,
+      curl: 0,
+      conservative: true,
+      phi: x * x * y + x + y * y * y,
+    }
+  }
+  if (id === 'radial-source') {
+    // F = (x, y), phi = 0.5(x^2 + y^2)
+    return {
+      P: x,
+      Q: y,
+      div: 2,
+      curl: 0,
+      conservative: true,
+      phi: 0.5 * (x * x + y * y),
+    }
+  }
+  if (id === 'vortex') {
+    // F = (-y, x), div = 0, curl = 2
+    return {
+      P: -y,
+      Q: x,
+      div: 0,
+      curl: 2,
+      conservative: false,
+      phi: null,
+    }
+  }
+  // shear-saddle: F = (y, 0), div = 0, curl = -1
+  return {
+    P: y,
+    Q: 0,
+    div: 0,
+    curl: -1,
+    conservative: false,
+    phi: null,
+  }
+}
+
+export function lineIntegral2D(
+  id: VectorField2DPresetId,
+  pathFn: (t: number) => [number, number],
+  steps = 200,
+): number {
+  const dt = 1 / steps
+  let sum = 0
+  for (let i = 0; i < steps; i++) {
+    const t0 = i * dt
+    const t1 = (i + 1) * dt
+    const [x0, y0] = pathFn(t0)
+    const [x1, y1] = pathFn(t1)
+    const xm = 0.5 * (x0 + x1)
+    const ym = 0.5 * (y0 + y1)
+    const { P, Q } = evalVectorField2D(id, xm, ym)
+    sum += P * (x1 - x0) + Q * (y1 - y0)
+  }
+  return sum
+}
+
+/* -------------------------------------------------------------------------- */
+/* Least Squares Normal Equations (MI1141E)                                   */
+/* -------------------------------------------------------------------------- */
+
+export interface LeastSquaresResult {
+  c0: number
+  c1: number
+  residuals: number[]
+  rss: number
+  orthoDot0: number
+  orthoDot1: number
+}
+
+export function solveLeastSquaresLine(points: [number, number][]): LeastSquaresResult {
+  const n = points.length
+  let s1 = 0
+  let sx = 0
+  let sxx = 0
+  let sy = 0
+  let sxy = 0
+  for (const [x, y] of points) {
+    s1 += 1
+    sx += x
+    sxx += x * x
+    sy += y
+    sxy += x * y
+  }
+  const det = s1 * sxx - sx * sx
+  const c0 = Math.abs(det) < 1e-12 ? (n > 0 ? sy / n : 0) : (sxx * sy - sx * sxy) / det
+  const c1 = Math.abs(det) < 1e-12 ? 0 : (s1 * sxy - sx * sy) / det
+
+  const residuals: number[] = []
+  let rss = 0
+  let orthoDot0 = 0
+  let orthoDot1 = 0
+  for (const [x, y] of points) {
+    const e = y - (c0 + c1 * x)
+    residuals.push(e)
+    rss += e * e
+    orthoDot0 += e
+    orthoDot1 += x * e
+  }
+  return { c0, c1, residuals, rss, orthoDot0, orthoDot1 }
+}

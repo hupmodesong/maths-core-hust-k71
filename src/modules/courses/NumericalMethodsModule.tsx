@@ -219,7 +219,7 @@ export const NumericalMethodsModule: MathModuleContract = {
   title: 'ODE Integrators (Euler vs. RK4) & Stiffness',
   subtitleVi: 'Phương pháp tính: Giải PTVP & Tính cứng',
   beginnerSummary:
-    'Type any custom differential equation y\' = f(t, y) and watch Forward Euler vs RK4 march step-by-step! When step size h exceeds the stability bound |1 + hλ| <= 1, Forward Euler flips sign and explodes.',
+    "Numerical ODE solvers step along the slope field y' = f(t, y): fourth-order Runge–Kutta (RK4) achieves O(h⁴) accuracy, whereas explicit Euler becomes unstable once step size h crosses |1 + hλ| > 1.",
   guidedSteps: [
     {
       id: 'nm-s1',

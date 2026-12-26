@@ -251,10 +251,6 @@ const IftControls: React.FC = () => {
           Reset to Exam Point
         </button>
       </div>
-
-      <div className="p-3 rounded-md border text-[11px] leading-relaxed text-[#a3a3a3]" style={{ borderColor: '#1f1f1f' }}>
-        Click anywhere on the canvas to test whether <span className="font-mono-num">F_y ≠ 0</span> holds there. The teal arrow is <span className="text-[#5cd0b3]">∇F</span>, always perpendicular to the green tangent line.
-      </div>
     </div>
   )
 }

@@ -220,7 +220,7 @@ export const CombinatorialOptModule: MathModuleContract = {
   title: 'Combinatorial Optimization: TSP & Simulated Annealing',
   subtitleVi: 'Tối ưu tổ hợp & Thuật toán tiến hóa / Luyện kim',
   beginnerSummary:
-    'Click "Clear (Click to Place)" and drop your own custom cities anywhere on the map, then watch Simulated Annealing untangle crossings compared to Greedy Nearest Neighbor!',
+    'For NP-hard routing problems like the Traveling Salesman Problem, exact search scales factorially; 2-opt local swaps and Simulated Annealing escape greedy local traps to approach global minimum tour length.',
   guidedSteps: [
     {
       id: 'co-s1',

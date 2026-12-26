@@ -22,27 +22,37 @@ export const CurriculumSidebar: React.FC = () => {
     [activeCourseCode]: true,
     MI1111E: true,
     MI1141E: true,
+    MI1121E: true,
+    MI1131E: true,
   })
 
   const semesters = useMemo(() => {
-    const q = filterQuery.trim().toLowerCase()
+    const tokens = filterQuery.trim().replace(/-/g, ' ').toLowerCase().split(/\s+/).filter(Boolean)
     return [1, 2, 3, 4, 5, 6, 7]
       .map((sem) => ({
         sem,
         courses: HUST_K71_COURSES.filter((c) => c.semesters.includes(sem))
           .map((course) => {
             const allMods = getModulesForCourse(course.code)
-            if (!q) return { course, mods: allMods }
-            const courseMatch =
-              course.name.toLowerCase().includes(q) ||
-              course.code.toLowerCase().includes(q)
+            if (tokens.length === 0) return { course, mods: allMods }
+            const courseHaystack = `${course.name} ${course.code}`.replace(/-/g, ' ').toLowerCase()
+            const courseMatch = tokens.every((t) => courseHaystack.includes(t))
             const matchedMods = courseMatch
               ? allMods
-              : allMods.filter(
-                  (m) =>
-                    m.title.toLowerCase().includes(q) ||
-                    m.beginnerSummary.toLowerCase().includes(q),
-                )
+              : allMods.filter((m) => {
+                  const hay = [
+                    course.name,
+                    course.code,
+                    m.title,
+                    m.beginnerSummary,
+                    ...m.glossary.map((g) => g.term),
+                    ...m.theoryLatex,
+                  ]
+                    .join(' ')
+                    .replace(/-/g, ' ')
+                    .toLowerCase()
+                  return tokens.every((t) => hay.includes(t))
+                })
             return { course, mods: matchedMods }
           })
           .filter((entry) => entry.mods.length > 0),

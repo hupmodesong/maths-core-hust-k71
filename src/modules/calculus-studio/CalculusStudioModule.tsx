@@ -8,7 +8,7 @@ export const CalculusStudioModule: MathModuleContract = {
   title: 'Integral Calculus Studio & Cylindrical Shells',
   subtitleVi: 'Tích phân xác định, Độ dài cung & Vật thể tròn xoay',
   beginnerSummary:
-    'Every integral splits a complex curved shape into thin simple pieces (strips, chords, coin disks, or hollow soup-can shells), then adds them up. In Shell mode, hit UNROLL SHELL to slice open a hollow cylinder and flatten it into a 2πr × h × dx rectangle!',
+    'Every definite integral decomposes a curved geometry—areas, arc lengths, polar sectors, disks, or cylindrical shells—into infinitesimal simple elements and sums them in the limit.',
   guidedSteps: [
     {
       id: 'calc-step-1',

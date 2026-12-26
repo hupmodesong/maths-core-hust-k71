@@ -60,11 +60,6 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
         <span className="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#666666]">
           {spec.title}
         </span>
-        {spec.terms.length > 0 && (
-          <span className="font-mono-num text-[10px] text-[#555555] hidden sm:inline">
-            Click a symbol to spotlight it below
-          </span>
-        )}
       </div>
 
       {/* Centered 3Blue1Brown Display Equation */}

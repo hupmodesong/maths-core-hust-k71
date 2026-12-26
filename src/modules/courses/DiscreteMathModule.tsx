@@ -345,7 +345,7 @@ export const DiscreteMathModule: MathModuleContract = {
   title: 'Graph Algorithms: BFS, DFS, Dijkstra & MST',
   subtitleVi: 'Lý thuyết đồ thị & Thuật toán tìm đường',
   beginnerSummary:
-    'Click anywhere on the canvas to add your own vertices, or add weighted edges (u, v, w) and pick any start node to test BFS, DFS, Dijkstra shortest paths, and Prim’s MST live!',
+    'Graph traversal and optimization algorithms turn relational networks into structured trees: BFS finds unweighted shortest hops, Dijkstra resolves non-negative weighted paths, and Prim constructs minimum spanning trees.',
   guidedSteps: [
     {
       id: 'dm-s1',

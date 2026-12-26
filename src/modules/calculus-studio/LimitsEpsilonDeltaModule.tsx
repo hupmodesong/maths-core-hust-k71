@@ -280,7 +280,7 @@ export const LimitsEpsilonDeltaModule: MathModuleContract = {
   title: 'Limits & Continuity (ε-δ Sandbox)',
   subtitleVi: 'Giới hạn hàm số & Định nghĩa ε-δ',
   beginnerSummary:
-    'Type any custom function f(x) or pick a preset, then play the ε-δ challenge: shrink δ around c until every curve point inside the window stays trapped inside the emerald L ± ε band!',
+    'A limit L exists at c when forcing f(x) within any tiny vertical tolerance ε around L can always be guaranteed by trapping x inside a sufficiently narrow horizontal window δ around c.',
   guidedSteps: [
     {
       id: 'lim-s1',

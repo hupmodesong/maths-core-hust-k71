@@ -5,6 +5,7 @@ import { CrossProduct3DModule } from './linear-transform/CrossProduct3DModule'
 import { ChangeOfBasisModule } from './linear-transform/ChangeOfBasisModule'
 import { GramSchmidtModule } from './linear-transform/GramSchmidtModule'
 import { EigenQuadraticModule } from './eigen-quadratic/EigenQuadraticModule'
+import { SubspacesLeastSquaresModule } from './linear-core/SubspacesLeastSquaresModule'
 import { LimitsEpsilonDeltaModule } from './calculus-studio/LimitsEpsilonDeltaModule'
 import { DerivativeGeometryModule } from './calculus-studio/DerivativeGeometryModule'
 import { FundamentalTheoremModule } from './calculus-studio/FundamentalTheoremModule'
@@ -48,12 +49,15 @@ import { SvdGeometryModule } from './linear-core/SvdGeometryModule'
 import { ComplexNumbersModule } from './linear-core/ComplexNumbersModule'
 
 import { PartialDerivatives3DModule } from './calculus2-core/PartialDerivatives3DModule'
+import { HigherOrderPartialsModule } from './calculus2-core/HigherOrderPartialsModule'
 import { ChainRuleImplicitModule } from './calculus2-core/ChainRuleImplicitModule'
 import { HessianExtremaModule } from './calculus2-core/HessianExtremaModule'
 import { SurfaceIntegralsFluxModule } from './calculus2-core/SurfaceIntegralsFluxModule'
 import { GradientTangentPlaneModule } from './calculus2-core/GradientTangentPlaneModule'
 import { LagrangeMultipliersModule } from './calculus2-core/LagrangeMultipliersModule'
 import { MultipleIntegralsModule } from './calculus2-core/MultipleIntegralsModule'
+import { TripleIntegralsModule } from './calculus2-core/TripleIntegralsModule'
+import { PotentialCurlDivModule } from './calculus2-core/PotentialCurlDivModule'
 import { LeibnizIntegralRuleModule } from './calculus2-core/LeibnizIntegralRuleModule'
 import { VectorCalculusTheoremsModule } from './calculus2-core/VectorCalculusTheoremsModule'
 
@@ -97,7 +101,7 @@ export const ALL_MODULES: MathModuleContract[] = [
   ParametricPolarCurvatureModule,
   TaylorMaclaurinModule,
 
-  // Semester 1 — Linear Algebra (MI1141E): 10 modules
+  // Semester 1 — Linear Algebra (MI1141E): 11 modules
   ComplexNumbersModule,
   GaussianRrefModule,
   DeterminantsCramerModule,
@@ -106,19 +110,23 @@ export const ALL_MODULES: MathModuleContract[] = [
   CrossProduct3DModule,
   ChangeOfBasisModule,
   GramSchmidtModule,
+  SubspacesLeastSquaresModule,
   EigenQuadraticModule,
   SvdGeometryModule,
 
-  // Semester 2 — Calculus II (MI1121E): 11 modules
+  // Semester 2 — Calculus II (MI1121E): 14 modules
   PartialDerivatives3DModule,
+  HigherOrderPartialsModule,
   ChainRuleImplicitModule,
   GradientTangentPlaneModule,
   HessianExtremaModule,
   LagrangeMultipliersModule,
   MultivariableJacobianModule,
   MultipleIntegralsModule,
+  TripleIntegralsModule,
   LeibnizIntegralRuleModule,
   ContourIntegralModule,
+  PotentialCurlDivModule,
   SurfaceIntegralsFluxModule,
   VectorCalculusTheoremsModule,
 

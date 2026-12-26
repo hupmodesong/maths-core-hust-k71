@@ -3,8 +3,6 @@ import {
   Bookmark,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   SlidersHorizontal,
   X,
 } from 'lucide-react'
@@ -12,12 +10,10 @@ import { MANIM_HEX, type MathModuleContract } from '../../types/curriculum'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
 import { getProblemsForModule } from '../../data/practiceProblems'
-import { getLiveExpressionConfig } from '../../modules/liveExpressionBridge'
 import { useAppStore, type WorkspaceTab } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 import { ModuleErrorBoundary } from '../common/ModuleErrorBoundary'
 import { FormulaAnatomyBar } from '../guide/FormulaAnatomyBar'
-import { LiveExpressionLab } from '../guide/LiveExpressionLab'
 import { PracticeDeck } from '../practice/PracticeDeck'
 import { CourseMaterialsView } from '../materials/CourseMaterialsView'
 
@@ -47,25 +43,18 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
     removeBookmark,
   } = useAppStore()
 
-  const [guidedIdx, setGuidedIdx] = useState(0)
-  const [showHint, setShowHint] = useState(false)
   const [expandedStep, setExpandedStep] = useState<number | null>(0)
-  const [formulaOpen, setFormulaOpen] = useState(false)
+  const [checkpointsOpen, setCheckpointsOpen] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    setGuidedIdx(0)
-    setShowHint(false)
     setExpandedStep(0)
+    setCheckpointsOpen(false)
     setNotesOpen(false)
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [module.id, activeWorkspaceTab])
-
-  useEffect(() => {
-    setShowHint(false)
-  }, [guidedIdx])
 
   const course = useMemo(
     () => HUST_K71_COURSES.find((c) => c.code === module.courseCode),
@@ -78,45 +67,15 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
 
   const anatomy = module.formulaAnatomy ?? getFormulaAnatomyForModule(module.id)
   const activeTerm = anatomy?.terms.find((t) => t.id === hoveredTermId) ?? null
-  const hasLiveExpr = !!getLiveExpressionConfig(module.id)
   const existingBookmark = bookmarks.find((b) => b.moduleId === module.id)
 
   const totalGuided = module.guidedSteps.length
-  const safeGuidedIdx = Math.min(guidedIdx, Math.max(0, totalGuided - 1))
-  const currentGuided = module.guidedSteps[safeGuidedIdx]
-  const currentGuidedDone = currentGuided ? !!completedStepIds[currentGuided.id] : false
+  const doneGuided = module.guidedSteps.filter((s) => !!completedStepIds[s.id]).length
 
   const { CanvasComponent, ControlsComponent } = module
 
   const controlsContent = (
     <div className="space-y-4">
-      {hasLiveExpr && (
-        <div
-          className="rounded-lg border overflow-hidden"
-          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-        >
-          <button
-            type="button"
-            onClick={() => setFormulaOpen((v) => !v)}
-            className="w-full px-3 py-2 flex items-center justify-between text-left cursor-pointer hover:bg-[#111111] transition-colors"
-          >
-            <span className="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#a3a3a3]">
-              Custom Formula
-            </span>
-            <ChevronDown
-              className={`w-3.5 h-3.5 text-[#666666] transition-transform ${
-                formulaOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-          {formulaOpen && (
-            <div className="px-3 pb-3">
-              <LiveExpressionLab moduleId={module.id} />
-            </div>
-          )}
-        </div>
-      )}
-
       <ModuleErrorBoundary
         key={`${module.id}-controls`}
         scopeLabel={`${module.title} Controls`}
@@ -297,98 +256,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
               )}
             </section>
 
-            {/* 4. Live "Try This" Guided Discovery Strip (right under the canvas!) */}
-            {currentGuided && (
-              <section
-                className="rounded-xl border px-4 sm:px-5 py-4 space-y-3"
-                style={{
-                  backgroundColor: '#050505',
-                  borderColor: currentGuidedDone ? '#83c16755' : '#1f1f1f',
-                }}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#888888]">
-                      Try This · Step {safeGuidedIdx + 1} of {totalGuided}
-                    </span>
-                    {currentGuidedDone && (
-                      <span className="inline-flex items-center gap-1 font-mono-num text-[10px] text-[#83c167]">
-                        <Check className="w-3 h-3" /> Done
-                      </span>
-                    )}
-                  </div>
-
-                  {totalGuided > 1 && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={safeGuidedIdx === 0}
-                        onClick={() => setGuidedIdx((i) => Math.max(0, i - 1))}
-                        className="p-1 rounded border border-[#1f1f1f] text-[#a3a3a3] hover:text-white disabled:opacity-30 cursor-pointer disabled:cursor-default"
-                        aria-label="Previous step"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={safeGuidedIdx === totalGuided - 1}
-                        onClick={() =>
-                          setGuidedIdx((i) => Math.min(totalGuided - 1, i + 1))
-                        }
-                        className="p-1 rounded border border-[#1f1f1f] text-[#a3a3a3] hover:text-white disabled:opacity-30 cursor-pointer disabled:cursor-default"
-                        aria-label="Next step"
-                      >
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <p className="text-[14px] text-white leading-relaxed">
-                  {currentGuided.prompt}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleGuidedStep(currentGuided.id)}
-                    className="h-7 px-3 rounded-md border text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    style={
-                      currentGuidedDone
-                        ? {
-                            borderColor: '#83c16788',
-                            backgroundColor: '#83c1671a',
-                            color: '#83c167',
-                          }
-                        : {
-                            borderColor: '#303030',
-                            backgroundColor: '#000000',
-                            color: '#ffffff',
-                          }
-                    }
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{currentGuidedDone ? 'Completed' : 'Mark done'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowHint((v) => !v)}
-                    className="h-7 px-2.5 text-[11.5px] text-[#888888] hover:text-white cursor-pointer transition-colors"
-                  >
-                    {showHint ? 'Hide hint' : 'Show hint'}
-                  </button>
-                </div>
-
-                {showHint && (
-                  <p className="text-[12.5px] text-[#a3a3a3] leading-relaxed border-l pl-3 border-[#333333]">
-                    {currentGuided.hint}
-                  </p>
-                )}
-              </section>
-            )}
-
-            {/* 5. Deep Dive Sections (Derivations, Theorems, Glossary, Notes) */}
+            {/* 4. Deep Dive Sections (Derivations, Theorems, Glossary, Checkpoints, Notes) */}
             <div className="max-w-4xl space-y-8 pt-2">
               {module.workedDerivations && module.workedDerivations.length > 0 && (
                 <section className="space-y-3">
@@ -522,6 +390,73 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                   ))}
                 </div>
               </section>
+
+              {/* Collapsible Self-Check Checkpoints */}
+              {totalGuided > 0 && (
+                <section
+                  className="rounded-xl border overflow-hidden"
+                  style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCheckpointsOpen((v) => !v)}
+                    className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-[#0d0d0d] transition-colors"
+                  >
+                    <span className="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#888888]">
+                      Self-Check Checkpoints ({doneGuided}/{totalGuided})
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#666666] transition-transform ${
+                        checkpointsOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {checkpointsOpen && (
+                    <div
+                      className="px-4 pb-4 pt-2 border-t space-y-2"
+                      style={{ borderColor: '#141414' }}
+                    >
+                      {module.guidedSteps.map((step, i) => {
+                        const isDone = !!completedStepIds[step.id]
+                        return (
+                          <button
+                            key={step.id}
+                            type="button"
+                            onClick={() => toggleGuidedStep(step.id)}
+                            className="w-full text-left flex items-start gap-3 p-2.5 rounded-lg border cursor-pointer hover:bg-[#0d0d0d] transition-colors"
+                            style={{
+                              borderColor: isDone ? '#83c16755' : '#1f1f1f',
+                              backgroundColor: '#000000',
+                            }}
+                          >
+                            <span
+                              className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
+                              style={{
+                                borderColor: isDone ? '#83c167' : '#404040',
+                                backgroundColor: isDone ? '#83c16722' : 'transparent',
+                                color: '#83c167',
+                              }}
+                            >
+                              {isDone && <Check className="w-3 h-3" />}
+                            </span>
+                            <div className="space-y-0.5">
+                              <div
+                                className="text-[12.5px] leading-snug"
+                                style={{ color: isDone ? '#83c167' : '#d4d4d4' }}
+                              >
+                                {i + 1}. {step.prompt}
+                              </div>
+                              <div className="text-[11.5px] text-[#666666] leading-snug">
+                                {step.hint}
+                              </div>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* Collapsible Personal Study Notes */}
               <section

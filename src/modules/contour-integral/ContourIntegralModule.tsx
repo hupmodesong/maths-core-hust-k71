@@ -270,7 +270,7 @@ export const ContourIntegralModule: MathModuleContract = {
   title: 'Contour & Line Integrals',
   subtitleVi: 'Tích phân đường & Trường vector',
   beginnerSummary:
-    'Enter your own custom vector field F = (P(x,y), Q(x,y)) and custom path (x(t), y(t)), then slide R, k, and t to watch how work accumulates along the curve!',
+    'A vector line integral ∫_C F · dr sums the tangential component of a force field F along a curve C, measuring the total work performed moving a particle from start to finish.',
   guidedSteps: [
     {
       id: 'ci-s1',

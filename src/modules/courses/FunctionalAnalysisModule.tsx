@@ -236,7 +236,7 @@ export const FunctionalAnalysisModule: MathModuleContract = {
   title: 'L^p Unit Balls & Hilbert Orthogonal Projection',
   subtitleVi: 'Không gian định chuẩn L^p & Hình chiếu trực giao',
   beginnerSummary:
-    'Different norms measure "length = 1" differently: L² gives a round circle, L¹ gives a tilted diamond, and L∞ gives a square. Slide p below 1 and watch the ball cave inward — breaking convexity!',
+    'Every L^p norm defines its own unit ball geometry: L² is a Euclidean circle, L¹ is a diamond, and L^∞ is a square. For p < 1, the triangle inequality fails and the unit ball loses convexity.',
   guidedSteps: [
     {
       id: 'fa-s1',

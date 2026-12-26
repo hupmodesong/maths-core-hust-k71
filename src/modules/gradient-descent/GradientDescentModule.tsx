@@ -483,7 +483,7 @@ export const GradientDescentModule: MathModuleContract = {
   title: 'Gradient Descent & Loss Surfaces',
   subtitleVi: 'Tối ưu hóa & Thuật toán Gradient Descent',
   beginnerSummary:
-    'Slide p and q to reshape the 3D valley, then adjust step size α and momentum β to watch how Gradient Descent descends smoothly, zig-zags across narrow ravines, stalls on saddles, or explodes!',
+    'Gradient descent steps opposite the gradient −∇f to minimize a multivariable loss surface. Its convergence speed and stability depend on the step size α relative to the surface curvature L (α < 2/L) and momentum β.',
   guidedSteps: [
     {
       id: 'gd-s1',

@@ -274,7 +274,7 @@ export const MultivariableJacobianModule: MathModuleContract = {
   title: 'Jacobian Matrix & Area Distortion (|det J|)',
   subtitleVi: 'Ma trận Jacobi & Đổi biến tích phân bội',
   beginnerSummary:
-    'Type any custom 2D coordinate warp (x(u,v), y(u,v)) and slide (u₀, v₀) to watch the local Jacobian matrix J stretch a tiny square into a parallelogram of area |det J| du dv!',
+    'Under any smooth coordinate transformation (x(u,v), y(u,v)), the local Jacobian matrix J acts as the best linear approximation, stretching an infinitesimal grid square by the exact area factor |det J|.',
   guidedSteps: [
     {
       id: 'jac-s1',

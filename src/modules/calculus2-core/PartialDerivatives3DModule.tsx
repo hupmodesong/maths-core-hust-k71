@@ -174,10 +174,6 @@ const PartialDerivativesControls: React.FC = () => {
         />
         Show tangent plane frame
       </label>
-
-      <div className="rounded-lg border p-3 text-[11.5px] text-[#888888] leading-relaxed" style={{ borderColor: '#1f1f1f' }}>
-        Hold <strong className="text-[#58C4DD]">y = y₀ fixed</strong> to slice along x and measure <strong className="text-[#58C4DD]">∂f/∂x</strong>. Hold <strong className="text-[#F4D03F]">x = x₀ fixed</strong> to slice along y and measure <strong className="text-[#F4D03F]">∂f/∂y</strong>.
-      </div>
     </div>
   )
 }

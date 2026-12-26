@@ -129,7 +129,7 @@ export const ImproperIntegralsModule: MathModuleContract = {
   title: 'Improper Integrals & p-Test Convergence',
   kind: 'visual',
   beginnerSummary:
-    'An infinite interval or a vertical asymptote can still enclose a finite area—if the curve collapses fast enough. Slide p across the critical threshold p = 1 to watch convergence flip.',
+    'An unbounded interval or a vertical asymptote encloses a finite area if and only if the integrand decays faster than the critical boundary p = 1 (for ∞) or blows up slower than p = 1 (near a singularity).',
   formulaAnatomy: {
     title: 'Improper p-Integral Threshold',
     fullLatex:

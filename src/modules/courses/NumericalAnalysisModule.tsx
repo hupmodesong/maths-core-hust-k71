@@ -316,7 +316,7 @@ export const NumericalAnalysisModule: MathModuleContract = {
   title: 'Root-Finding & Polynomial Interpolation (Runge)',
   subtitleVi: 'Giải phương trình & Nội suy đa thức',
   beginnerSummary:
-    'Enter any custom f(x) to race Bisection vs Newton vs Secant root finders, or test polynomial interpolation where evenly spaced points explode near edges (Runge Phenomenon) while Chebyshev nodes stay rock-solid!',
+    'Root-finding algorithms trade guaranteed bracketing (Bisection) for quadratic local speed (Newton–Raphson), while Chebyshev nodes suppress the edge oscillation (Runge Phenomenon) of high-degree polynomial interpolation.',
   guidedSteps: [
     {
       id: 'na-s1',

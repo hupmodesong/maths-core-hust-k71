@@ -172,7 +172,7 @@ export const SvdGeometryModule: MathModuleContract = {
   title: 'Singular Value Decomposition (SVD)',
   kind: 'visual',
   beginnerSummary:
-    'Every matrix—even non-square or singular—factors into Rotate (Vᵀ), Axis Stretch (Σ), and Rotate (U). Click through stages 0→1→2→3 to watch the unit circle morph into an ellipse.',
+    'Every matrix A—even non-square or singular—decomposes via SVD into an orthogonal rotation Vᵀ, pure axis scaling Σ along singular values σ_i, and a final orthogonal rotation U.',
   formulaAnatomy: {
     title: 'Singular Value Decomposition',
     fullLatex:

@@ -240,7 +240,7 @@ export const FundamentalTheoremModule: MathModuleContract = {
   title: 'Fundamental Theorem of Calculus (A\'(x) = f(x))',
   subtitleVi: 'Định lý cơ bản của Giải tích',
   beginnerSummary:
-    'Type any custom rate function f(t) and watch its running area curve A(x) grow: the slope of the emerald A(x) curve at every x is always equal to the height of the sky curve f(x)!',
+    'Differentiation and integration are exact inverses: the instantaneous rate at which accumulated area A(x) = ∫_a^x f(t) dt grows at any point x equals the exact height f(x) of the boundary strip.',
   guidedSteps: [
     {
       id: 'ftc-s1',
