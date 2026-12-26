@@ -57,6 +57,26 @@ const LH_PRESETS: LhPreset[] = [
     latex: '\\lim_{x\\to 1} \\frac{\\ln x}{x-1} = \\lim_{x\\to 1} \\frac{1/x}{1} = 1',
     limitText: '1.000',
   },
+  {
+    id: 'hust-inf-zero',
+    label: 'HUST Exam: x²[ln(x²+5) − 2 ln x] as x → +∞',
+    form: '∞ · 0 → 0/0',
+    a: Infinity,
+    f: (x) => (x > 0.1 ? Math.log(1 + 5 / (x * x)) : NaN),
+    g: (x) => (x > 0.1 ? 1 / (x * x) : NaN),
+    latex: '\\lim_{x\\to+\\infty} x^2[\\ln(x^2+5)-2\\ln x] = \\lim_{x\\to+\\infty}\\frac{\\ln(1+5/x^2)}{1/x^2} = 5',
+    limitText: '5.000',
+  },
+  {
+    id: 'one-pow-inf',
+    label: '(1 + 3/x)^x as x → +∞',
+    form: '1^∞ → exp(0/0)',
+    a: Infinity,
+    f: (x) => (x > 0.2 ? Math.log(1 + 3 / x) : NaN),
+    g: (x) => (x > 0.2 ? 1 / x : NaN),
+    latex: '\\lim_{x\\to+\\infty}\\left(1+\\frac{3}{x}\\right)^x = \\exp\\!\\left(\\lim_{x\\to+\\infty}\\frac{\\ln(1+3/x)}{1/x}\\right) = e^3 \\approx 20.086',
+    limitText: '3.000',
+  },
 ]
 
 const useLhStore = create<{ id: string; setId: (id: string) => void }>((set) => ({
@@ -67,6 +87,8 @@ const useLhStore = create<{ id: string; setId: (id: string) => void }>((set) => 
 const LHopitalCanvas: React.FC = () => {
   const { id } = useLhStore()
   const p = LH_PRESETS.find((x) => x.id === id) ?? LH_PRESETS[0]
+  const isInf = !Number.isFinite(p.a)
+  const lim = Number(p.limitText)
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -75,15 +97,24 @@ const LHopitalCanvas: React.FC = () => {
       </div>
       <div className="flex-1 min-h-[340px]">
         <PlotCanvas2D
-          initialScale={75}
-          initialOffset={[p.a, 0.5]}
+          key={p.id}
+          initialScale={isInf ? 42 : 75}
+          initialOffset={isInf ? [5, lim * 0.6] : [p.a, 0.5]}
           legendItems={[
             { label: 'f(x)/g(x)', style: 'sky' },
             { label: "f'(x)/g'(x)", style: 'amber' },
+            ...(isInf ? [{ label: `Asymptote y = ${lim.toFixed(1)}`, style: 'emerald' as const }] : []),
           ]}
           hudItems={[
             { label: 'Form', value: p.form, accent: 'rose' },
-            { label: 'Limit', value: p.limitText, accent: 'emerald' },
+            {
+              label: p.id === 'one-pow-inf' ? 'Exponent limit' : 'Limit',
+              value: p.limitText,
+              accent: 'emerald',
+            },
+            ...(p.id === 'one-pow-inf'
+              ? [{ label: 'exp(limit)', value: `e³ ≈ ${Math.exp(3).toFixed(3)}`, accent: 'emerald' as const }]
+              : []),
           ]}
           draw={({ ctx, width, toScreen, toWorld }) => {
             const [wxMin] = toWorld(0, 0)
@@ -97,7 +128,11 @@ const LHopitalCanvas: React.FC = () => {
               let on = false
               for (let i = 0; i <= 400; i++) {
                 const x = wxMin + (i / 400) * (wxMax - wxMin)
-                if (Math.abs(x - p.a) < 0.015) {
+                if (isInf && x < 0.25) {
+                  on = false
+                  continue
+                }
+                if (!isInf && Math.abs(x - p.a) < 0.015) {
                   on = false
                   continue
                 }
@@ -119,16 +154,29 @@ const LHopitalCanvas: React.FC = () => {
             plot((x) => p.f(x) / p.g(x), '#58c4dd', 2.4)
             plot((x) => numericDerivative(p.f, x) / numericDerivative(p.g, x), '#f4d03f', 1.8)
 
-            // Mark target limit point
-            const lim = Number(p.limitText)
-            const [lx, ly] = toScreen(p.a, lim)
-            ctx.beginPath()
-            ctx.arc(lx, ly, 5.5, 0, Math.PI * 2)
-            ctx.fillStyle = '#000000'
-            ctx.fill()
-            ctx.strokeStyle = '#83c167'
-            ctx.lineWidth = 2.2
-            ctx.stroke()
+            if (isInf) {
+              const [ax1, ay] = toScreen(wxMin, lim)
+              const [ax2] = toScreen(wxMax, lim)
+              ctx.save()
+              ctx.strokeStyle = '#83c167'
+              ctx.lineWidth = 1.6
+              ctx.setLineDash([6, 5])
+              ctx.beginPath()
+              ctx.moveTo(ax1, ay)
+              ctx.lineTo(ax2, ay)
+              ctx.stroke()
+              ctx.restore()
+            } else {
+              // Mark target limit point
+              const [lx, ly] = toScreen(p.a, lim)
+              ctx.beginPath()
+              ctx.arc(lx, ly, 5.5, 0, Math.PI * 2)
+              ctx.fillStyle = '#000000'
+              ctx.fill()
+              ctx.strokeStyle = '#83c167'
+              ctx.lineWidth = 2.2
+              ctx.stroke()
+            }
           }}
         />
       </div>
@@ -179,6 +227,18 @@ export const LHopitalModule: MathModuleContract = {
       { id: 'lh-g', latex: 'g(x), g\'(x)', color: 'yellow', label: 'Denominator Race', meaning: 'Slope of g measures how fast the denominator leaves zero.' },
     ],
   },
+  workedDerivations: [
+    {
+      title: 'HUST Exam Problem: Rewrite ∞ · 0 as 0/0',
+      latex: '\\lim_{x\\to+\\infty} x^2[\\ln(x^2+5)-2\\ln x] = \\lim_{x\\to+\\infty} x^2\\ln\\!\\left(1+\\frac{5}{x^2}\\right) = \\lim_{x\\to+\\infty}\\frac{\\ln(1+5/x^2)}{1/x^2}',
+      explanation: 'Combine logarithms using 2 ln x = ln(x²), then move x² to the denominator as 1/x².',
+    },
+    {
+      title: "Apply L'Hôpital's Rule",
+      latex: '\\lim_{x\\to+\\infty}\\frac{\\frac{-10/x^3}{1+5/x^2}}{-2/x^3} = \\lim_{x\\to+\\infty}\\frac{5}{1+5/x^2} = 5',
+      explanation: 'The factor −2/x³ cancels cleanly from numerator and denominator.',
+    },
+  ],
   guidedSteps: [
     { id: 'lh-1', prompt: 'Zoom in on x = 0 for sin(x)/x and compare the blue original ratio with the yellow derivative ratio.', hint: 'Both smoothly converge to the green circle at y = 1.' },
     { id: 'lh-2', prompt: 'Select (1 − cos x)/x² and explain why one differentiation is not enough.', hint: 'After one step you get sin(x)/(2x), which is still 0/0!' },

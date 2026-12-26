@@ -19,6 +19,14 @@ import {
   evalSurfacePartial,
   solveForcedOscillator,
 } from '../multivarOde'
+import {
+  evalImplicitPreset,
+  evalLeibnizPreset,
+  extractImplicitContourSegments,
+  findLagrangeMvtPoint,
+  leibnizIntegralNumeric,
+  wallisIntegral,
+} from '../hustCalcExtras'
 
 describe('Year 1-2 core math engines', () => {
   it('solves distinct linear partial fractions accurately and reconstructs original rational value', () => {
@@ -181,5 +189,37 @@ describe('Year 1-2 core math engines', () => {
 
     const c = evalParametricCurve('circle', 0.8, 2)
     expect(c.curvature).toBeCloseTo(0.5, 4)
+  })
+
+  it('verifies HUST MI1111E / MI1121E exam engines (Leibniz, IFT, MVT, Wallis, Leibniz integral rule)', () => {
+    const lb = evalLeibnizPreset('exp-linear-partial', 10, 0)
+    expect(lb.evalDn(0)).toBeCloseTo(11, 6)
+    expect(lb.evalDn(1)).toBeCloseTo(12 * Math.E, 6)
+
+    const ift = evalImplicitPreset('hust-arctan', -1, 0)
+    expect(ift.F).toBeCloseTo(0, 6)
+    expect(ift.Fx).toBeCloseTo(-3, 6)
+    expect(ift.Fy).toBeCloseTo(2, 6)
+    expect(ift.dydx).toBeCloseTo(1.5, 6)
+    expect(ift.isNonDegenerate).toBe(true)
+
+    const segs = extractImplicitContourSegments(
+      (x, y) => evalImplicitPreset('hust-arctan', x, y).F,
+      -3,
+      3,
+      -3,
+      3,
+    )
+    expect(segs.length).toBeGreaterThan(10)
+
+    const c = findLagrangeMvtPoint((x) => x * x, (x) => 2 * x, 0, 2)
+    expect(c).toBeCloseTo(1, 2)
+
+    expect(wallisIntegral(4)).toBeCloseTo((3 * Math.PI) / 16, 6)
+    expect(wallisIntegral(3)).toBeCloseTo(2 / 3, 6)
+
+    const h = 1e-4
+    const numDeriv = (leibnizIntegralNumeric(1.2 + h).value - leibnizIntegralNumeric(1.2 - h).value) / (2 * h)
+    expect(leibnizIntegralNumeric(1.2).totalDeriv).toBeCloseTo(numDeriv, 3)
   })
 })

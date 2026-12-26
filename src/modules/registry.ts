@@ -33,6 +33,11 @@ import { PartialFractionsModule } from './calculus-core/PartialFractionsModule'
 import { IntegrationTechniquesModule } from './calculus-core/IntegrationTechniquesModule'
 import { TrigSubstitutionModule } from './calculus-core/TrigSubstitutionModule'
 import { LHopitalModule } from './calculus-core/LHopitalModule'
+import { InfinitesimalsLimitsModule } from './calculus-core/InfinitesimalsLimitsModule'
+import { LeibnizHigherDerivativesModule } from './calculus-core/LeibnizHigherDerivativesModule'
+import { ImplicitFunctionTheoremModule } from './calculus-core/ImplicitFunctionTheoremModule'
+import { MvtCurveSketchingModule } from './calculus-core/MvtCurveSketchingModule'
+import { WeierstrassReductionModule } from './calculus-core/WeierstrassReductionModule'
 import { ImproperIntegralsModule } from './calculus-core/ImproperIntegralsModule'
 import { TaylorMaclaurinModule } from './calculus-core/TaylorMaclaurinModule'
 import { ParametricPolarCurvatureModule } from './calculus-core/ParametricPolarCurvatureModule'
@@ -49,6 +54,7 @@ import { SurfaceIntegralsFluxModule } from './calculus2-core/SurfaceIntegralsFlu
 import { GradientTangentPlaneModule } from './calculus2-core/GradientTangentPlaneModule'
 import { LagrangeMultipliersModule } from './calculus2-core/LagrangeMultipliersModule'
 import { MultipleIntegralsModule } from './calculus2-core/MultipleIntegralsModule'
+import { LeibnizIntegralRuleModule } from './calculus2-core/LeibnizIntegralRuleModule'
 import { VectorCalculusTheoremsModule } from './calculus2-core/VectorCalculusTheoremsModule'
 
 import { SeriesConvergenceModule } from './calculus3-core/SeriesConvergenceModule'
@@ -73,13 +79,18 @@ const chaptersFor = (code: string) =>
   UPPER_DIVISION_CHAPTER_MODULES.filter((m) => m.courseCode === code)
 
 export const ALL_MODULES: MathModuleContract[] = [
-  // Semester 1 — Calculus I (MI1111E): 11 modules
+  // Semester 1 — Calculus I (MI1111E): 16 modules
   LimitsEpsilonDeltaModule,
   DerivativeGeometryModule,
+  LeibnizHigherDerivativesModule,
+  ImplicitFunctionTheoremModule,
   LHopitalModule,
+  InfinitesimalsLimitsModule,
+  MvtCurveSketchingModule,
   FundamentalTheoremModule,
   IntegrationTechniquesModule,
   TrigSubstitutionModule,
+  WeierstrassReductionModule,
   PartialFractionsModule,
   ImproperIntegralsModule,
   CalculusStudioModule,
@@ -98,7 +109,7 @@ export const ALL_MODULES: MathModuleContract[] = [
   EigenQuadraticModule,
   SvdGeometryModule,
 
-  // Semester 2 — Calculus II (MI1121E): 10 modules
+  // Semester 2 — Calculus II (MI1121E): 11 modules
   PartialDerivatives3DModule,
   ChainRuleImplicitModule,
   GradientTangentPlaneModule,
@@ -106,6 +117,7 @@ export const ALL_MODULES: MathModuleContract[] = [
   LagrangeMultipliersModule,
   MultivariableJacobianModule,
   MultipleIntegralsModule,
+  LeibnizIntegralRuleModule,
   ContourIntegralModule,
   SurfaceIntegralsFluxModule,
   VectorCalculusTheoremsModule,
