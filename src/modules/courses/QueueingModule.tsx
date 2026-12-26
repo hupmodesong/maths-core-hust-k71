@@ -71,11 +71,11 @@ const QueueCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'UTIL ρ = λ/μ', value: fmtNum(sim.rho, 2), accent: sim.rho < 1 ? 'sky' : 'rose' },
-        { label: 'SIM AVG L', value: fmtNum(sim.empiricalAvgL, 2), accent: 'amber' },
+        { label: 'Util ρ = λ/μ', value: fmtNum(sim.rho, 2), accent: sim.rho < 1 ? 'sky' : 'rose' },
+        { label: 'Sim avg L', value: fmtNum(sim.empiricalAvgL, 2), accent: 'amber' },
         {
-          label: 'THEORY ρ/(1-ρ)',
-          value: sim.theoreticalL !== null ? fmtNum(sim.theoreticalL, 2) : '∞ (UNSTABLE)',
+          label: 'Theory ρ/(1−ρ)',
+          value: sim.theoreticalL !== null ? fmtNum(sim.theoreticalL, 2) : '∞ (unstable)',
           accent: sim.theoreticalL !== null ? 'emerald' : 'rose',
         },
       ]}

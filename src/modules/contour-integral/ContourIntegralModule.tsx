@@ -151,8 +151,8 @@ const ContourCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'WORK ∫ F·dr', value: fmtNum(integral.lineWork, 3), accent: Math.abs(integral.lineWork) < 0.01 ? 'emerald' : 'sky' },
-        { label: 'SCALAR ∫ f ds', value: fmtNum(integral.scalarIntegral, 3), accent: 'amber' },
+        { label: 'Work ∫ F·dr', value: fmtNum(integral.lineWork, 3), accent: Math.abs(integral.lineWork) < 0.01 ? 'emerald' : 'sky' },
+        { label: 'Scalar ∫ f ds', value: fmtNum(integral.scalarIntegral, 3), accent: 'amber' },
       ]}
       legendItems={[
         { label: 'Swept Path C', style: 'sky' },

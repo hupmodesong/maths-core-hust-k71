@@ -148,7 +148,7 @@ const SvdGeometryControls: React.FC = () => {
   const { a, b, c, d, setField } = useSvdStore()
   return (
     <div className="space-y-3">
-      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#666666]">
         Matrix A Entries
       </div>
       <ScrubbableNumberInput label="a (row1,col1)" value={a} min={-3} max={3} step={0.1} onChange={(v) => setField({ a: v })} />

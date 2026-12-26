@@ -88,9 +88,9 @@ const PdeCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'EQUATION', value: st.pde === 'heat' ? 'HEAT u_t = αu_xx' : 'WAVE u_tt = c²u_xx', accent: 'sky' },
+        { label: 'Equation', value: st.pde === 'heat' ? 'Heat (uₜ = αuₓₓ)' : 'Wave (uₜₜ = c²uₓₓ)', accent: 'sky' },
         { label: st.pde === 'heat' ? 'FTCS r' : 'CFL cΔt/Δx', value: fmtNum(st.cflOrR, 2), accent: 'amber' },
-        { label: 'STABILITY', value: stable ? 'STABLE' : 'UNSTABLE BLOW-UP', accent: stable ? 'emerald' : 'rose' },
+        { label: 'Stability', value: stable ? 'Stable' : 'Unstable blow-up', accent: stable ? 'emerald' : 'rose' },
       ]}
       legendItems={[
         { label: 'u(x, t) current step', style: stable ? 'sky' : 'rose' },
@@ -138,14 +138,14 @@ const PdeControls: React.FC = () => {
           <button
             key={p}
             onClick={() => st.setPde(p)}
-            className="py-1 font-mono-num text-[11px] uppercase cursor-pointer"
+            className="py-1 font-mono-num text-[11px] cursor-pointer"
             style={
               st.pde === p
                 ? { backgroundColor: 'var(--inv-bg)', color: 'var(--inv-fg)' }
                 : { color: 'var(--fg-secondary)' }
             }
           >
-            {p} PDE
+            {p === 'heat' ? 'Heat PDE' : 'Wave PDE'}
           </button>
         ))}
       </div>
@@ -156,14 +156,14 @@ const PdeControls: React.FC = () => {
             <button
               key={b}
               onClick={() => st.setBoundary(b)}
-              className="py-1 font-mono-num text-[10px] uppercase cursor-pointer"
+              className="py-1 font-mono-num text-[10px] cursor-pointer"
               style={
                 st.boundary === b
                   ? { backgroundColor: 'var(--inv-bg)', color: 'var(--inv-fg)' }
                   : { color: 'var(--fg-secondary)' }
               }
             >
-              {b === 'dirichlet' ? 'Fixed Ends (u=0)' : 'Insulated (u_x=0)'}
+              {b === 'dirichlet' ? 'Fixed ends (u = 0)' : 'Insulated (uₓ = 0)'}
             </button>
           ))}
         </div>

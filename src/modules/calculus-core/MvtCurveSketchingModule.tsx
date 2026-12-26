@@ -168,7 +168,7 @@ const MvtCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math={`f(x) = \\frac{x^2 + (${k.toFixed(1)})}{x - 1} = x + 1 + \\frac{${r.toFixed(1)}}{x - 1}`}
+          math={`f(x) = \\frac{x^2 ${k >= 0 ? '+' : '-'} ${Math.abs(k).toFixed(1)}}{x - 1} = x + 1 ${r >= 0 ? '+' : '-'} \\frac{${Math.abs(r).toFixed(1)}}{x - 1}`}
           displayMode
           throttleMs={0}
         />

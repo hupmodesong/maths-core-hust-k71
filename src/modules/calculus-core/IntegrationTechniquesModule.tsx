@@ -134,25 +134,25 @@ const IntegrationTechniquesCanvas: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           <div className="rounded border px-2 py-2" style={{ borderColor: '#58C4DD44' }}>
-            <div className="font-mono-num text-[9.5px] text-[#58C4DD] uppercase">u (diff)</div>
+            <div className="font-mono-num text-[9.5px] text-[#58C4DD]">u (diff)</div>
             <KaTeXBlock math={`\\textcolor{#58C4DD}{${ex.uLatex}}`} throttleMs={0} />
           </div>
           <div className="rounded border px-2 py-2" style={{ borderColor: '#F4D03F44' }}>
-            <div className="font-mono-num text-[9.5px] text-[#F4D03F] uppercase">dv (int)</div>
+            <div className="font-mono-num text-[9.5px] text-[#F4D03F]">dv (int)</div>
             <KaTeXBlock math={`\\textcolor{#F4D03F}{${ex.dvLatex}}`} throttleMs={0} />
           </div>
           <div
             className="rounded border px-2 py-2 transition-opacity"
             style={{ borderColor: '#83C16744', opacity: step >= 2 ? 1 : 0.25 }}
           >
-            <div className="font-mono-num text-[9.5px] text-[#83C167] uppercase">du</div>
+            <div className="font-mono-num text-[9.5px] text-[#83C167]">du</div>
             <KaTeXBlock math={`\\textcolor{#83C167}{${ex.duLatex}}`} throttleMs={0} />
           </div>
           <div
             className="rounded border px-2 py-2 transition-opacity"
             style={{ borderColor: '#FC625544', opacity: step >= 2 ? 1 : 0.25 }}
           >
-            <div className="font-mono-num text-[9.5px] text-[#FC6255] uppercase">v</div>
+            <div className="font-mono-num text-[9.5px] text-[#FC6255]">v</div>
             <KaTeXBlock math={`\\textcolor{#FC6255}{${ex.vLatex}}`} throttleMs={0} />
           </div>
         </div>
@@ -207,7 +207,7 @@ const IntegrationTechniquesCanvas: React.FC = () => {
           className="border-t md:border-t-0 md:border-l p-3 space-y-2"
           style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
         >
-          <div className="font-mono-num text-[9.5px] uppercase tracking-wider text-[#666666]">
+          <div className="font-mono-num text-[9.5px] text-[#666666]">
             DI Tabular Method
           </div>
           <div className="space-y-1">
@@ -236,7 +236,7 @@ const IntegrationTechniquesControls: React.FC = () => {
   const { id, setId } = useIbpStore()
   return (
     <div className="space-y-3">
-      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#666666]">
         Choose Integral
       </div>
       <div className="space-y-1">
@@ -257,7 +257,7 @@ const IntegrationTechniquesControls: React.FC = () => {
         ))}
       </div>
       <div className="rounded-md border p-3 space-y-1.5" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           LIATE Priority Rule for u
         </div>
         <div className="text-[12px] text-[#a3a3a3] space-y-0.5">

@@ -129,9 +129,9 @@ const CombCanvas: React.FC = () => {
       }
       onWorldClick={(wx, wy) => st.addCity(Number(wx.toFixed(2)), Number(wy.toFixed(2)))}
       hudItems={[
-        { label: 'SOLVER', value: st.algo === 'sa' ? 'SIM ANNEALING' : 'GREEDY NN', accent: st.algo === 'sa' ? 'emerald' : 'amber' },
-        { label: 'CITIES', value: `${cities.length}`, accent: 'sky' },
-        { label: 'TOUR LENGTH', value: fmtNum(length, 3), accent: 'sky' },
+        { label: 'Solver', value: st.algo === 'sa' ? 'Sim annealing' : 'Greedy NN', accent: st.algo === 'sa' ? 'emerald' : 'amber' },
+        { label: 'Cities', value: `${cities.length}`, accent: 'sky' },
+        { label: 'Tour length', value: fmtNum(length, 3), accent: 'sky' },
       ]}
       legendItems={[{ label: 'Click canvas to place custom cities', style: st.algo === 'sa' ? 'sky' : 'amber' }]}
       draw={({ ctx, theme, toScreen }) => {
@@ -172,7 +172,7 @@ const CombControls: React.FC = () => {
           <button
             key={a}
             onClick={() => st.setAlgo(a)}
-            className="py-1 rounded font-mono-num text-[10px] uppercase cursor-pointer"
+            className="py-1 rounded font-mono-num text-[10px] cursor-pointer"
             style={
               st.algo === a
                 ? { backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)', fontWeight: 600 }

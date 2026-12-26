@@ -31,7 +31,7 @@ const NonHomogeneousCanvas: React.FC = () => {
         hudItems={[
           {
             label: 'Status',
-            value: sample.isNearResonance ? 'RESONANCE!' : 'Steady Forced',
+            value: sample.isNearResonance ? 'Resonance' : 'Steady Forced',
             accent: sample.isNearResonance ? 'rose' : 'emerald',
           },
           {

@@ -35,7 +35,7 @@ const BayesCanvas: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center flex-1">
         {/* 3B1B Unit Square Area Diagram */}
         <div className="flex flex-col items-center space-y-2">
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+          <div className="font-mono-num text-[10px] text-[#666666]">
             Unit-Square Probability Space
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[400px] border border-[#262626] rounded">
@@ -64,7 +64,7 @@ const BayesCanvas: React.FC = () => {
 
         <div className="space-y-4">
           <div className="rounded-lg border p-4 text-center space-y-2" style={{ borderColor: '#1f1f1f' }}>
-            <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+            <div className="font-mono-num text-[10px] text-[#666666]">
               Posterior P(H | +)
             </div>
             <div className="text-4xl font-semibold font-mono-num text-[#83C167]">

@@ -344,7 +344,7 @@ export const LinearTransformCanvas: React.FC = () => {
               className="font-mono-num text-[10px] px-2 py-0.5 rounded font-semibold cursor-pointer"
               style={{ backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)' }}
             >
-              {playing ? 'PAUSE' : 'ANIMATE I → A'}
+              {playing ? 'Pause' : 'Animate I → A'}
             </button>
             <input
               type="range"
@@ -382,7 +382,7 @@ export const LinearTransformCanvas: React.FC = () => {
             explanation="Row picture: each row of Ax = b is a line; their intersection is the unique solution when det(A) ≠ 0."
           />
         }
-        hudItems={[...hudItems, { label: 'MODE', value: 'ROW (Ax=b)', accent: 'amber' }]}
+        hudItems={[...hudItems, { label: 'Mode', value: 'Row (Ax = b)', accent: 'amber' }]}
         legendItems={[
           { label: 'Row 1: a₁₁x + a₁₂y = b₁', style: 'sky' },
           { label: 'Row 2: a₂₁x + a₂₂y = b₂', style: 'amber' },
@@ -481,7 +481,7 @@ export const LinearTransformCanvas: React.FC = () => {
           className="font-mono-num text-[10px] px-2 py-0.5 rounded font-semibold cursor-pointer"
           style={{ backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)' }}
         >
-          {playing ? 'PAUSE' : 'ANIMATE I → A'}
+          {playing ? 'Pause' : 'Animate I → A'}
         </button>
         <span className="font-mono-num text-[10px]" style={{ color: 'var(--fg-secondary)' }}>
           <span style={{ color: 'var(--hl-sky)' }}>Sky: T(e₁)/Im</span> ·{' '}

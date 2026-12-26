@@ -64,7 +64,7 @@ const NumberTheoryCanvas: React.FC = () => {
       </div>
 
       <div className="max-w-lg w-full mx-auto space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Euclidean Division Trace
         </div>
         {res.steps.map((s, idx) => (

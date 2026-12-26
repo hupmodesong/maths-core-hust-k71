@@ -12,7 +12,7 @@ export const CalculusStudioModule: MathModuleContract = {
   guidedSteps: [
     {
       id: 'calc-step-1',
-      prompt: 'In Volume → Shell (Oy), scrub the Differential Slice slider and click UNROLL SHELL.',
+      prompt: 'In Volume → Shell (Oy), adjust the slice slider and click Unroll shell.',
       hint: 'A thin cylindrical shell at radius r = |x| unwraps into a flat rectangular slab of length 2πr, height h, and thickness dx — explaining the 2π factor!',
     },
     {
@@ -22,7 +22,7 @@ export const CalculusStudioModule: MathModuleContract = {
     },
     {
       id: 'calc-step-3',
-      prompt: 'Try typing an incomplete expression like "sin(" into f(x) to test safe parsing.',
+      prompt: 'Compare the Riemann / disk / shell approximations as you refine the slice count.',
       hint: 'Real math tools guard against syntax errors and NaN asymptotes so the last valid plot stays visible while you edit.',
     },
   ],

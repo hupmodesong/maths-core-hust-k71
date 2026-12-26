@@ -44,8 +44,8 @@ export class ModuleErrorBoundary extends React.Component<
           >
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: 'var(--hl-rose)' }} />
-              <h2 className="font-mono-num text-xs font-semibold uppercase tracking-wider">
-                {this.props.scopeLabel ? `${this.props.scopeLabel} Error` : 'Module Render Error'}
+              <h2 className="text-[13px] font-semibold text-white">
+                {this.props.scopeLabel ? `${this.props.scopeLabel} error` : 'Module render error'}
               </h2>
             </div>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
@@ -64,14 +64,10 @@ export class ModuleErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={this.handleReset}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-mono-num text-xs font-semibold cursor-pointer"
-              style={{
-                backgroundColor: 'var(--hl-sky)',
-                color: 'var(--hl-on-accent)',
-              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer bg-white text-black hover:opacity-90 transition-opacity"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reload Module</span>
+              <span>Reload module</span>
             </button>
           </div>
         </div>

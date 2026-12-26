@@ -311,7 +311,7 @@ export const ImplicitFunctionTheoremModule: MathModuleContract = {
     'y\'(x_0) = -\\frac{F_x(x_0, y_0)}{F_y(x_0, y_0)}',
   ],
   hypotheses: [
-    'Always verify F(x₀, y₀) = 0 and F_y(x₀, y₀) ≠ 0 explicitly on HUST written exams before quoting −F_x/F_y.',
+    'Always verify F(x₀, y₀) = 0 and F_y(x₀, y₀) ≠ 0 explicitly on written exams before quoting −F_x/F_y.',
     'If F_y = 0 (vertical tangent or self-intersection like the Folium origin), y cannot be written as a differentiable function of x.',
   ],
   CanvasComponent: IftCanvas,

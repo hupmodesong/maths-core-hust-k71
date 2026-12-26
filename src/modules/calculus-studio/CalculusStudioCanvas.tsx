@@ -354,16 +354,16 @@ export const CalculusStudioCanvas: React.FC = () => {
 
   const hudItems: { label: string; value: string; accent?: 'sky' | 'amber' | 'emerald' }[] = [
     {
-      label: mode.tab === 'area' ? 'AREA A' : mode.tab === 'arc' ? 'LENGTH L' : mode.tab === 'volume' ? 'VOLUME V' : 'SURFACE S',
+      label: mode.tab === 'area' ? 'Area A' : mode.tab === 'arc' ? 'Length L' : mode.tab === 'volume' ? 'Volume V' : 'Surface S',
       value: fmtNum(evalInfo.total, 4),
       accent: 'sky',
     },
     ...(evalInfo.chordApprox !== undefined
-      ? [{ label: `CHORDS (${st.chordsN})`, value: fmtNum(evalInfo.chordApprox, 4), accent: 'amber' as const }]
+      ? [{ label: `Chords (${st.chordsN})`, value: fmtNum(evalInfo.chordApprox, 4), accent: 'amber' as const }]
       : []),
     ...(evalInfo.shellMetrics
       ? [
-          { label: 'SHELL 2πr', value: fmtNum(evalInfo.shellMetrics.circumference, 3), accent: 'amber' as const },
+          { label: 'Shell 2πr', value: fmtNum(evalInfo.shellMetrics.circumference, 3), accent: 'amber' as const },
           { label: 'dV = 2πrh dx', value: fmtNum(evalInfo.shellMetrics.dV, 4), accent: 'emerald' as const },
         ]
       : [{ label: `${mode.varName}₀`, value: fmtNum(evalInfo.sliceCoord, 3), accent: 'amber' as const }]),
@@ -391,7 +391,7 @@ export const CalculusStudioCanvas: React.FC = () => {
                   color: 'var(--hl-on-accent)',
                 }}
               >
-                {st.playingUnroll ? 'PAUSE UNROLL' : 'UNROLL SHELL (2πr·h·dr)'}
+                {st.playingUnroll ? 'Pause unroll' : 'Unroll shell (2πr·h·dr)'}
               </button>
               <input
                 type="range"

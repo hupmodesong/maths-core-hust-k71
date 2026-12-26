@@ -149,7 +149,7 @@ const CrossCanvas: React.FC = () => {
       }
       hudItems={[
         { label: 'u × v', value: `[${cp.map((x) => fmtNum(x, 2)).join(', ')}]`, accent: 'amber' },
-        { label: 'AREA ||u×v||', value: fmtNum(area, 3), accent: 'sky' },
+        { label: 'Area ‖u×v‖', value: fmtNum(area, 3), accent: 'sky' },
         ...(showVolumeBox
           ? [{ label: 'DET (u×v)·c', value: fmtNum(dotCheck, 3), accent: signedVol >= 0 ? ('emerald' as const) : ('rose' as const) }]
           : []),

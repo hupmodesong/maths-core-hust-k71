@@ -28,7 +28,7 @@ const ImproperIntegralsCanvas: React.FC = () => {
         initialScale={52}
         initialOffset={type === 'type1' ? [4, 1.2] : [0.9, 2.2]}
         hudItems={[
-          { label: 'Status', value: res.converges ? 'CONVERGES' : 'DIVERGES', accent: res.converges ? 'emerald' : 'rose' },
+          { label: 'Status', value: res.converges ? 'Converges' : 'Diverges', accent: res.converges ? 'emerald' : 'rose' },
           { label: 'Partial Area', value: area.toFixed(4), accent: 'sky' },
           { label: 'Exact Limit', value: res.converges ? res.value.toFixed(4) : '+∞', accent: res.converges ? 'amber' : 'rose' },
         ]}

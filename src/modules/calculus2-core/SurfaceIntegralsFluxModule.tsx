@@ -85,9 +85,9 @@ const SurfaceIntegralsControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <ScrubbableNumberInput label="Dome height h" value={heightScale} min={0.2} max={2.6} step={0.1} onChange={(v) => setField({ heightScale: v })} />
-      <ScrubbableNumberInput label="Upward flow F_z" value={flowVz} min={-2.0} max={2.5} step={0.1} onChange={(v) => setField({ flowVz: v })} />
+      <ScrubbableNumberInput label="Upward flow Fz" value={flowVz} min={-2.0} max={2.5} step={0.1} onChange={(v) => setField({ flowVz: v })} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">
-        Notice that raising the dome height h tilts the yellow normals <strong className="text-[#F4D03F]">n</strong>, yet the total upward flux of the vertical field <strong className="text-[#58C4DD]">F = (0,0,F_z)</strong> stays strictly <strong className="text-white">πR²F_z</strong>!
+        Notice that raising the dome height h tilts the yellow normals <strong className="text-[#F4D03F]">n</strong>, yet the total upward flux of the vertical field <strong className="text-[#58C4DD]">F = (0, 0, F<sub>z</sub>)</strong> stays strictly <strong className="text-white">πR²F<sub>z</sub></strong>!
       </p>
     </div>
   )
@@ -110,7 +110,7 @@ export const SurfaceIntegralsFluxModule: MathModuleContract = {
     ],
   },
   guidedSteps: [
-    { id: 'sf-1', prompt: 'Change dome height h from 0.4 to 2.4 while holding F_z fixed and watch the flux readout.', hint: 'Only the projected area perpendicular to the vertical flow contributes to F · dS.' },
+    { id: 'sf-1', prompt: 'Change dome height h from 0.4 to 2.4 while holding Fz fixed and watch the flux readout.', hint: 'Only the projected area perpendicular to the vertical flow contributes to F · dS.' },
   ],
   glossary: [
     { term: 'Unit Normal', symbol: '\\mathbf{n}', plainEnglish: 'Unit vector perpendicular to the tangent plane at each point on S.' },

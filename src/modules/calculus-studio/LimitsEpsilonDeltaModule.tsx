@@ -128,9 +128,9 @@ const LimitsCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'CHECK', value: passesEpsDelta ? 'VALID δ (TRAPPED!)' : 'ESCAPES ε-BAND', accent: passesEpsDelta ? 'emerald' : 'rose' },
+        { label: 'Check', value: passesEpsDelta ? 'Valid δ (trapped)' : 'Escapes ε-band', accent: passesEpsDelta ? 'emerald' : 'rose' },
         { label: 'ε / δ', value: `${fmtNum(st.eps, 2)} / ${fmtNum(st.delta, 2)}`, accent: 'amber' },
-        { label: 'TARGET L', value: fmtNum(L, 2), accent: 'sky' },
+        { label: 'Target L', value: fmtNum(L, 2), accent: 'sky' },
       ]}
       legendItems={[
         { label: 'Function f(x)', style: 'sky' },
@@ -250,7 +250,7 @@ const LimitsControls: React.FC = () => {
   return (
     <div className="space-y-2.5">
       <FormulaInputBox
-        label="Custom f(x)"
+        label="Function f(x)"
         latexPrefix="f(x)"
         value={st.expr}
         onChange={st.setExpr}

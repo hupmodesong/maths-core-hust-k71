@@ -108,8 +108,8 @@ const GsCanvas: React.FC = () => {
           />
         }
         hudItems={[
-          { label: 'STEP', value: `${st.stepProgress} / 3`, accent: 'sky' },
-          { label: '||u₂||, ||u₃||', value: `${fmtNum(gs.R[1][1], 2)}, ${fmtNum(gs.R[2][2], 2)}`, accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
+          { label: 'Step', value: `${st.stepProgress} / 3`, accent: 'sky' },
+          { label: '‖u₂‖, ‖u₃‖', value: `${fmtNum(gs.R[1][1], 2)}, ${fmtNum(gs.R[2][2], 2)}`, accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
         ]}
       >
         <mesh>
@@ -155,9 +155,9 @@ const GsCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'STEP', value: `${st.stepProgress} / 3`, accent: 'sky' },
-        { label: '||u₂||', value: fmtNum(gs.R[1][1], 3), accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
-        { label: 'INDEPENDENT?', value: gs.linearlyIndependent ? 'YES' : 'NO (ZERO RESIDUAL)', accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
+        { label: 'Step', value: `${st.stepProgress} / 3`, accent: 'sky' },
+        { label: '‖u₂‖', value: fmtNum(gs.R[1][1], 3), accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
+        { label: 'Independent?', value: gs.linearlyIndependent ? 'Yes' : 'No (zero residual)', accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
       ]}
       legendItems={[
         { label: 'Raw v₁, v₂', style: 'sky' },
@@ -239,8 +239,8 @@ const GsControls: React.FC = () => {
       />
 
       <div className="rounded border p-2 space-y-2" style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}>
-        <div className="font-mono-num text-[10px] uppercase" style={{ color: 'var(--hl-sky)' }}>
-          Custom Input Vectors
+        <div className="text-[11.5px] text-[#737373]">
+          Input vectors
         </div>
         {vecKeys.map((vk) => (
           <div key={vk} className="grid grid-cols-4 items-center gap-1.5">

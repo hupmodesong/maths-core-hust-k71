@@ -72,8 +72,12 @@ const ComplexCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'MAP f(z)', value: st.mapKind.toUpperCase(), accent: 'sky' },
-        { label: 'MORPH t', value: `${Math.round(st.morph * 100)}%`, accent: 'amber' },
+        {
+          label: 'Map f(z)',
+          value: st.mapKind === 'square' ? 'z²' : st.mapKind === 'exp' ? 'eᶻ' : st.mapKind === 'reciprocal' ? '1/z' : 'Joukowsky',
+          accent: 'sky',
+        },
+        { label: 'Morph t', value: `${Math.round(st.morph * 100)}%`, accent: 'amber' },
       ]}
       legendItems={[
         { label: 'Re(z) = const', style: 'sky' },
@@ -165,14 +169,14 @@ const ComplexControls: React.FC = () => {
           <button
             key={k}
             onClick={() => st.setMapKind(k)}
-            className="py-1 font-mono-num text-[10px] uppercase border cursor-pointer"
+            className="py-1 font-mono-num text-[10px] border cursor-pointer"
             style={
               st.mapKind === k
                 ? { backgroundColor: 'var(--inv-bg)', color: 'var(--inv-fg)', borderColor: 'var(--inv-bg)' }
                 : { backgroundColor: 'var(--bg-canvas)', color: 'var(--fg-secondary)', borderColor: 'var(--border-grid)' }
             }
           >
-            {k}
+            {k === 'square' ? 'Square (z²)' : k === 'exp' ? 'Exp (eᶻ)' : k === 'reciprocal' ? 'Reciprocal (1/z)' : 'Joukowsky'}
           </button>
         ))}
       </div>

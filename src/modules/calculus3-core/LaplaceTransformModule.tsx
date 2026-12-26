@@ -33,7 +33,7 @@ const LaplaceCanvas: React.FC = () => {
           initialScale={56}
           hudItems={[
             { label: 'Poles s', value: `${(-a).toFixed(1)} ± ${w.toFixed(1)}i`, accent: stable ? 'emerald' : 'rose' },
-            { label: 'Stability', value: stable ? 'STABLE (Re < 0)' : 'UNSTABLE', accent: stable ? 'emerald' : 'rose' },
+            { label: 'Stability', value: stable ? 'Stable (Re < 0)' : 'Unstable', accent: stable ? 'emerald' : 'rose' },
           ]}
           draw={({ ctx, height, toScreen }) => {
             // Left half-plane shade

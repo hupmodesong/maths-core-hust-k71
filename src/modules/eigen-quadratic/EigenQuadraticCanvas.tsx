@@ -37,8 +37,8 @@ export const EigenQuadraticCanvas: React.FC = () => {
     { label: 'λ₁', value: fmtNum(qf.lambda1, 2), accent: qf.lambda1 >= 0 ? ('sky' as const) : ('rose' as const) },
     { label: 'λ₂', value: fmtNum(qf.lambda2, 2), accent: qf.lambda2 >= 0 ? ('sky' as const) : ('rose' as const) },
     {
-      label: 'A EIG',
-      value: eigA.kind === 'complex-conjugate' ? 'COMPLEX' : eigA.kind === 'defective-shear' ? 'DEFECTIVE' : 'REAL',
+      label: 'Eigenvalues',
+      value: eigA.kind === 'complex-conjugate' ? 'Complex' : eigA.kind === 'defective-shear' ? 'Defective' : 'Real',
       accent: eigA.kind === 'distinct-real' ? ('emerald' as const) : ('amber' as const),
     },
   ]
@@ -143,14 +143,14 @@ export const EigenQuadraticCanvas: React.FC = () => {
             <button
               key={m}
               onClick={() => setViewMode(m)}
-              className="px-2 py-0.5 rounded uppercase cursor-pointer"
+              className="px-2 py-0.5 rounded cursor-pointer"
               style={
                 viewMode === m
                   ? { backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)', fontWeight: 600 }
                   : { color: 'var(--fg-secondary)' }
               }
             >
-              {m === 'split' ? '3D + 2D' : m === 'bilinear' ? 'BILINEAR' : m}
+              {m === 'split' ? '3D + 2D' : m === 'bilinear' ? 'Bilinear' : m === '3d' ? '3D' : '2D'}
             </button>
           ))}
         </div>

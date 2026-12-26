@@ -80,9 +80,9 @@ const OcCanvas: React.FC = () => {
         st.setV0(Number(wy.toFixed(2)))
       }}
       hudItems={[
-        { label: 'CONTROLLER', value: st.mode.toUpperCase(), accent: 'sky' },
-        { label: '|u| <= u_max', value: fmtNum(st.uMax, 2), accent: 'amber' },
-        { label: 'FINAL (x, v)', value: `(${fmtNum(last.pos, 2)}, ${fmtNum(last.vel, 2)})`, accent: 'emerald' },
+        { label: 'Controller', value: st.mode === 'bang-bang' ? 'Bang-Bang' : 'LQR', accent: 'sky' },
+        { label: '|u| ≤ uₘₐₓ', value: fmtNum(st.uMax, 2), accent: 'amber' },
+        { label: 'Final (x, v)', value: `(${fmtNum(last.pos, 2)}, ${fmtNum(last.vel, 2)})`, accent: 'emerald' },
       ]}
       legendItems={[
         { label: 'Phase Trajectory (x, v)', style: 'sky' },
@@ -148,14 +148,14 @@ const OcControls: React.FC = () => {
           <button
             key={m}
             onClick={() => st.setMode(m)}
-            className="py-1 font-mono-num text-[10px] uppercase cursor-pointer"
+            className="py-1 font-mono-num text-[10px] cursor-pointer"
             style={
               st.mode === m
                 ? { backgroundColor: 'var(--inv-bg)', color: 'var(--inv-fg)' }
                 : { color: 'var(--fg-secondary)' }
             }
           >
-            {m}
+            {m === 'bang-bang' ? 'Bang-Bang' : 'LQR'}
           </button>
         ))}
       </div>

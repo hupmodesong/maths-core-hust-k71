@@ -164,15 +164,15 @@ const DiscreteCanvas: React.FC = () => {
               ? `d[v] = \\min\\!(d[v],\\; d[u] + w(u,v))`
               : algo === 'mst'
                 ? `|E_{\\text{MST}}| = |V| - 1,\\; \\min\\sum w(e)`
-                : `\\text{Traversal Order: } ${algo.toUpperCase()}`
+                : `\\text{Traversal order: } ${algo === 'bfs' ? 'BFS' : 'DFS'}`
           }
           explanation="Solid blue edges form the active shortest-path or spanning tree; amber nodes show visited vertices."
         />
       }
       hudItems={[
-        { label: 'ALGORITHM', value: algo.toUpperCase(), accent: 'sky' },
-        { label: 'ORDER', value: visitedSlice.join(' → ') || '—', accent: 'amber' },
-        { label: 'REACHED', value: `${visitedSlice.length} / ${nodes.length}`, accent: visitedSlice.length === nodes.length ? 'emerald' : 'rose' },
+        { label: 'Algorithm', value: algo === 'bfs' ? 'BFS' : algo === 'dfs' ? 'DFS' : algo === 'dijkstra' ? 'Dijkstra' : 'MST', accent: 'sky' },
+        { label: 'Order', value: visitedSlice.join(' → ') || '—', accent: 'amber' },
+        { label: 'Reached', value: `${visitedSlice.length} / ${nodes.length}`, accent: visitedSlice.length === nodes.length ? 'emerald' : 'rose' },
       ]}
       legendItems={[
         { label: 'Tree / Shortest Path (click canvas to add node)', style: 'sky' },
@@ -258,14 +258,14 @@ const DiscreteControls: React.FC = () => {
           <button
             key={a}
             onClick={() => st.setAlgo(a)}
-            className="py-1 rounded font-mono-num text-[10px] uppercase cursor-pointer"
+            className="py-1 rounded font-mono-num text-[10px] cursor-pointer"
             style={
               st.algo === a
                 ? { backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)', fontWeight: 600 }
                 : { color: 'var(--fg-secondary)' }
             }
           >
-            {a}
+            {a === 'bfs' ? 'BFS' : a === 'dfs' ? 'DFS' : a === 'dijkstra' ? 'Dijkstra' : 'MST'}
           </button>
         ))}
       </div>
@@ -273,8 +273,8 @@ const DiscreteControls: React.FC = () => {
       {/* Custom Edge & Start Node Editor */}
       <div className="rounded border p-2 space-y-1.5" style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}>
         <div className="flex items-center justify-between">
-          <span className="font-mono-num text-[10px] uppercase" style={{ color: 'var(--hl-sky)' }}>
-            Custom Graph Editor
+          <span className="text-[11.5px] text-[#737373]">
+            Graph editor
           </span>
           <button
             onClick={st.clearCustom}

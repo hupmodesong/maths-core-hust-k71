@@ -61,8 +61,8 @@ const McCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'SAMPLES N', value: `${st.samples}`, accent: 'sky' },
-        { label: 'ESTIMATE π̂', value: fmtNum(sim.estimate, 5), accent: 'emerald' },
+        { label: 'Samples N', value: `${st.samples}`, accent: 'sky' },
+        { label: 'Estimate π̂', value: fmtNum(sim.estimate, 5), accent: 'emerald' },
         { label: '|π̂ - π|', value: fmtNum(Math.abs(sim.estimate - Math.PI), 5), accent: 'amber' },
       ]}
       draw={({ ctx, width, height, theme }) => {
@@ -117,7 +117,7 @@ const McCanvas: React.FC = () => {
 
         ctx.fillStyle = theme.secondary
         ctx.font = '10px "JetBrains Mono", monospace'
-        ctx.fillText('CONVERGENCE π̂ -> π (O(1/√N))', gx, gy - 8)
+        ctx.fillText('Convergence π̂ → π  (O(1/√N))', gx, gy - 8)
         drawCanvasTag(ctx, ox + 6, oy + boxSize + 14, '4 × (Green / Total) → π', theme.bg, theme.emerald)
       }}
     />

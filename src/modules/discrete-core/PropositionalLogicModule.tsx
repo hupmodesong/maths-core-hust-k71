@@ -121,7 +121,7 @@ const LogicControls: React.FC = () => {
   const { id, setId } = useLogicStore()
   return (
     <div className="space-y-2">
-      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#666666]">
         Logical Law
       </div>
       {FORMULAS.map((f) => (

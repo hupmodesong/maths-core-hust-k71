@@ -144,8 +144,8 @@ const JacCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'AREA SCALE |det J|', value: fmtNum(Math.abs(detJ), 3), accent: Math.abs(detJ) < 0.05 ? 'rose' : 'emerald' },
-        { label: 'ORIENTATION', value: detJ >= 0 ? '+ (PRESERVED)' : '- (FLIPPED)', accent: detJ >= 0 ? 'sky' : 'rose' },
+        { label: 'Area scale |det J|', value: fmtNum(Math.abs(detJ), 3), accent: Math.abs(detJ) < 0.05 ? 'rose' : 'emerald' },
+        { label: 'Orientation', value: detJ >= 0 ? '+ (preserved)' : '− (flipped)', accent: detJ >= 0 ? 'sky' : 'rose' },
       ]}
       legendItems={[
         { label: 'Warped u-Grid & ∂f/∂u', style: 'sky' },

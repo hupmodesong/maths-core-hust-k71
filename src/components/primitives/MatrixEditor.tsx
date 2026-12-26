@@ -51,7 +51,7 @@ export const MatrixEditor: React.FC<MatrixEditorProps> = ({
     >
       <div className="flex items-center justify-between">
         <span
-          className="font-mono-num text-[10px] uppercase tracking-wider"
+          className="font-mono-num text-[10px]"
           style={{ color: 'var(--fg-secondary)' }}
         >
           {title}

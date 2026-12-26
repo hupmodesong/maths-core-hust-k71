@@ -23,7 +23,7 @@ interface BasisState {
 const PRESETS: MathPreset<BasisState>[] = [
   {
     id: 'cb-3b1b',
-    label: '3Blue1Brown Custom Basis (b₁=[2,1], b₂=[-1,1])',
+    label: '3Blue1Brown basis (b₁=[2,1], b₂=[-1,1])',
     tier: 'starter',
     description: 'Same geometric point has coordinates [v]_B in the tilted grid and P[v]_B in our standard grid.',
     state: { b1x: 2, b1y: 1, b2x: -1, b2y: 1, vxB: 1, vyB: 1, stage: 0, customA: [[0, -1], [1, 0]] },
@@ -77,7 +77,7 @@ const ChangeBasisCanvas: React.FC = () => {
 
   const stageLabel =
     st.stage === 0
-      ? '0: Vector in Custom Grid'
+      ? '0: Vector in new basis grid'
       : st.stage === 1
         ? '1: Translate P[v]_B -> Std'
         : st.stage === 2
@@ -94,13 +94,13 @@ const ChangeBasisCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'STAGE', value: stageLabel, accent: 'sky' },
+        { label: 'Stage', value: stageLabel, accent: 'sky' },
         { label: '[v]_B', value: `[${fmtNum(st.vxB, 1)}, ${fmtNum(st.vyB, 1)}]`, accent: 'amber' },
         { label: 'v_std', value: `[${fmtNum(vStd[0], 2)}, ${fmtNum(vStd[1], 2)}]`, accent: 'emerald' },
         ...(AvB ? [{ label: '[Av]_B', value: `[${fmtNum(AvB[0], 2)}, ${fmtNum(AvB[1], 2)}]`, accent: 'rose' as const }] : []),
       ]}
       legendItems={[
-        { label: 'Custom Basis b₁, b₂ & Grid', style: 'sky' },
+        { label: 'Basis b₁, b₂ & grid', style: 'sky' },
         { label: 'Input Vector v', style: 'amber' },
         { label: 'Transformed A v', style: 'rose' },
       ]}
@@ -170,7 +170,7 @@ const ChangeBasisControls: React.FC = () => {
         ))}
       </div>
 
-      <MatrixEditor matrix={st.customA} onChange={st.setCustomA} title="Custom Transform A (Std)" showEigen={false} />
+      <MatrixEditor matrix={st.customA} onChange={st.setCustomA} title="Transform A" showEigen={false} />
 
       <ParameterPanel
         sliders={[

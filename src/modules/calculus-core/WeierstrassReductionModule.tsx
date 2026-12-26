@@ -48,7 +48,7 @@ const WrCanvas: React.FC = () => {
           <KaTeXBlock
             math={
               valid
-                ? `\\int_0^{\\pi} \\frac{dx}{${a.toFixed(1)} + (${b.toFixed(1)})\\cos x} = \\frac{\\pi}{\\sqrt{${(a * a - b * b).toFixed(2)}}} \\approx ${exactPi.toFixed(4)}`
+                ? `\\int_0^{\\pi} \\frac{dx}{${a.toFixed(1)} ${b >= 0 ? '+' : '-'} ${Math.abs(b).toFixed(1)}\\cos x} = \\frac{\\pi}{\\sqrt{${(a * a - b * b).toFixed(2)}}} \\approx ${exactPi.toFixed(4)}`
                 : `\\text{Singular integrand on } [0, \\pi] \\text{ because } |b| \\ge a`
             }
             throttleMs={0}

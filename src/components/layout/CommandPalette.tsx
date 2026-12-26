@@ -80,7 +80,7 @@ export const CommandPalette: React.FC = () => {
     >
       <div
         role="dialog"
-        aria-label="Search HUST K71 modules"
+        aria-label="Search math modules"
         className="w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden"
         style={{
           backgroundColor: 'var(--bg-panel)',

@@ -67,8 +67,8 @@ const AlgCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'GROUP', value: `${kind}_${n} (|G|=${grp.elements.length})`, accent: 'sky' },
-        { label: 'ABELIAN', value: grp.isAbelian ? 'YES (ab=ba)' : 'NO (ab≠ba)', accent: grp.isAbelian ? 'emerald' : 'rose' },
+        { label: 'Group', value: `${kind}_${n} (|G|=${grp.elements.length})`, accent: 'sky' },
+        { label: 'Abelian', value: grp.isAbelian ? 'Yes (ab = ba)' : 'No (ab ≠ ba)', accent: grp.isAbelian ? 'emerald' : 'rose' },
         { label: 'a · b', value: grp.elements[ab].label, accent: 'amber' },
         { label: 'b · a', value: grp.elements[ba].label, accent: ab === ba ? 'emerald' : 'rose' },
       ]}

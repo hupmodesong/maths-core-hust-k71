@@ -101,7 +101,7 @@ const GaussianRrefCanvas: React.FC = () => {
       {/* Live Matrix Brackets Display */}
       <div className="flex flex-col md:flex-row items-center justify-center gap-8 py-4">
         <div className="space-y-2">
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-center text-[#666666]">
+          <div className="font-mono-num text-[10px] text-center text-[#666666]">
             Editable Input [A | b]
           </div>
           <div className="flex items-center gap-1 border-x-2 border-[#404040] rounded-sm px-3 py-2">
@@ -129,7 +129,7 @@ const GaussianRrefCanvas: React.FC = () => {
         <span className="font-mono-num text-xl text-[#555555]">→</span>
 
         <div className="space-y-2">
-          <div className="font-mono-num text-[10px] uppercase tracking-wider text-center text-[#666666]">
+          <div className="font-mono-num text-[10px] text-center text-[#666666]">
             Current Step Matrix
           </div>
           <div className="flex items-center gap-1 border-x-2 border-[#737373] rounded-sm px-3 py-2">
@@ -166,15 +166,15 @@ const GaussianRrefCanvas: React.FC = () => {
       {/* Rank-Nullity Summary Strip */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-lg border p-3 text-center" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] text-[#666666] uppercase">Rank (Pivots)</div>
+          <div className="font-mono-num text-[10px] text-[#666666]">Rank (Pivots)</div>
           <div className="text-xl font-semibold text-[#58C4DD] font-mono-num">{res.rank}</div>
         </div>
         <div className="rounded-lg border p-3 text-center" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] text-[#666666] uppercase">Nullity (Free Vars)</div>
+          <div className="font-mono-num text-[10px] text-[#666666]">Nullity (Free Vars)</div>
           <div className="text-xl font-semibold text-[#F4D03F] font-mono-num">{res.nullity}</div>
         </div>
         <div className="rounded-lg border p-3 text-center" style={{ borderColor: '#1f1f1f' }}>
-          <div className="font-mono-num text-[10px] text-[#666666] uppercase">Rank + Nullity = n</div>
+          <div className="font-mono-num text-[10px] text-[#666666]">Rank + Nullity = n</div>
           <div className="text-xl font-semibold text-[#83C167] font-mono-num">
             {res.rank} + {res.nullity} = 3
           </div>
@@ -196,7 +196,7 @@ const GaussianRrefControls: React.FC = () => {
   const loadPreset = useRrefStore((s) => s.loadPreset)
   return (
     <div className="space-y-3">
-      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#666666]">
         System Presets
       </div>
       {PRESETS.map((p) => (

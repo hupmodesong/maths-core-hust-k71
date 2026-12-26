@@ -103,7 +103,7 @@ export const EigenQuadraticControls: React.FC = () => {
         onSelectPreset={applyPreset}
       />
 
-      <MatrixEditor matrix={matrix} onChange={setMatrix} title="Custom Matrix A (2×2)" />
+      <MatrixEditor matrix={matrix} onChange={setMatrix} title="Matrix A (2×2)" />
 
       <div
         className="rounded border p-2 space-y-1 font-mono-num text-[10px]"

@@ -294,7 +294,7 @@ const BarsVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'bars' }> }> = (
   return (
     <div className="w-full space-y-3 py-4 px-2">
       <div
-        className="font-mono-num text-[10px] uppercase tracking-wider"
+        className="font-mono-num text-[10px]"
         style={{ color: 'var(--fg-muted)' }}
       >
         {visual.yLabel}
@@ -433,7 +433,7 @@ export const UpperDivisionSimCanvas: React.FC<{ chapterId: string }> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
           <div
-            className="font-mono-num text-[10px] uppercase tracking-[0.14em]"
+            className="font-mono-num text-[10px]"
             style={{ color: 'var(--hl-sky)' }}
           >
             Interactive Course Simulation
@@ -457,7 +457,7 @@ export const UpperDivisionSimCanvas: React.FC<{ chapterId: string }> = ({
               }}
             >
               <div
-                className="font-mono-num text-[9px] uppercase tracking-wider"
+                className="font-mono-num text-[9px]"
                 style={{ color: 'var(--fg-muted)' }}
               >
                 {m.label}
@@ -510,7 +510,7 @@ export const UpperDivisionSimControls: React.FC<{ chapterId: string }> = ({
     <div className="space-y-3.5">
       <div className="flex items-center justify-between">
         <span
-          className="font-mono-num text-[10px] uppercase tracking-wider"
+          className="font-mono-num text-[10px]"
           style={{ color: 'var(--fg-muted)' }}
         >
           Simulation Parameters

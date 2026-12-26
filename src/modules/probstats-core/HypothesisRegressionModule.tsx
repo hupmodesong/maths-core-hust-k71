@@ -39,7 +39,7 @@ const HypothesisCanvas: React.FC = () => {
         hudItems={[
           { label: '|Z| statistic', value: Math.abs(zStat).toFixed(2), accent: 'sky' },
           { label: 'Two-sided p-value', value: pVal.toFixed(4), accent: reject ? 'rose' : 'emerald' },
-          { label: 'Decision', value: reject ? 'REJECT H₀' : 'Fail to reject', accent: reject ? 'rose' : 'emerald' },
+          { label: 'Decision', value: reject ? 'Reject H₀' : 'Fail to reject', accent: reject ? 'rose' : 'emerald' },
         ]}
         draw={({ ctx, toScreen }) => {
           // Two-sided tail shade

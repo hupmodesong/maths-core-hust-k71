@@ -551,7 +551,7 @@ export const CALCULUS1_PROBLEMS: PracticeProblem[] = [
     moduleId: 'infinitesimals-indeterminate',
     difficulty: 'exam',
     kind: 'numeric',
-    promptText: 'Evaluate the HUST exam limit as x → +∞.',
+    promptText: 'Evaluate the limit as x → +∞.',
     promptLatex: '\\lim_{x\\to+\\infty} x^2\\bigl[\\ln(x^2+5) - 2\\ln x\\bigr]',
     expectedAnswer: '5',
     hints: ['Rewrite as x² ln(1 + 5/x²) and use ln(1+u) ~ u.'],

@@ -32,11 +32,8 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
           className="pb-2 border-b flex items-center justify-between gap-2"
           style={{ borderColor: 'var(--border-grid)' }}
         >
-          <h2
-            className="font-mono-num text-[11px] uppercase tracking-[0.16em]"
-            style={{ color: 'var(--fg-secondary)' }}
-          >
-            Official Course PDFs — {course.code}
+          <h2 className="text-[13px] font-medium text-[#d4d4d4]">
+            Course PDFs — {course.code}
           </h2>
           <span
             className="font-mono-num text-[10.5px]"
@@ -71,17 +68,8 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <FileText
-                      className="w-4 h-4 shrink-0"
-                      style={{ color: 'var(--hl-emerald)' }}
-                    />
-                    <span
-                      className="font-mono-num text-[9.5px] uppercase tracking-wider px-1.5 py-0.5 rounded"
-                      style={{
-                        backgroundColor: 'var(--hl-emerald-soft)',
-                        color: 'var(--hl-emerald)',
-                      }}
-                    >
+                    <FileText className="w-4 h-4 shrink-0 text-[#a3a3a3]" />
+                    <span className="font-mono-num text-[10.5px] px-1.5 py-0.5 rounded border border-[#1f1f1f] text-[#a3a3a3]">
                       {kindBadgeLabel(doc.kind)}
                     </span>
                   </div>
@@ -116,11 +104,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                   <a
                     href={doc.url}
                     download
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-opacity hover:opacity-90"
-                    style={{
-                      backgroundColor: 'var(--hl-sky)',
-                      color: 'var(--hl-on-accent)',
-                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-opacity hover:opacity-90 bg-white text-black"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download</span>
@@ -139,11 +123,8 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
           style={{ borderColor: 'var(--border-grid)' }}
         >
           <div>
-            <h2
-              className="font-mono-num text-[11px] uppercase tracking-[0.16em]"
-              style={{ color: 'var(--fg-secondary)' }}
-            >
-              Printable Study Sheet &amp; Formula Reference
+            <h2 className="text-[13px] font-medium text-[#d4d4d4]">
+              Printable study sheet
             </h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>
               Auto-compiled from all {modules.length} modules in {course.code} — prints
@@ -175,11 +156,8 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
             className="border-b pb-4 space-y-1"
             style={{ borderColor: 'var(--border-strong)' }}
           >
-            <div
-              className="font-mono-num text-[10px] uppercase tracking-[0.18em]"
-              style={{ color: 'var(--fg-muted)' }}
-            >
-              HUST K71 Mathematics Studio · Study Sheet
+            <div className="text-[11.5px] text-[#737373]">
+              Study sheet
             </div>
             <h1
               className="text-xl font-semibold tracking-tight"

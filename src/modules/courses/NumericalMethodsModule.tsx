@@ -124,11 +124,11 @@ const NmCanvas: React.FC = () => {
       hudItems={[
         ...(st.isLinearLam
           ? [
-              { label: '|1 + hλ| (EULER)', value: fmtNum(stabilityFactor, 2), accent: stabilityFactor <= 1 ? ('emerald' as const) : ('rose' as const) },
+              { label: '|1 + hλ| (Euler)', value: fmtNum(stabilityFactor, 2), accent: stabilityFactor <= 1 ? ('emerald' as const) : ('rose' as const) },
             ]
           : []),
-        { label: 'RK4 END y', value: fmtNum(data.rk4[data.rk4.length - 1]?.y ?? 0, 4), accent: 'sky' },
-        { label: 'EULER END y', value: fmtNum(data.euler[data.euler.length - 1]?.y ?? 0, 4), accent: 'amber' },
+        { label: 'RK4 end y', value: fmtNum(data.rk4[data.rk4.length - 1]?.y ?? 0, 4), accent: 'sky' },
+        { label: 'Euler end y', value: fmtNum(data.euler[data.euler.length - 1]?.y ?? 0, 4), accent: 'amber' },
       ]}
       legendItems={[
         { label: 'RK4 Solver', style: 'sky' },
@@ -192,7 +192,7 @@ const NmControls: React.FC = () => {
   return (
     <div className="space-y-2.5">
       <FormulaInputBox
-        label="Custom ODE y' = f(t, y)"
+        label="ODE y' = f(t, y)"
         latexPrefix="y'"
         value={st.expr}
         onChange={st.setExpr}
@@ -217,13 +217,12 @@ export const NumericalMethodsModule: MathModuleContract = {
   id: 'numerical-ode',
   courseCode: 'MI3042E',
   title: 'ODE Integrators (Euler vs. RK4) & Stiffness',
-  subtitleVi: 'Phương pháp tính: Giải PTVP & Tính cứng',
   beginnerSummary:
     "Numerical ODE solvers step along the slope field y' = f(t, y): fourth-order Runge–Kutta (RK4) achieves O(h⁴) accuracy, whereas explicit Euler becomes unstable once step size h crosses |1 + hλ| > 1.",
   guidedSteps: [
     {
       id: 'nm-s1',
-      prompt: 'Try typing "cos(t) - y" or load "Stiff Instability" and slide h below 0.50.',
+      prompt: 'Load "Stiff Instability" and lower step size h below 0.50.',
       hint: 'Crossing h = 2/|λ| = 0.50 immediately switches Forward Euler from wild growing oscillations to decaying stability.',
     },
   ],

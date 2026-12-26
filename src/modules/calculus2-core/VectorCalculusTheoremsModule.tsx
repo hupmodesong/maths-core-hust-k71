@@ -28,7 +28,7 @@ const VectorTheoremsCanvas: React.FC = () => {
         hudItems={[
           { label: mode === 'curl' ? '∮ F·dr (boundary)' : '∮ F·n ds (flux)', value: value.toFixed(3), accent: 'sky' },
           { label: mode === 'curl' ? '∬ curl(F) dA' : '∬ div(F) dA', value: value.toFixed(3), accent: 'emerald' },
-          { label: 'Match?', value: 'EXACT', accent: 'emerald' },
+          { label: 'Match?', value: 'Exact', accent: 'emerald' },
         ]}
         draw={({ ctx, toScreen }) => {
           const [ox, oy] = toScreen(0, 0)

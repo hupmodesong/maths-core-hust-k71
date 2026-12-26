@@ -70,7 +70,7 @@ const HessianControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Critical Point Presets
         </div>
         {[
@@ -102,19 +102,19 @@ export const HessianExtremaModule: MathModuleContract = {
   title: 'Multivariable Extrema & Hessian Test',
   kind: 'visual',
   beginnerSummary:
-    'At any critical point where ∇f = 0, second partial derivatives assemble into the Hessian matrix H. Its determinant D = f_xx f_yy − f_xy² instantly distinguishes bowls, caps, and saddles.',
+    'At any critical point where ∇f = 0, second partial derivatives assemble into the Hessian matrix H. Its determinant D = fₓₓfᵧᵧ − fₓᵧ² instantly distinguishes bowls, caps, and saddles.',
   formulaAnatomy: {
     title: 'Second-Derivative Hessian Determinant',
     fullLatex:
       'D = \\det(H) = \\textcolor{#58C4DD}{f_{xx}}\\,\\textcolor{#83C167}{f_{yy}} - \\textcolor{#F4D03F}{f_{xy}^2}',
     terms: [
-      { id: 'hs-xx', latex: 'f_{xx}', color: 'blue', label: 'x-Curvature', meaning: 'When D > 0, f_xx > 0 means bowl (min) and f_xx < 0 means cap (max).' },
+      { id: 'hs-xx', latex: 'f_{xx}', color: 'blue', label: 'x-Curvature', meaning: 'When D > 0, fₓₓ > 0 means bowl (min) and fₓₓ < 0 means cap (max).' },
       { id: 'hs-yy', latex: 'f_{yy}', color: 'green', label: 'y-Curvature', meaning: 'Curvature along the y-axis.' },
       { id: 'hs-xy', latex: 'f_{xy}^2', color: 'yellow', label: 'Twist Term', meaning: 'Large cross-twist flips D negative and creates a saddle point!' },
     ],
   },
   guidedSteps: [
-    { id: 'hs-1', prompt: 'Load Local Minimum, then slowly increase the twist b until D drops below 0.', hint: 'Even with positive f_xx and f_yy, a strong xy twist forces one principal direction downward into a saddle!' },
+    { id: 'hs-1', prompt: 'Load Local Minimum, then slowly increase the twist b until D drops below 0.', hint: 'Even with positive fₓₓ and fᵧᵧ, a strong xy twist forces one principal direction downward into a saddle!' },
   ],
   glossary: [
     { term: 'Critical Point', symbol: '\\nabla f = \\mathbf{0}', plainEnglish: 'Point where the tangent plane is horizontal (candidate extremum).' },

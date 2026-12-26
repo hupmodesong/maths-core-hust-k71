@@ -44,7 +44,7 @@ const SeriesCanvas: React.FC = () => {
           : id === 'alternating'
             ? true
             : false
-    return { terms: a, partials: s, status: conv ? 'CONVERGES' : 'DIVERGES' }
+    return { terms: a, partials: s, status: conv ? 'Converges' : 'Diverges' }
   }, [id, p, r, N])
 
   return (
@@ -53,7 +53,7 @@ const SeriesCanvas: React.FC = () => {
         initialScale={36}
         initialOffset={[12, 1.5]}
         hudItems={[
-          { label: 'Test verdict', value: status, accent: status === 'CONVERGES' ? 'emerald' : 'rose' },
+          { label: 'Test verdict', value: status, accent: status === 'Converges' ? 'emerald' : 'rose' },
           { label: `Partial S_${N}`, value: partials[partials.length - 1].toFixed(4), accent: 'sky' },
           { label: `Term a_${N}`, value: terms[terms.length - 1].toFixed(4), accent: 'amber' },
         ]}

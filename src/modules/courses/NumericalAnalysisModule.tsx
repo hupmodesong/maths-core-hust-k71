@@ -124,14 +124,14 @@ const NaCanvas: React.FC = () => {
       hudItems={
         st.mode === 'roots'
           ? [
-              { label: 'METHOD', value: st.rootMethod.toUpperCase(), accent: 'sky' },
-              { label: 'ITERS', value: `${rootTrace.steps.length}` },
-              { label: 'LAST x', value: fmtNum(lastStep?.x ?? 0, 4), accent: 'emerald' },
+              { label: 'Method', value: st.rootMethod === 'bisection' ? 'Bisection' : st.rootMethod === 'newton' ? 'Newton' : 'Secant', accent: 'sky' },
+              { label: 'Iters', value: `${rootTrace.steps.length}` },
+              { label: 'Last x', value: fmtNum(lastStep?.x ?? 0, 4), accent: 'emerald' },
               { label: '|f(x)|', value: fmtNum(Math.abs(lastStep?.fx ?? 0), 5), accent: 'amber' },
             ]
           : [
-              { label: 'NODES', value: st.chebyshev ? 'CHEBYSHEV' : 'UNIFORM', accent: st.chebyshev ? 'emerald' : 'rose' },
-              { label: 'DEGREE', value: `${st.polyN - 1}`, accent: 'sky' },
+              { label: 'Nodes', value: st.chebyshev ? 'Chebyshev' : 'Uniform', accent: st.chebyshev ? 'emerald' : 'rose' },
+              { label: 'Degree', value: `${st.polyN - 1}`, accent: 'sky' },
             ]
       }
       legendItems={
@@ -244,7 +244,7 @@ const NaControls: React.FC = () => {
           <button
             key={m}
             onClick={() => st.setMode(m)}
-            className="py-1 rounded font-mono-num text-[11px] uppercase cursor-pointer"
+            className="py-1 rounded font-mono-num text-[11px] cursor-pointer"
             style={
               st.mode === m
                 ? { backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)', fontWeight: 600 }
@@ -257,7 +257,7 @@ const NaControls: React.FC = () => {
       </div>
 
       <FormulaInputBox
-        label="Custom f(x)"
+        label="Function f(x)"
         latexPrefix="f(x)"
         value={st.expr}
         onChange={st.setExpr}
@@ -271,14 +271,14 @@ const NaControls: React.FC = () => {
             <button
               key={rm}
               onClick={() => st.setRootMethod(rm)}
-              className="py-1 rounded font-mono-num text-[10px] uppercase cursor-pointer"
+              className="py-1 rounded font-mono-num text-[10px] cursor-pointer"
               style={
                 st.rootMethod === rm
                   ? { backgroundColor: 'var(--hl-amber)', color: 'var(--hl-on-accent)', fontWeight: 600 }
                   : { color: 'var(--fg-secondary)' }
               }
             >
-              {rm}
+              {rm === 'bisection' ? 'Bisection' : rm === 'newton' ? 'Newton' : 'Secant'}
             </button>
           ))}
         </div>
@@ -292,7 +292,7 @@ const NaControls: React.FC = () => {
               : { backgroundColor: 'var(--bg-canvas)', color: 'var(--hl-rose)', borderColor: 'var(--hl-rose)' }
           }
         >
-          {st.chebyshev ? 'NODES: CHEBYSHEV (STABLE)' : 'NODES: UNIFORM (RUNGE WIGGLE)'}
+          {st.chebyshev ? 'Nodes: Chebyshev (stable)' : 'Nodes: Uniform (Runge wiggle)'}
         </button>
       )}
 

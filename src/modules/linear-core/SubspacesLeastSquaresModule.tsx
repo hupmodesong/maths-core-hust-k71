@@ -34,7 +34,7 @@ const LsqCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math={`A^T A \\hat{\\mathbf{x}} = A^T \\mathbf{b} \\implies \\hat{y} = ${fit.c0.toFixed(3)} + (${fit.c1.toFixed(3)})x`}
+          math={`A^T A \\hat{\\mathbf{x}} = A^T \\mathbf{b} \\implies \\hat{y} = ${fit.c0.toFixed(3)} ${fit.c1 >= 0 ? '+' : '-'} ${Math.abs(fit.c1).toFixed(3)}x`}
           displayMode
           throttleMs={0}
         />

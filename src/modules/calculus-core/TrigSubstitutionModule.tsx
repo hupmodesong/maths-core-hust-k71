@@ -142,7 +142,7 @@ const TrigSubCanvas: React.FC = () => {
         {/* Live Algebraic Substitution Card */}
         <div className="space-y-3">
           <div className="rounded-lg border p-3.5 space-y-2" style={{ borderColor: '#1f1f1f' }}>
-            <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+            <div className="font-mono-num text-[10px] text-[#666666]">
               Live Substitution Readout (a = {a})
             </div>
             <KaTeXBlock math={`\\textcolor{#58C4DD}{${c.sub}},\\quad \\textcolor{#83C167}{${c.dx}}`} displayMode throttleMs={0} />
@@ -172,7 +172,7 @@ const TrigSubControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Radical Pattern
         </div>
         {(['sin', 'tan', 'sec'] as TrigCase[]).map((k) => (

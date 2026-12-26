@@ -164,7 +164,7 @@ const PartialFractionsCanvas: React.FC = () => {
             className="rounded-md border px-3 py-2 space-y-1"
             style={{ borderColor: '#1a1a1a' }}
           >
-            <div className="font-mono-num text-[9.5px] uppercase tracking-wider text-[#666666]">
+            <div className="font-mono-num text-[9.5px] text-[#666666]">
               Step {idx + 1} · {s.title}
             </div>
             <div className="overflow-x-auto text-[0.86em]">
@@ -188,7 +188,7 @@ const PartialFractionsControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Factorization Case
         </div>
         <div className="grid grid-cols-1 gap-1">
@@ -214,7 +214,7 @@ const PartialFractionsControls: React.FC = () => {
       </div>
 
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Worked Presets
         </div>
         <div className="space-y-1">
@@ -233,7 +233,7 @@ const PartialFractionsControls: React.FC = () => {
       </div>
 
       <div className="space-y-2 pt-1 border-t" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Numerator Coefficients
         </div>
         {st.caseType !== 'distinct-linear' && (
@@ -244,7 +244,7 @@ const PartialFractionsControls: React.FC = () => {
       </div>
 
       <div className="space-y-2 pt-1 border-t" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Denominator Roots / Factor
         </div>
         <ScrubbableNumberInput label="r₁" value={st.r1} min={-4} max={4} step={0.5} onChange={(v) => st.setField('r1', v)} />

@@ -113,11 +113,13 @@ describe('HUST K71 expanded university syllabus coverage', () => {
     expect(entries.length).toBeGreaterThan(20)
 
     const badAttrRe = /(?:math|latex|symbol)="[^"]*\\\\/
+    const uppercaseRe = /\buppercase\b/
     const staticKatexRe = /<KaTeXBlock\b[^>]*\bmath=\{(["'])((?:\\.|(?!\1).)*)\1\}/g
     const staticPlainAttrRe = /<KaTeXBlock\b[^>]*\bmath="([^"]*)"/g
 
     for (const [rel, content] of entries) {
       expect(badAttrRe.test(content), `Double-backslash in JSX quoted attr in ${rel}`).toBe(false)
+      expect(uppercaseRe.test(content), `Leftover uppercase class in ${rel}`).toBe(false)
 
       for (const m of content.matchAll(staticKatexRe)) {
         const raw = m[2].replace(/\\\\/g, '\\').replace(/\\'/g, "'").replace(/\\"/g, '"')

@@ -90,7 +90,7 @@ const FaCanvas: React.FC = () => {
       onWorldClick={(wx, wy) => st.setTarget(Number(wx.toFixed(2)), Number(wy.toFixed(2)))}
       hudItems={[
         { label: 'NORM p', value: st.p >= 49 ? '∞' : fmtNum(st.p, 2), accent: 'sky' },
-        { label: 'CONVEX', value: isConvex ? 'YES (VALID NORM)' : 'NO (QUASI-NORM)', accent: isConvex ? 'emerald' : 'rose' },
+        { label: 'Convex', value: isConvex ? 'Yes (valid norm)' : 'No (quasi-norm)', accent: isConvex ? 'emerald' : 'rose' },
         { label: '||x - Px||₂', value: fmtNum(Math.hypot(st.targetX - px, st.targetY - py), 3), accent: 'amber' },
       ]}
       legendItems={[

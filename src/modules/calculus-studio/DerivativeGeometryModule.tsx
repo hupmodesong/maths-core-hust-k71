@@ -127,14 +127,14 @@ const DerivCanvas: React.FC = () => {
       hudItems={
         st.tab === 'zoom'
           ? [
-              { label: 'SECANT Δf/dx', value: fmtNum(secant, 4), accent: 'amber' },
-              { label: 'EXACT f\'(x₀)', value: fmtNum(exactSlope, 4), accent: 'emerald' },
-              { label: 'STEP dx', value: fmtNum(st.dx, 3), accent: 'sky' },
+              { label: 'Secant Δf/dx', value: fmtNum(secant, 4), accent: 'amber' },
+              { label: 'Exact f\'(x₀)', value: fmtNum(exactSlope, 4), accent: 'emerald' },
+              { label: 'Step dx', value: fmtNum(st.dx, 3), accent: 'sky' },
             ]
           : st.tab === 'power'
             ? [
-                { label: '2x·dx (STRIPS)', value: fmtNum(2 * st.x0 * st.dx, 3), accent: 'amber' },
-                { label: '(dx)² (CORNER)', value: fmtNum(st.dx * st.dx, 4), accent: 'rose' },
+                { label: '2x·dx (strips)', value: fmtNum(2 * st.x0 * st.dx, 3), accent: 'amber' },
+                { label: '(dx)² (corner)', value: fmtNum(st.dx * st.dx, 4), accent: 'rose' },
               ]
             : st.tab === 'product'
               ? [
@@ -352,7 +352,7 @@ const DerivControls: React.FC = () => {
 
       {st.tab === 'zoom' && (
         <FormulaInputBox
-          label="Custom f(x)"
+          label="Function f(x)"
           latexPrefix="f(x)"
           value={st.expr}
           onChange={st.setExpr}

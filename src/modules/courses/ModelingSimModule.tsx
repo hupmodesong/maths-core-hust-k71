@@ -90,14 +90,14 @@ const MsCanvas: React.FC = () => {
       hudItems={
         st.model === 'lotka'
           ? [
-              { label: 'SYSTEM', value: 'LOTKA-VOLTERRA', accent: 'sky' },
-              { label: 'PLOT', value: 'PHASE (PREY, PRED)' },
-              { label: 'EQUIL', value: `(${fmtNum(st.paramB / 0.4, 2)}, ${fmtNum(st.paramA / 0.5, 2)})`, accent: 'amber' },
+              { label: 'System', value: 'Lotka–Volterra', accent: 'sky' },
+              { label: 'Plot', value: 'Phase (prey, pred)' },
+              { label: 'Equilibrium', value: `(${fmtNum(st.paramB / 0.4, 2)}, ${fmtNum(st.paramA / 0.5, 2)})`, accent: 'amber' },
             ]
           : [
-              { label: 'SYSTEM', value: 'SIR EPIDEMIC', accent: 'sky' },
+              { label: 'System', value: 'SIR epidemic', accent: 'sky' },
               { label: 'R₀ = β/γ', value: fmtNum(r0, 2), accent: r0 > 1 ? 'rose' : 'emerald' },
-              { label: 'REGIME', value: r0 > 1 ? 'OUTBREAK' : 'CONTAINED (R₀<1)', accent: r0 > 1 ? 'rose' : 'emerald' },
+              { label: 'Regime', value: r0 > 1 ? 'Outbreak' : 'Contained (R₀ < 1)', accent: r0 > 1 ? 'rose' : 'emerald' },
             ]
       }
       legendItems={
@@ -168,7 +168,7 @@ const MsControls: React.FC = () => {
           <button
             key={m}
             onClick={() => st.setModel(m)}
-            className="py-1 font-mono-num text-[10px] uppercase cursor-pointer"
+            className="py-1 font-mono-num text-[10px] cursor-pointer"
             style={
               st.model === m
                 ? { backgroundColor: 'var(--inv-bg)', color: 'var(--inv-fg)' }

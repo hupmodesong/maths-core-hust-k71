@@ -103,8 +103,21 @@ const C3Canvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'SERIES', value: kind.toUpperCase(), accent: 'sky' },
-        { label: 'TERMS N', value: `${terms}`, accent: 'amber' },
+        {
+          label: 'Series',
+          value:
+            kind === 'fourier-square'
+              ? 'Fourier square'
+              : kind === 'fourier-saw'
+                ? 'Fourier sawtooth'
+                : kind === 'taylor-sin'
+                  ? 'Taylor sin(x)'
+                  : kind === 'taylor-exp'
+                    ? 'Taylor eˣ'
+                    : 'Geometric 1/(1−x)',
+          accent: 'sky',
+        },
+        { label: 'Terms N', value: `${terms}`, accent: 'amber' },
       ]}
       legendItems={[
         { label: 'Partial Sum S_N(x)', style: 'sky' },

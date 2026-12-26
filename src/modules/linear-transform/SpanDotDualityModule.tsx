@@ -90,12 +90,12 @@ const SpanDotCanvas: React.FC = () => {
       hudItems={
         st.mode === 'span'
           ? [
-              { label: 'SPAN DIM', value: Math.abs(det) < 1e-3 ? '1D (DEPENDENT)' : '2D (FULL ℝ²)', accent: Math.abs(det) < 1e-3 ? 'rose' : 'emerald' },
-              { label: 'AREA |det|', value: fmtNum(Math.abs(det), 2), accent: 'sky' },
+              { label: 'SPAN DIM', value: Math.abs(det) < 1e-3 ? '1D (dependent)' : '2D (full ℝ²)', accent: Math.abs(det) < 1e-3 ? 'rose' : 'emerald' },
+              { label: 'Area |det|', value: fmtNum(Math.abs(det), 2), accent: 'sky' },
             ]
           : [
               { label: 'u · v', value: fmtNum(dot, 3), accent: Math.abs(dot) < 0.05 ? 'emerald' : 'sky' },
-              { label: 'ANGLE θ', value: `${fmtNum(angleDeg, 1)}°`, accent: 'amber' },
+              { label: 'Angle θ', value: `${fmtNum(angleDeg, 1)}°`, accent: 'amber' },
               { label: '|u||v|', value: fmtNum(n1 * n2, 2) },
             ]
       }

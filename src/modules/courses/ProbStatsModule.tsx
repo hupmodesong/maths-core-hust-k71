@@ -102,10 +102,10 @@ const ProbCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'POPULATION', value: population.toUpperCase(), accent: population === 'cauchy' ? 'rose' : 'sky' },
-        { label: 'SAMPLE n', value: `${sampleSize}`, accent: 'amber' },
-        { label: 'MEAN x̄', value: fmtNum(mean, 3) },
-        { label: 'EMP SE', value: fmtNum(std, 3), accent: 'emerald' },
+        { label: 'Population', value: population[0].toUpperCase() + population.slice(1), accent: population === 'cauchy' ? 'rose' : 'sky' },
+        { label: 'Sample n', value: `${sampleSize}`, accent: 'amber' },
+        { label: 'Mean x̄', value: fmtNum(mean, 3) },
+        { label: 'Emp SE', value: fmtNum(std, 3), accent: 'emerald' },
       ]}
       legendItems={[
         { label: 'Sample-Mean Histogram', style: 'sky' },
@@ -163,14 +163,14 @@ const ProbControls: React.FC = () => {
           <button
             key={pop}
             onClick={() => st.setPopulation(pop)}
-            className="py-1 font-mono-num text-[10px] uppercase border cursor-pointer"
+            className="py-1 font-mono-num text-[10px] border cursor-pointer"
             style={
               st.population === pop
                 ? { backgroundColor: 'var(--inv-bg)', color: 'var(--inv-fg)', borderColor: 'var(--inv-bg)' }
                 : { backgroundColor: 'var(--bg-canvas)', color: 'var(--fg-secondary)', borderColor: 'var(--border-grid)' }
             }
           >
-            {pop}
+            {pop[0].toUpperCase() + pop.slice(1)}
           </button>
         ))}
       </div>

@@ -142,7 +142,7 @@ const PartialDerivativesControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Surface f(x, y)
         </div>
         {(Object.keys(PRESET_META) as SurfacePresetId[]).map((k) => (

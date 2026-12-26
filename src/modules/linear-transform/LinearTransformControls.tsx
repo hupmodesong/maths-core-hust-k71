@@ -78,14 +78,14 @@ export const LinearTransformControls: React.FC = () => {
               <button
                 key={mode}
                 onClick={() => setPictureMode(mode)}
-                className="py-1 rounded font-mono-num text-[10px] uppercase cursor-pointer"
+                className="py-1 rounded font-mono-num text-[10px] cursor-pointer"
                 style={
                   pictureMode === mode
                     ? { backgroundColor: 'var(--hl-amber)', color: 'var(--hl-on-accent)', fontWeight: 600 }
                     : { color: 'var(--fg-secondary)' }
                 }
               >
-                {mode}
+                {mode === 'column' ? 'Column' : 'Row'}
               </button>
             ))}
           </div>
@@ -116,7 +116,7 @@ export const LinearTransformControls: React.FC = () => {
       <MatrixEditor
         matrix={activeMat}
         onChange={(m) => (dim === 2 ? setMatrix2(m) : setMatrix3(m))}
-        title={dim === 2 ? 'Custom Matrix A (2×2)' : 'Custom Matrix A (3×3)'}
+        title={dim === 2 ? 'Matrix A (2×2)' : 'Matrix A (3×3)'}
       />
 
       {dim === 2 ? (

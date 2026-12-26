@@ -68,7 +68,7 @@ export const CalculusStudioControls: React.FC = () => {
         className="rounded border p-2 flex items-center justify-between gap-2"
         style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
       >
-        <span className="font-mono-num text-[10px] uppercase shrink-0" style={{ color: 'var(--fg-secondary)' }}>
+        <span className="font-mono-num text-[10px] shrink-0" style={{ color: 'var(--fg-secondary)' }}>
           Preset
         </span>
         <select
@@ -83,7 +83,7 @@ export const CalculusStudioControls: React.FC = () => {
         >
           {mode.presets.map((p, idx) => (
             <option key={p.name} value={idx}>
-              [{p.tier.toUpperCase()}] {p.name}
+              {p.name}
             </option>
           ))}
         </select>

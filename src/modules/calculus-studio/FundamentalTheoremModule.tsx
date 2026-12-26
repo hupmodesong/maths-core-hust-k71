@@ -101,8 +101,8 @@ const FtcCanvas: React.FC = () => {
         />
       }
       hudItems={[
-        { label: 'AREA A(x)', value: fmtNum(areaNow, 3), accent: 'emerald' },
-        { label: 'SLOPE A\'(x)=f(x)', value: fmtNum(fNow, 3), accent: 'amber' },
+        { label: 'Area A(x)', value: fmtNum(areaNow, 3), accent: 'emerald' },
+        { label: 'Slope A\'(x) = f(x)', value: fmtNum(fNow, 3), accent: 'amber' },
       ]}
       legendItems={[
         { label: 'Rate Function f(t)', style: 'sky' },
@@ -213,7 +213,7 @@ const FtcControls: React.FC = () => {
   return (
     <div className="space-y-2.5">
       <FormulaInputBox
-        label="Custom Rate Function f(t)"
+        label="Rate function f(t)"
         latexPrefix="f(t)"
         value={st.expr}
         onChange={st.setExpr}

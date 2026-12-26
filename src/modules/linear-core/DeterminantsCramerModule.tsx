@@ -34,7 +34,7 @@ const DeterminantsCanvas: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="p-4 border-b space-y-3" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666] text-center">
+        <div className="font-mono-num text-[10px] text-[#666666] text-center">
           Row-1 Cofactor Expansion (3×3)
         </div>
         <div className="overflow-x-auto text-center">
@@ -60,7 +60,7 @@ const DeterminantsCanvas: React.FC = () => {
           hudItems={[
             { label: '3×3 det(A)', value: cf.det.toFixed(2), accent: Math.abs(cf.det) < 1e-6 ? 'rose' : 'emerald' },
             { label: 'Top-left 2×2 area', value: det2.toFixed(2), accent: det2 >= 0 ? 'sky' : 'rose' },
-            { label: 'Invertible?', value: Math.abs(cf.det) > 1e-6 ? 'YES' : 'SINGULAR', accent: Math.abs(cf.det) > 1e-6 ? 'emerald' : 'rose' },
+            { label: 'Invertible?', value: Math.abs(cf.det) > 1e-6 ? 'Yes' : 'Singular', accent: Math.abs(cf.det) > 1e-6 ? 'emerald' : 'rose' },
           ]}
           draw={({ ctx, toScreen }) => {
             const c1: [number, number] = [m[0][0], m[1][0]]
@@ -110,7 +110,7 @@ const DeterminantsControls: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#666666]">
           Edit 3×3 Matrix A
         </div>
         <div className="grid grid-cols-3 gap-1.5">

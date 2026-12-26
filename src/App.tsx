@@ -21,7 +21,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="h-screen w-screen flex overflow-hidden"
+      className="h-dvh w-full flex overflow-hidden"
       style={{
         backgroundColor: '#000000',
         color: '#ffffff',

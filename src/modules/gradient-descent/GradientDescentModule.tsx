@@ -197,9 +197,9 @@ const GradientDescentCanvas: React.FC = () => {
     run.status === 'converged' ? 'emerald' : run.status === 'diverged' || run.status === 'saddle-stagnation' ? 'rose' : 'amber'
 
   const hudItems = [
-    { label: 'STATUS', value: run.status.toUpperCase(), accent: statusAccent as 'emerald' | 'rose' | 'amber' },
-    { label: 'STEP k', value: `${current?.iter ?? 0}`, accent: 'sky' as const },
-    { label: 'LOSS f', value: fmtNum(current?.loss ?? 0, 3) },
+    { label: 'Status', value: run.status === 'saddle-stagnation' ? 'Saddle stagnation' : run.status[0].toUpperCase() + run.status.slice(1), accent: statusAccent as 'emerald' | 'rose' | 'amber' },
+    { label: 'Step k', value: `${current?.iter ?? 0}`, accent: 'sky' as const },
+    { label: 'Loss f', value: fmtNum(current?.loss ?? 0, 3) },
   ]
 
   const traj3D = useMemo(
@@ -230,7 +230,7 @@ const GradientDescentCanvas: React.FC = () => {
             className="font-mono-num text-[10px] px-2.5 py-0.5 rounded font-semibold cursor-pointer"
             style={{ backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)' }}
           >
-            {st.playing ? 'PAUSE' : 'RUN GD'}
+            {st.playing ? 'Pause' : 'Run GD'}
           </button>
           <button
             onClick={() => {
@@ -240,7 +240,7 @@ const GradientDescentCanvas: React.FC = () => {
             className="font-mono-num text-[10px] px-2 py-0.5 rounded border cursor-pointer"
             style={{ borderColor: 'var(--border-grid)', color: 'var(--fg-primary)' }}
           >
-            STEP +1
+            Step +1
           </button>
           <button
             onClick={() => {
@@ -250,7 +250,7 @@ const GradientDescentCanvas: React.FC = () => {
             className="font-mono-num text-[10px] px-2 py-0.5 rounded border cursor-pointer"
             style={{ borderColor: 'var(--border-grid)', color: 'var(--fg-secondary)' }}
           >
-            RESET
+            Reset
           </button>
         </div>
 
@@ -259,14 +259,14 @@ const GradientDescentCanvas: React.FC = () => {
             <button
               key={m}
               onClick={() => st.setViewMode(m)}
-              className="px-2 py-0.5 rounded uppercase cursor-pointer"
+              className="px-2 py-0.5 rounded cursor-pointer"
               style={
                 st.viewMode === m
                   ? { backgroundColor: 'var(--hl-sky)', color: 'var(--hl-on-accent)', fontWeight: 600 }
                   : { color: 'var(--fg-secondary)' }
               }
             >
-              {m}
+              {m === 'split' ? '3D + 2D' : m === '3d' ? '3D' : '2D'}
             </button>
           ))}
         </div>
@@ -466,7 +466,7 @@ const GradientDescentControls: React.FC = () => {
       />
 
       <FormulaInputBox
-        label="Custom f(x, y)"
+        label="Surface f(x, y)"
         latexPrefix="f(x,y)"
         value={st.expr}
         onChange={st.setExpr}

@@ -77,8 +77,8 @@ const TsCanvas: React.FC = () => {
       }
       hudItems={[
         { label: 'AR(1) φ', value: fmtNum(st.phi, 2), accent: 'sky' },
-        { label: 'STATIONARY?', value: stationary ? 'YES (|φ| < 1)' : 'NO (UNIT ROOT)', accent: stationary ? 'emerald' : 'rose' },
-        { label: 'ACF LAG-1', value: fmtNum(acf[1] ?? 0, 3), accent: 'amber' },
+        { label: 'Stationary?', value: stationary ? 'Yes (|φ| < 1)' : 'No (unit root)', accent: stationary ? 'emerald' : 'rose' },
+        { label: 'ACF lag-1', value: fmtNum(acf[1] ?? 0, 3), accent: 'amber' },
       ]}
       draw={({ ctx, width, height, theme }) => {
         // Top half: time series
@@ -107,7 +107,7 @@ const TsCanvas: React.FC = () => {
 
         ctx.fillStyle = theme.secondary
         ctx.font = '10px "JetBrains Mono", monospace'
-        ctx.fillText('TIME SERIES X_t = φ X_{t-1} + ε_t', padX, 24)
+        ctx.fillText('Time series Xₜ = φ Xₜ₋₁ + εₜ', padX, 24)
 
         // Bottom half: ACF correlogram
         const baseY = height * 0.78
@@ -119,7 +119,7 @@ const TsCanvas: React.FC = () => {
         ctx.stroke()
 
         ctx.fillStyle = theme.secondary
-        ctx.fillText('SAMPLE AUTOCORRELATION (ACF LAG 0..15)', padX, height * 0.53)
+        ctx.fillText('Sample autocorrelation (ACF lag 0..15)', padX, height * 0.53)
 
         const slotW = (width - 2 * padX) / acf.length
         acf.forEach((val, lag) => {
