@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Minus, Plus, RotateCcw } from 'lucide-react'
+import { Minus, Pause, Play, RotateCcw } from 'lucide-react'
 import { useAppStore } from '../../store/useAppStore'
 
 export interface Plot2DTheme {
@@ -21,12 +21,39 @@ export interface Plot2DCamera {
   scale: number
 }
 
+export interface PlotDragHandle {
+  id: string
+  x: number
+  y: number
+  color?: 'sky' | 'amber' | 'rose' | 'emerald' | 'fg'
+  label?: string
+  radius?: number
+  axisLock?: 'x' | 'y' | 'none'
+  onDrag: (wx: number, wy: number) => void
+}
+
+export interface PlotAnimationControl {
+  playing: boolean
+  onToggle: () => void
+  speed: number
+  onCycleSpeed: () => void
+  label?: string
+}
+
+export interface PlotProbeLine {
+  label: string
+  value: string
+  accent?: 'sky' | 'amber' | 'rose' | 'emerald'
+}
+
 export interface Plot2DRenderContext {
   ctx: CanvasRenderingContext2D
   width: number
   height: number
   theme: Plot2DTheme
   cam: Plot2DCamera
+  hoveredTermId: string | null
+  hoverWorld: [number, number] | null
   toScreen: (wx: number, wy: number) => [number, number]
   toWorld: (sx: number, sy: number) => [number, number]
 }
@@ -43,6 +70,43 @@ export function computeGridStep(scale: number): number {
   return 1
 }
 
+export function findHitHandle(
+  handles: PlotDragHandle[],
+  sx: number,
+  sy: number,
+  toScreen: (wx: number, wy: number) => [number, number],
+  hitRadiusPx = 16,
+): PlotDragHandle | null {
+  let best: PlotDragHandle | null = null
+  let bestDist = hitRadiusPx
+  for (const h of handles) {
+    if (!Number.isFinite(h.x) || !Number.isFinite(h.y)) continue
+    const [hx, hy] = toScreen(h.x, h.y)
+    const d = Math.hypot(sx - hx, sy - hy)
+    if (d <= bestDist) {
+      bestDist = d
+      best = h
+    }
+  }
+  return best
+}
+
+function handleHex(color?: PlotDragHandle['color']): string {
+  switch (color) {
+    case 'amber':
+      return '#f4d03f'
+    case 'rose':
+      return '#fc6255'
+    case 'emerald':
+      return '#83c167'
+    case 'fg':
+      return '#ffffff'
+    case 'sky':
+    default:
+      return '#58c4dd'
+  }
+}
+
 interface PlotCanvas2DProps {
   draw: (context: Plot2DRenderContext) => void
   initialScale?: number
@@ -50,6 +114,10 @@ interface PlotCanvas2DProps {
   showGrid?: boolean
   polarGrid?: boolean
   interactivePanZoom?: boolean
+  dragHandles?: PlotDragHandle[]
+  enableHoverProbe?: boolean
+  probeReadout?: (wx: number, wy: number) => PlotProbeLine[] | null
+  animation?: PlotAnimationControl
   onWorldClick?: (wx: number, wy: number) => void
   hudItems?: { label: string; value: string; accent?: 'sky' | 'amber' | 'rose' | 'emerald' }[]
   legendItems?: LegendItem[]
@@ -64,6 +132,10 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   showGrid = true,
   polarGrid = false,
   interactivePanZoom = true,
+  dragHandles,
+  enableHoverProbe = true,
+  probeReadout,
+  animation,
   onWorldClick,
   hudItems,
   legendItems,
@@ -72,7 +144,16 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const appTheme = useAppStore((s) => s.theme)
+  const hoveredTermId = useAppStore((s) => s.hoveredTermId)
   const [isDragging, setIsDragging] = useState(false)
+  const [activeHandleId, setActiveHandleId] = useState<string | null>(null)
+  const [hoverHandleId, setHoverHandleId] = useState<string | null>(null)
+  const hoverStateRef = useRef<{ sx: number; sy: number; wx: number; wy: number } | null>(null)
+  const [probeSnapshot, setProbeSnapshot] = useState<{
+    wx: number
+    wy: number
+    lines: PlotProbeLine[] | null
+  } | null>(null)
 
   const camRef = useRef<Plot2DCamera>({
     offsetX: initialOffset[0],
@@ -81,15 +162,38 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   })
   const dragRef = useRef<{
     down: boolean
+    handleId: string | null
     lastX: number
     lastY: number
     moved: boolean
-  }>({ down: false, lastX: 0, lastY: 0, moved: false })
+  }>({ down: false, handleId: null, lastX: 0, lastY: 0, moved: false })
 
   const drawRef = useRef(draw)
   drawRef.current = draw
-  const propsRef = useRef({ appTheme, showGrid, polarGrid, interactivePanZoom })
-  propsRef.current = { appTheme, showGrid, polarGrid, interactivePanZoom }
+  const propsRef = useRef({
+    appTheme,
+    showGrid,
+    polarGrid,
+    interactivePanZoom,
+    dragHandles: dragHandles ?? [],
+    enableHoverProbe,
+    hoveredTermId,
+    activeHandleId,
+    hoverHandleId,
+    probeReadout,
+  })
+  propsRef.current = {
+    appTheme,
+    showGrid,
+    polarGrid,
+    interactivePanZoom,
+    dragHandles: dragHandles ?? [],
+    enableHoverProbe,
+    hoveredTermId,
+    activeHandleId,
+    hoverHandleId,
+    probeReadout,
+  }
 
   const renderCanvas = useCallback(() => {
     const canvas = canvasRef.current
@@ -110,7 +214,16 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     ctx.save()
     ctx.scale(dpr, dpr)
 
-    const { showGrid: curShowGrid, polarGrid: curPolarGrid } = propsRef.current
+    const {
+      showGrid: curShowGrid,
+      polarGrid: curPolarGrid,
+      dragHandles: curHandles,
+      enableHoverProbe: curProbe,
+      hoveredTermId: curTermId,
+      activeHandleId: curActiveHandle,
+      hoverHandleId: curHoverHandle,
+    } = propsRef.current
+
     const theme: Plot2DTheme = {
       bg: '#000000',
       gridMinor: '#111111',
@@ -215,7 +328,90 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       }
     }
 
-    drawRef.current({ ctx, width, height, theme, cam, toScreen, toWorld })
+    const hover = hoverStateRef.current
+    drawRef.current({
+      ctx,
+      width,
+      height,
+      theme,
+      cam,
+      hoveredTermId: curTermId,
+      hoverWorld: hover ? [hover.wx, hover.wy] : null,
+      toScreen,
+      toWorld,
+    })
+
+    // Subtle live hover probe crosshair
+    if (curProbe && hover && !dragRef.current.down && !curHoverHandle) {
+      ctx.save()
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)'
+      ctx.setLineDash([3, 3])
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(hover.sx, 0)
+      ctx.lineTo(hover.sx, height)
+      ctx.moveTo(0, hover.sy)
+      ctx.lineTo(width, hover.sy)
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+      ctx.beginPath()
+      ctx.arc(hover.sx, hover.sy, 2.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+
+    // Crisp 3B1B draggable handles
+    for (const h of curHandles) {
+      if (!Number.isFinite(h.x) || !Number.isFinite(h.y)) continue
+      const [hx, hy] = toScreen(h.x, h.y)
+      if (hx < -30 || hx > width + 30 || hy < -30 || hy > height + 30) continue
+      const hex = handleHex(h.color)
+      const isHot = curActiveHandle === h.id || curHoverHandle === h.id
+      const r = h.radius ?? (isHot ? 7.5 : 6)
+
+      ctx.save()
+      // Soft halo ring
+      ctx.fillStyle = hex
+      ctx.globalAlpha = isHot ? 0.34 : 0.18
+      ctx.beginPath()
+      ctx.arc(hx, hy, r + (isHot ? 7 : 5), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = 1
+
+      // Inner crisp handle dot
+      ctx.fillStyle = '#000000'
+      ctx.strokeStyle = hex
+      ctx.lineWidth = isHot ? 2.5 : 2
+      ctx.beginPath()
+      ctx.arc(hx, hy, r, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
+
+      ctx.fillStyle = hex
+      ctx.beginPath()
+      ctx.arc(hx, hy, r * 0.42, 0, Math.PI * 2)
+      ctx.fill()
+
+      if (h.label) {
+        ctx.font = '600 10px "JetBrains Mono", monospace'
+        const tw = ctx.measureText(h.label).width
+        const px = hx + r + 7
+        const py = hy - 8
+        const lx = px + tw + 8 > width ? hx - r - tw - 15 : px
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.88)'
+        ctx.strokeStyle = isHot ? hex : `${hex}66`
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.roundRect(lx, py, tw + 8, 16, 4)
+        ctx.fill()
+        ctx.stroke()
+        ctx.fillStyle = hex
+        ctx.fillText(h.label, lx + 4, py + 11.5)
+      }
+      ctx.restore()
+    }
+
     ctx.restore()
   }, [])
 
@@ -255,10 +451,20 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     }
   }, [renderCanvas])
 
-  // Redraw whenever draw callback, theme, or grid flags update
+  // Redraw whenever draw callback, handles, hover state, theme, or grid flags update
   useEffect(() => {
     renderCanvas()
-  }, [draw, appTheme, showGrid, polarGrid, renderCanvas])
+  }, [
+    draw,
+    appTheme,
+    showGrid,
+    polarGrid,
+    hoveredTermId,
+    dragHandles,
+    activeHandleId,
+    hoverHandleId,
+    renderCanvas,
+  ])
 
   const resetCamera = () => {
     camRef.current = {
@@ -282,23 +488,47 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     return 'var(--fg-primary)'
   }
 
+  const getCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    if (!canvas) return null
+    const rect = canvas.getBoundingClientRect()
+    const sx = e.clientX - rect.left
+    const sy = e.clientY - rect.top
+    const cam = camRef.current
+    const toScreen = (wx: number, wy: number): [number, number] => [
+      rect.width / 2 + (wx - cam.offsetX) * cam.scale,
+      rect.height / 2 - (wy - cam.offsetY) * cam.scale,
+    ]
+    const wx = (sx - rect.width / 2) / cam.scale + cam.offsetX
+    const wy = -(sy - rect.height / 2) / cam.scale + cam.offsetY
+    return { sx, sy, wx, wy, toScreen }
+  }
+
   const endDrag = (e: React.PointerEvent<HTMLCanvasElement>, fireClick: boolean) => {
+    const wasHandle = dragRef.current.handleId !== null
     const moved = dragRef.current.moved
     dragRef.current.down = false
+    dragRef.current.handleId = null
+    setActiveHandleId(null)
     setIsDragging(false)
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
     }
-    if (fireClick && !moved && onWorldClick && canvasRef.current) {
-      const rect = canvasRef.current.getBoundingClientRect()
-      const sx = e.clientX - rect.left
-      const sy = e.clientY - rect.top
-      const cam = camRef.current
-      const wx = (sx - rect.width / 2) / cam.scale + cam.offsetX
-      const wy = -(sy - rect.height / 2) / cam.scale + cam.offsetY
-      onWorldClick(wx, wy)
+    if (!wasHandle && fireClick && !moved && onWorldClick) {
+      const c = getCoords(e)
+      if (c) onWorldClick(c.wx, c.wy)
     }
   }
+
+  const cursorStyle = activeHandleId
+    ? 'grabbing'
+    : hoverHandleId
+      ? 'grab'
+      : interactivePanZoom
+        ? isDragging
+          ? 'grabbing'
+          : 'crosshair'
+        : 'crosshair'
 
   return (
     <div className="relative flex-1 w-full h-full overflow-hidden">
@@ -306,12 +536,29 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
         ref={canvasRef}
         className="w-full h-full block"
         style={{
-          cursor: interactivePanZoom ? (isDragging ? 'grabbing' : 'grab') : 'crosshair',
+          cursor: cursorStyle,
           touchAction: 'none',
         }}
         onPointerDown={(e) => {
+          const c = getCoords(e)
+          if (!c) return
+          const hit = findHitHandle(propsRef.current.dragHandles, c.sx, c.sy, c.toScreen, 16)
+          if (hit) {
+            dragRef.current = {
+              down: true,
+              handleId: hit.id,
+              lastX: e.clientX,
+              lastY: e.clientY,
+              moved: false,
+            }
+            setActiveHandleId(hit.id)
+            setIsDragging(true)
+            e.currentTarget.setPointerCapture(e.pointerId)
+            return
+          }
           dragRef.current = {
             down: true,
+            handleId: null,
             lastX: e.clientX,
             lastY: e.clientY,
             moved: false,
@@ -320,15 +567,51 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {
-          if (!dragRef.current.down) return
-          const dx = e.clientX - dragRef.current.lastX
-          const dy = e.clientY - dragRef.current.lastY
-          if (Math.hypot(dx, dy) > 3) dragRef.current.moved = true
-          dragRef.current.lastX = e.clientX
-          dragRef.current.lastY = e.clientY
-          if (interactivePanZoom && dragRef.current.moved) {
-            camRef.current.offsetX -= dx / camRef.current.scale
-            camRef.current.offsetY += dy / camRef.current.scale
+          const c = getCoords(e)
+          if (!c) return
+
+          if (dragRef.current.down && dragRef.current.handleId) {
+            const h = propsRef.current.dragHandles.find((item) => item.id === dragRef.current.handleId)
+            if (h) {
+              const nx = h.axisLock === 'y' ? h.x : c.wx
+              const ny = h.axisLock === 'x' ? h.y : c.wy
+              h.onDrag(nx, ny)
+            }
+            return
+          }
+
+          if (dragRef.current.down) {
+            const dx = e.clientX - dragRef.current.lastX
+            const dy = e.clientY - dragRef.current.lastY
+            if (Math.hypot(dx, dy) > 3) dragRef.current.moved = true
+            dragRef.current.lastX = e.clientX
+            dragRef.current.lastY = e.clientY
+            if (interactivePanZoom && dragRef.current.moved) {
+              camRef.current.offsetX -= dx / camRef.current.scale
+              camRef.current.offsetY += dy / camRef.current.scale
+              renderCanvas()
+            }
+            return
+          }
+
+          const hit = findHitHandle(propsRef.current.dragHandles, c.sx, c.sy, c.toScreen, 16)
+          const nextHoverId = hit ? hit.id : null
+          if (nextHoverId !== propsRef.current.hoverHandleId) {
+            setHoverHandleId(nextHoverId)
+          }
+
+          if (propsRef.current.enableHoverProbe) {
+            hoverStateRef.current = { sx: c.sx, sy: c.sy, wx: c.wx, wy: c.wy }
+            const extra = propsRef.current.probeReadout?.(c.wx, c.wy) ?? null
+            setProbeSnapshot({ wx: c.wx, wy: c.wy, lines: extra })
+            renderCanvas()
+          }
+        }}
+        onPointerLeave={() => {
+          if (!dragRef.current.down) {
+            hoverStateRef.current = null
+            setHoverHandleId(null)
+            setProbeSnapshot(null)
             renderCanvas()
           }
         }}
@@ -337,9 +620,9 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       />
 
       {(topLeftBanner || (hudItems && hudItems.length > 0)) && (
-        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+        <div className="absolute top-2 left-2 right-2 flex flex-wrap items-start justify-between gap-1.5 pointer-events-none">
           {topLeftBanner ? (
-            <div className="max-w-[min(100%,26rem)] min-w-0">
+            <div className="max-w-[min(100%,24rem)] min-w-0">
               {topLeftBanner}
             </div>
           ) : (
@@ -348,7 +631,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
           {hudItems && hudItems.length > 0 && (
             <div
-              className="glass-panel max-w-full rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1.5 space-y-0.5 shadow-sm shrink-0"
+              className="glass-panel max-w-full rounded border px-2 py-1 space-y-0.5 shrink-0"
               style={{
                 borderColor: 'var(--border-grid)',
               }}
@@ -356,7 +639,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
               {hudItems.map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-2.5 sm:gap-3 font-mono-num text-[10px] sm:text-[11px]"
+                  className="flex items-center justify-between gap-2 font-mono-num text-[10px]"
                 >
                   <span style={{ color: 'var(--fg-secondary)' }}>{item.label}</span>
                   <span
@@ -376,49 +659,110 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
         </div>
       )}
 
-      <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        {legendItems && legendItems.length > 0 ? (
-          <div
-            className="glass-panel rounded-lg border px-2.5 py-1 flex flex-wrap items-center gap-3 font-mono-num text-[10px] shadow-sm"
-            style={{
-              borderColor: 'var(--border-grid)',
-              color: 'var(--fg-secondary)',
-            }}
-          >
-            {legendItems.map((item) => (
-              <span key={item.label} className="flex items-center gap-1.5">
-                {item.style === 'dashed' ? (
-                  <span
-                    className="inline-block w-4 border-t-2 border-dashed"
-                    style={{ borderColor: 'var(--fg-muted)' }}
-                  />
-                ) : item.style === 'fill' ? (
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-sm border"
-                    style={{
-                      borderColor: 'var(--hl-sky)',
-                      backgroundColor: 'var(--hl-sky-soft)',
-                    }}
-                  />
-                ) : (
-                  <span
-                    className="inline-block w-4 h-[2.5px] rounded-full"
-                    style={{ backgroundColor: legendColor(item.style) }}
-                  />
-                )}
-                <span>{item.label}</span>
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div />
-        )}
+      <div className="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1.5 pointer-events-none">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+          {legendItems && legendItems.length > 0 && (
+            <div
+              className="glass-panel no-scrollbar min-w-0 max-w-full overflow-x-auto rounded border px-2 py-0.5 flex items-center gap-2 sm:gap-2.5 flex-nowrap sm:flex-wrap font-mono-num text-[9.5px] sm:text-[10px] whitespace-nowrap"
+              style={{
+                borderColor: 'var(--border-grid)',
+                color: 'var(--fg-secondary)',
+              }}
+            >
+              {legendItems.map((item) => (
+                <span key={item.label} className="flex items-center gap-1.5">
+                  {item.style === 'dashed' ? (
+                    <span
+                      className="inline-block w-4 border-t-2 border-dashed"
+                      style={{ borderColor: 'var(--fg-muted)' }}
+                    />
+                  ) : item.style === 'fill' ? (
+                    <span
+                      className="inline-block w-2.5 h-2.5 rounded-sm border"
+                      style={{
+                        borderColor: 'var(--hl-sky)',
+                        backgroundColor: 'var(--hl-sky-soft)',
+                      }}
+                    />
+                  ) : (
+                    <span
+                      className="inline-block w-4 h-[2.5px] rounded-full"
+                      style={{ backgroundColor: legendColor(item.style) }}
+                    />
+                  )}
+                  <span>{item.label}</span>
+                </span>
+              ))}
+            </div>
+          )}
 
-        <div className="pointer-events-auto flex items-center gap-1.5">
+          {enableHoverProbe && probeSnapshot && !activeHandleId && (
+            <div
+              className="glass-panel hidden sm:flex items-center gap-2 rounded border px-2 py-0.5 font-mono-num text-[9.5px] whitespace-nowrap"
+              style={{ borderColor: '#262626', color: '#d4d4d4' }}
+            >
+              <span className="text-[#808080]">
+                ({probeSnapshot.wx.toFixed(2)}, {probeSnapshot.wy.toFixed(2)})
+              </span>
+              {probeSnapshot.lines?.slice(0, 3).map((line) => (
+                <span key={line.label} className="flex items-center gap-1">
+                  <span className="text-[#808080]">{line.label}:</span>
+                  <span
+                    className="font-semibold"
+                    style={{
+                      color: line.accent ? `var(--hl-${line.accent})` : '#ffffff',
+                    }}
+                  >
+                    {line.value}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="pointer-events-auto shrink-0 flex items-center gap-1.5">
+          {animation && (
+            <div
+              className="glass-panel flex items-center rounded border overflow-hidden"
+              style={{ borderColor: 'var(--border-grid)' }}
+            >
+              <button
+                type="button"
+                onClick={animation.onToggle}
+                title={animation.playing ? 'Pause' : animation.label ?? 'Play'}
+                aria-label={animation.playing ? 'Pause animation' : 'Play animation'}
+                className="h-6 px-2 flex items-center gap-1 text-[10px] font-medium cursor-pointer transition-colors hover:bg-[#1a1a1a]"
+                style={{
+                  color: animation.playing ? '#58c4dd' : '#e5e5e5',
+                  borderRight: '1px solid var(--border-grid)',
+                }}
+              >
+                {animation.playing ? (
+                  <Pause className="w-2.5 h-2.5" />
+                ) : (
+                  <Play className="w-2.5 h-2.5" />
+                )}
+                {animation.label && (
+                  <span className="hidden sm:inline">{animation.label}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={animation.onCycleSpeed}
+                title="Animation speed"
+                className="h-6 px-1.5 font-mono-num text-[9.5px] text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors"
+              >
+                {animation.speed}×
+              </button>
+            </div>
+          )}
+
           {bottomBar}
+
           {interactivePanZoom && (
             <div
-              className="glass-panel flex items-center rounded-lg border overflow-hidden shadow-sm"
+              className="glass-panel flex items-center rounded border overflow-hidden"
               style={{ borderColor: 'var(--border-grid)' }}
             >
               <button
@@ -426,7 +770,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
                 onClick={() => zoomBy(0.82)}
                 title="Zoom out"
                 aria-label="Zoom out"
-                className="p-1.5 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors border-r"
+                className="p-1 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors border-r"
                 style={{
                   borderColor: 'var(--border-grid)',
                   color: 'var(--fg-secondary)',
@@ -439,20 +783,23 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
                 onClick={() => zoomBy(1.22)}
                 title="Zoom in"
                 aria-label="Zoom in"
-                className="p-1.5 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors border-r"
+                className="p-1 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors border-r"
                 style={{
                   borderColor: 'var(--border-grid)',
                   color: 'var(--fg-secondary)',
                 }}
               >
-                <Plus className="w-3 h-3" />
+                <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14" />
+                  <path d="M12 5v14" />
+                </svg>
               </button>
               <button
                 type="button"
                 onClick={resetCamera}
                 title="Reset View"
                 aria-label="Reset View"
-                className="p-1.5 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
+                className="p-1 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
                 style={{
                   color: 'var(--fg-secondary)',
                 }}

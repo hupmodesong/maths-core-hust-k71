@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
 type InfMode = 'table' | 'hust-inf-zero' | 'one-pow-inf' | 'trap'
@@ -34,7 +35,7 @@ interface InfState {
   setUVal: (uVal: number) => void
 }
 
-const useInfStore = create<InfState>((set) => ({
+export const useInfStore = create<InfState>((set) => ({
   mode: 'table',
   pairId: 'ln1p',
   uVal: 0.25,
@@ -53,14 +54,14 @@ const InfCanvas: React.FC = () => {
     const ratio = Math.abs(gv) > 1e-12 ? fv / gv : 1
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={`\\text{As } u \\to 0:\\quad ${pair.latex} \\qquad \\left(\\frac{f(u)}{g(u)} \\to 1\\right)`}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[340px]">
+        <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
             key={`table-${pairId}`}
             initialScale={120}
@@ -131,14 +132,14 @@ const InfCanvas: React.FC = () => {
   if (mode === 'hust-inf-zero') {
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={'\\lim_{x\\to+\\infty} x^2[\\ln(x^2+5) - 2\\ln x] = \\lim_{x\\to+\\infty} x^2 \\ln\\!\\left(1+\\frac{5}{x^2}\\right) \\sim x^2 \\cdot \\frac{5}{x^2} = 5'}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[340px]">
+        <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
             key="hust-inf-zero"
             initialScale={42}
@@ -199,14 +200,14 @@ const InfCanvas: React.FC = () => {
     const e3 = Math.exp(3)
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={'\\lim_{x\\to+\\infty}\\left(1+\\frac{3}{x}\\right)^x = \\exp\\!\\left(\\lim_{x\\to+\\infty} x\\ln\\!\\left(1+\\frac{3}{x}\\right)\\right) = e^3 \\approx 20.086'}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[340px]">
+        <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
             key="one-pow-inf"
             initialScale={18}
@@ -265,14 +266,14 @@ const InfCanvas: React.FC = () => {
   // trap mode: (sin x - x) / x^3 → -1/6
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={'\\text{Trap: } \\frac{\\sin x - x}{x^3} \\not\\equiv \\frac{x - x}{x^3} = 0 \\qquad \\text{Actual limit} = -\\frac{1}{6}'}
           displayMode
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key="trap"
           initialScale={130}
@@ -340,57 +341,42 @@ const InfCanvas: React.FC = () => {
 
 const InfControls: React.FC = () => {
   const { mode, pairId, uVal, setMode, setPairId, setUVal } = useInfStore()
-  const modes: { id: InfMode; label: string; sub: string }[] = [
-    { id: 'table', label: 'Equivalent Table (u → 0)', sub: 'Zoom-in ratio proof f/g → 1' },
-    { id: 'hust-inf-zero', label: '∞ · 0 product form', sub: 'x²[ln(x²+5) − 2 ln x] → 5' },
-    { id: 'one-pow-inf', label: '1^∞ Power Form', sub: '(1 + 3/x)^x → e³' },
-    { id: 'trap', label: 'Cancellation Trap', sub: 'Why sin x − x ≁ 0 inside sums' },
+  const modes: { id: InfMode; latex: string; label: string }[] = [
+    { id: 'table', latex: 'f(u)\\sim g(u)', label: 'u → 0' },
+    { id: 'hust-inf-zero', latex: '\\infty\\cdot 0', label: '→ 0/0' },
+    { id: 'one-pow-inf', latex: '1^\\infty', label: '→ exp(g ln f)' },
+    { id: 'trap', latex: '\\sin x - x', label: 'Cancel trap' },
   ]
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="text-[11.5px] text-[#737373]">
-          Mode
-        </div>
+    <div className="space-y-2.5">
+      <div className="space-y-1.5">
+        <div className="text-[11.5px] text-[#737373]">Mode</div>
         {modes.map((m) => (
-          <button
+          <VisualPresetButton
             key={m.id}
-            type="button"
+            compact
+            active={mode === m.id}
             onClick={() => setMode(m.id)}
-            className="w-full px-3 py-2 rounded-md border text-left text-[12px] cursor-pointer transition-colors"
-            style={{
-              borderColor: mode === m.id ? '#ffffff' : '#1f1f1f',
-              backgroundColor: mode === m.id ? '#141414' : '#000000',
-              color: mode === m.id ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            <div className="font-medium">{m.label}</div>
-            <div className="font-mono-num text-[10px] text-[#666666]">{m.sub}</div>
-          </button>
+            latex={m.latex}
+            label={m.label}
+            thumbnail={PresetIcons.curveLine(m.id === 'trap' ? '#FC6255' : '#58C4DD')}
+          />
         ))}
       </div>
 
       {mode === 'table' && (
         <div className="space-y-3 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[11.5px] text-[#737373]">
-            Pair
-          </div>
+          <div className="text-[11.5px] text-[#737373]">Pair</div>
           <div className="grid grid-cols-2 gap-1.5">
             {INF_PAIRS.map((p) => (
-              <button
+              <VisualPresetButton
                 key={p.id}
-                type="button"
+                compact
+                active={pairId === p.id}
                 onClick={() => setPairId(p.id)}
-                className="px-2 py-1.5 rounded-md border text-[11px] font-mono-num cursor-pointer"
-                style={{
-                  borderColor: pairId === p.id ? '#ffffff' : '#1f1f1f',
-                  backgroundColor: pairId === p.id ? '#141414' : '#000000',
-                  color: pairId === p.id ? '#ffffff' : '#a3a3a3',
-                }}
-              >
-                {p.label}
-              </button>
+                latex={p.latex}
+              />
             ))}
           </div>
           <ScrubbableNumberInput

@@ -1,17 +1,18 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { evalSequencePreset, type SequencePresetId } from '../../math/hustCalcExtras'
 
-const PRESET_LIST: { id: SequencePresetId; label: string }[] = [
-  { id: 'euler-e', label: '(1 + 1/n)^n → e' },
-  { id: 'alt-harmonic', label: '(−1)^n / n → 0' },
-  { id: 'heron-sqrt2', label: 'Heron iteration → √2' },
-  { id: 'sin-bounded', label: 'sin(n) (Bolzano–Weierstrass)' },
-  { id: 'harmonic-div', label: 'Harmonic partial sums H_n' },
+const PRESET_LIST: { id: SequencePresetId; latex: string; label: string }[] = [
+  { id: 'euler-e', latex: '(1+\\tfrac{1}{n})^n', label: '→ e' },
+  { id: 'alt-harmonic', latex: '\\frac{(-1)^n}{n}', label: '→ 0' },
+  { id: 'heron-sqrt2', latex: 'x_{n+1}=\\tfrac{x_n+2/x_n}{2}', label: '→ √2' },
+  { id: 'sin-bounded', latex: '\\sin n', label: 'BW bounded' },
+  { id: 'harmonic-div', latex: 'H_n=\\sum\\tfrac{1}{k}', label: '→ ∞' },
 ]
 
 interface SeqState {
@@ -21,7 +22,7 @@ interface SeqState {
   setField: (patch: Partial<SeqState>) => void
 }
 
-const useSeqStore = create<SeqState>((set) => ({
+export const useSeqStore = create<SeqState>((set) => ({
   presetId: 'alt-harmonic',
   nMax: 24,
   eps: 0.15,
@@ -30,20 +31,38 @@ const useSeqStore = create<SeqState>((set) => ({
 
 const SeqCanvas: React.FC = () => {
   const { presetId, nMax, eps } = useSeqStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
   const res = evalSequencePreset(presetId, nMax, eps)
   const yCenter = res.limit !== null ? res.limit : presetId === 'harmonic-div' ? 2.2 : 0
 
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      const cur = useSeqStore.getState().nMax
+      useSeqStore.getState().setField({ nMax: cur >= 45 ? 6 : cur + 1 })
+    }, Math.round(280 / speed))
+    return () => window.clearInterval(timer)
+  }, [playing, speed])
+
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1a1a1a' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1a1a1a' }}>
         <KaTeXBlock math={res.latex} displayMode throttleMs={0} />
       </div>
 
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key={presetId}
           initialScale={presetId === 'alt-harmonic' ? 120 : presetId === 'sin-bounded' ? 68 : 72}
           initialOffset={[nMax * 0.48, yCenter]}
+          animation={{
+            playing,
+            onToggle: () => setPlaying((p) => !p),
+            speed,
+            onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+            label: 'Add terms',
+          }}
           legendItems={[
             { label: 'Terms a_n', style: 'sky' },
             ...(res.limit !== null ? [{ label: 'Limit L ± ε', style: 'emerald' as const }] : []),
@@ -119,7 +138,7 @@ const SeqCanvas: React.FC = () => {
         />
       </div>
 
-      <div className="px-4 py-2.5 border-t text-[12px] text-[#888888]" style={{ borderColor: '#1a1a1a' }}>
+      <div className="px-3 py-1.5 border-t text-[12px] text-[#888888]" style={{ borderColor: '#1a1a1a' }}>
         {res.note}
       </div>
     </div>
@@ -129,23 +148,19 @@ const SeqCanvas: React.FC = () => {
 const SeqControls: React.FC = () => {
   const { presetId, nMax, eps, setField } = useSeqStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
         <div className="text-[11.5px] text-[#737373]">Sequence</div>
         {PRESET_LIST.map((p) => (
-          <button
+          <VisualPresetButton
             key={p.id}
-            type="button"
+            compact
+            active={presetId === p.id}
             onClick={() => setField({ presetId: p.id })}
-            className="w-full px-3 py-2 rounded-md border text-left text-[12px] cursor-pointer transition-colors"
-            style={{
-              borderColor: presetId === p.id ? '#ffffff' : '#1f1f1f',
-              backgroundColor: presetId === p.id ? '#141414' : '#000000',
-              color: presetId === p.id ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {p.label}
-          </button>
+            latex={p.latex}
+            label={p.label}
+            thumbnail={PresetIcons.dots(p.id === 'harmonic-div' ? '#FC6255' : p.id === 'sin-bounded' ? '#F4D03F' : '#83C167')}
+          />
         ))}
       </div>
 

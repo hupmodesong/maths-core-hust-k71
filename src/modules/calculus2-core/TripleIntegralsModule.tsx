@@ -108,10 +108,10 @@ const TiCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock math={latex} displayMode throttleMs={0} />
       </div>
-      <div className="flex-1 min-h-[360px]">
+      <div className="flex-1 min-h-[260px]">
         <InteractiveSpace3D
           cameraPosition={[4.8, 3.8, 4.8]}
           hudItems={[
@@ -137,7 +137,7 @@ const TiControls: React.FC = () => {
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
         <div className="text-[11.5px] text-[#737373]">
           Coordinate system

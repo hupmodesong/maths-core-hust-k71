@@ -1,12 +1,13 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { svd2x2 } from '../../math/linearAlgebraCore'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
-const useSvdStore = create<{
+export const useSvdStore = create<{
   a: number
   b: number
   c: number
@@ -24,7 +25,18 @@ const useSvdStore = create<{
 
 const SvdGeometryCanvas: React.FC = () => {
   const { a, b, c, d, stage } = useSvdStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
   const svd = useMemo(() => svd2x2(a, b, c, d), [a, b, c, d])
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      const cur = useSvdStore.getState().stage
+      useSvdStore.getState().setField({ stage: (cur + 1) % 4 })
+    }, Math.round(1300 / speed))
+    return () => window.clearInterval(timer)
+  }, [playing, speed])
 
   const applyMat = (m: [[number, number], [number, number]], v: [number, number]): [number, number] => [
     m[0][0] * v[0] + m[0][1] * v[1],
@@ -44,7 +56,7 @@ const SvdGeometryCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2" style={{ borderColor: '#1f1f1f' }}>
         <div className="flex items-center gap-1.5">
           {[0, 1, 2, 3].map((s) => (
             <button
@@ -70,9 +82,16 @@ const SvdGeometryCanvas: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 min-h-[360px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           initialScale={74}
+          animation={{
+            playing,
+            onToggle: () => setPlaying((p) => !p),
+            speed,
+            onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+            label: 'Vᵀ→Σ→U',
+          }}
           hudItems={[
             { label: 'σ₁ (major)', value: svd.S[0].toFixed(3), accent: 'sky' },
             { label: 'σ₂ (minor)', value: svd.S[1].toFixed(3), accent: 'amber' },
@@ -155,13 +174,13 @@ const SvdGeometryControls: React.FC = () => {
       <ScrubbableNumberInput label="b (row1,col2)" value={b} min={-3} max={3} step={0.1} onChange={(v) => setField({ b: v })} />
       <ScrubbableNumberInput label="c (row2,col1)" value={c} min={-3} max={3} step={0.1} onChange={(v) => setField({ c: v })} />
       <ScrubbableNumberInput label="d (row2,col2)" value={d} min={-3} max={3} step={0.1} onChange={(v) => setField({ d: v })} />
-      <button
-        type="button"
+      <VisualPresetButton
+        compact
         onClick={() => setField({ a: 1, b: 1, c: 0.5, d: 0.5 })}
-        className="w-full px-2.5 py-1.5 rounded border border-[#1f1f1f] text-left font-mono-num text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
-      >
-        Rank-1 Collapse (σ₂ = 0)
-      </button>
+        latex={'\\sigma_2 = 0'}
+        label="Rank-1 collapse"
+        thumbnail={PresetIcons.singular('#FC6255')}
+      />
     </div>
   )
 }

@@ -31,8 +31,8 @@ const BayesCanvas: React.FC = () => {
   const fpH = fpr * H
 
   return (
-    <div className="flex-1 flex flex-col justify-between p-5 space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center flex-1">
+    <div className="flex-1 flex flex-col justify-between p-3.5 space-y-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center flex-1">
         {/* 3B1B Unit Square Area Diagram */}
         <div className="flex flex-col items-center space-y-2">
           <div className="font-mono-num text-[10px] text-[#666666]">
@@ -62,7 +62,7 @@ const BayesCanvas: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           <div className="rounded-lg border p-4 text-center space-y-2" style={{ borderColor: '#1f1f1f' }}>
             <div className="font-mono-num text-[10px] text-[#666666]">
               Posterior P(H | +)
@@ -88,7 +88,7 @@ const BayesCanvas: React.FC = () => {
 const BayesControls: React.FC = () => {
   const { prior, sensitivity, fpr, setField } = useBayesStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Prior P(H)" value={prior} min={0.005} max={0.9} step={0.005} onChange={(v) => setField({ prior: v })} />
       <ScrubbableNumberInput label="Sensitivity P(+|H)" value={sensitivity} min={0.1} max={0.999} step={0.01} onChange={(v) => setField({ sensitivity: v })} />
       <ScrubbableNumberInput label="False Pos P(+|¬H)" value={fpr} min={0.005} max={0.5} step={0.005} onChange={(v) => setField({ fpr: v })} />

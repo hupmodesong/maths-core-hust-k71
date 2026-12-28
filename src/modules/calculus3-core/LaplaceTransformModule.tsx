@@ -5,7 +5,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
-const useLapStore = create<{
+export const useLapStore = create<{
   a: number
   w: number
   setField: (patch: Partial<{ a: number; w: number }>) => void
@@ -21,7 +21,7 @@ const LaplaceCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`\\mathcal{L}\\!\\left\\{${a === 0 ? '' : `e^{${a < 0 ? '' : '-'}${Math.abs(a).toFixed(1)}t}`}\\sin(${w.toFixed(1)}t)\\right\\} = \\frac{\\textcolor{#F4D03F}{${w.toFixed(1)}}}{(s ${a >= 0 ? '+' : '-'} \\textcolor{#58C4DD}{${Math.abs(a).toFixed(1)}})^2 + \\textcolor{#F4D03F}{${w.toFixed(1)}^2}}`}
           displayMode
@@ -84,7 +84,7 @@ const LaplaceCanvas: React.FC = () => {
 const LaplaceControls: React.FC = () => {
   const { a, w, setField } = useLapStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Decay rate a" value={a} min={-0.6} max={2.0} step={0.1} onChange={(v) => setField({ a: v })} />
       <ScrubbableNumberInput label="Frequency ω" value={w} min={0.5} max={4.5} step={0.1} onChange={(v) => setField({ w: v })} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">

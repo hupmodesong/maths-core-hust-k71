@@ -10,6 +10,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [1],
     categories: ['Mathematics & Basic Sciences'],
     summary: 'Single-variable limits, ε–δ proofs, continuity, derivatives, MVT/Taylor/L’Hôpital, definite & improper integrals, geometric applications, and multivariable differential calculus & extrema.',
+    summaryVi: 'Giới hạn một biến, chứng minh ε–δ, liên tục, đạo hàm, MVT/Taylor/L’Hôpital, tích phân xác định & suy rộng, ứng dụng hình học, cùng phép tính vi phân và cực trị hàm nhiều biến.',
   },
   {
     no: 19,
@@ -20,6 +21,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [1],
     categories: ['Mathematics & Basic Sciences'],
     summary: 'Logic, sets, mappings & complex numbers (Ch. 1), matrices, determinants & linear systems, vector spaces, linear transformations, eigenvalues/diagonalization, Euclidean spaces & quadratic forms.',
+    summaryVi: 'Logic, tập hợp, ánh xạ & số phức (Chương 1), ma trận, định thức & hệ tuyến tính, không gian vector, ánh xạ tuyến tính, trị riêng/chéo hóa, không gian Euclid và dạng toàn phương.',
   },
   {
     no: 17,
@@ -29,7 +31,8 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     credits: '3(2-2-0-6)',
     semesters: [2],
     categories: ['Mathematics & Basic Sciences'],
-    summary: 'Multivariable calculus, vector fields, line/contour integrals, curl/divergence, and directional derivatives.',
+    summary: 'Multiple and triple integrals, Jacobians, Leibniz integral rule, line and surface integrals, curl/divergence, and vector calculus theorems.',
+    summaryVi: 'Tích phân bội hai và bội ba, định thức Jacobian, quy tắc tích phân Leibniz, tích phân đường & mặt, độ xoáy/phân kỳ và các định lý giải tích vector.',
   },
   {
     no: 18,
@@ -40,6 +43,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [2],
     categories: ['Mathematics & Basic Sciences'],
     summary: 'Infinite sequences, Taylor and Fourier series convergence, Gibbs overshoot, and ordinary differential equations.',
+    summaryVi: 'Chuỗi số, sự hội tụ của chuỗi Taylor và Fourier, hiện tượng vọt lố Gibbs và phương trình vi phân thường (ODE).',
   },
   {
     no: 25,
@@ -50,6 +54,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [3],
     categories: ['Mathematics & Basic Sciences'],
     summary: 'Graphs, traversals (BFS/DFS), shortest paths (Dijkstra), minimum spanning trees, and structural invariants.',
+    summaryVi: 'Đồ thị, duyệt đồ thị (BFS/DFS), đường đi ngắn nhất (Dijkstra), cây khung nhỏ nhất và các bất biến cấu trúc.',
   },
   {
     no: 37,
@@ -60,6 +65,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [3],
     categories: ['Core & Foundational'],
     summary: 'Unconstrained and constrained optimization, gradient descent dynamics, step-size stability, ravines, and saddle points.',
+    summaryVi: 'Tối ưu không ràng buộc và có ràng buộc, động lực học hạ gradient, ổn định bước nhảy, thung lũng hẹp và điểm yên ngựa.',
   },
   {
     no: 20,
@@ -70,6 +76,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [4],
     categories: ['Mathematics & Basic Sciences'],
     summary: 'Probability distributions, expectation/variance, and the Central Limit Theorem in action.',
+    summaryVi: 'Phân phối xác suất, kỳ vọng/phương sai và Định lý giới hạn trung tâm (CLT) qua mô phỏng trực quan.',
   },
   {
     no: 24,
@@ -80,6 +87,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [4],
     categories: ['Mathematics & Basic Sciences'],
     summary: 'Finite groups (cyclic Z_n and dihedral D_n), Cayley tables, subgroups, cosets, and non-abelian symmetries.',
+    summaryVi: 'Nhóm hữu hạn (cyclic Z_n và dihedral D_n), bảng Cayley, nhóm con, lớp kề và các đối xứng không giao hoán.',
   },
   {
     no: 27,
@@ -90,6 +98,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [4],
     categories: ['Core & Foundational'],
     summary: 'Root-finding convergence (Bisection, Newton-Raphson, Secant) and polynomial interpolation (Runge vs. Chebyshev).',
+    summaryVi: 'Tốc độ hội tụ tìm nghiệm (Chia đôi, Newton–Raphson, Cát tuyến) và nội suy đa thức (hiện tượng Runge và nút Chebyshev).',
   },
   {
     no: 28,
@@ -100,6 +109,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [5],
     categories: ['Core & Foundational'],
     summary: 'Normed vector spaces, L^p unit balls (convexity breakdown for p < 1), and orthogonal projections in Hilbert space.',
+    summaryVi: 'Không gian định chuẩn, quả cầu đơn vị L^p (mất tính lồi khi p < 1) và phép chiếu trực giao trong không gian Hilbert.',
   },
   {
     no: 42,
@@ -110,6 +120,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [5],
     categories: ['Core & Foundational'],
     summary: 'Explicit ODE integrators (Euler, Midpoint, RK4), local truncation error, and numerical stiffness instability.',
+    summaryVi: 'Các sơ đồ tích phân số ODE hiện (Euler, Midpoint, RK4), sai số cụt cục bộ và sự mất ổn định do bài toán cứng.',
   },
   {
     no: 66,
@@ -120,6 +131,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [5],
     categories: ['Module 3: Computational Science'],
     summary: 'State-space phase trajectories, Pontryagin bang-bang switching curves, and LQR feedback under input bounds.',
+    summaryVi: 'Quỹ đạo pha trong không gian trạng thái, đường chuyển mạch bang-bang Pontryagin và điều khiển phản hồi LQR có ràng buộc đầu vào.',
   },
   {
     no: 50,
@@ -130,6 +142,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [6],
     categories: ['Module 1: AI Engineering', 'Module 3: Computational Science'],
     summary: 'Heuristic combinatorial search on TSP: Nearest Neighbor, Simulated Annealing cooling, and Genetic Algorithms.',
+    summaryVi: 'Tìm kiếm tổ hợp heuristic trên bài toán TSP: Láng giềng gần nhất, Tôi luyện mô phỏng và Thuật toán di truyền.',
   },
   {
     no: 38,
@@ -140,6 +153,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [7],
     categories: ['Core & Foundational'],
     summary: '1D Heat diffusion and Wave propagation with Dirichlet/Neumann boundaries and CFL stability threshold.',
+    summaryVi: 'Khuếch tán nhiệt và truyền sóng 1D với biên Dirichlet/Neumann cùng điều kiện ổn định CFL.',
   },
   {
     no: 49,
@@ -150,6 +164,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [7],
     categories: ['Module 1: AI Engineering'],
     summary: 'Coupled nonlinear dynamical systems: Lotka-Volterra predator-prey cycles and SIR epidemic R_0 thresholds.',
+    summaryVi: 'Hệ động lực phi tuyến liên kết: chu kỳ con mồi–thú săn mồi Lotka–Volterra và ngưỡng dịch bệnh R_0 trong mô hình SIR.',
   },
   {
     no: 59,
@@ -160,6 +175,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [7],
     categories: ['Module 2: Computational Data Science', 'Module 3: Computational Science'],
     summary: 'AR(1)/MA(1) stochastic processes, sample autocorrelation (ACF), and unit-root non-stationarity.',
+    summaryVi: 'Quá trình ngẫu nhiên AR(1)/MA(1), hàm tự tương quan mẫu (ACF) và tính không dừng do nghiệm đơn vị.',
   },
   {
     no: 67,
@@ -170,6 +186,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [7],
     categories: ['Module 3: Computational Science'],
     summary: 'M/M/1 arrival/service Markov queues, Little’s law, and backlog blow-up as utilization rho -> 1.',
+    summaryVi: 'Hàng đợi Markov M/M/1, định luật Little và sự bùng nổ độ dài hàng đợi khi hệ số sử dụng ρ → 1.',
   },
   {
     no: 68,
@@ -180,6 +197,7 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [7],
     categories: ['Module 3: Computational Science'],
     summary: 'Stochastic integration, O(1/sqrt(N)) error convergence, and Importance Sampling variance reduction.',
+    summaryVi: 'Tích phân ngẫu nhiên, tốc độ hội tụ sai số O(1/√N) và giảm phương sai bằng lấy mẫu quan trọng (Importance Sampling).',
   },
   {
     no: 72,
@@ -190,5 +208,6 @@ export const HUST_K71_COURSES: CourseDefinition[] = [
     semesters: [7],
     categories: ['Module 3: Computational Science'],
     summary: 'Conformal grid mappings (z^2, e^z, 1/z, Joukowsky), angle preservation, and critical-point singularities.',
+    summaryVi: 'Ánh xạ bảo giác lưới phức (z^2, e^z, 1/z, Joukowsky), tính bảo toàn góc và điểm kỳ dị tại đạo hàm bằng 0.',
   },
 ]

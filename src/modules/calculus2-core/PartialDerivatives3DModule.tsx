@@ -11,6 +11,7 @@ import {
   MonochromeSurfaceMesh,
 } from '../../components/primitives/InteractiveSpace3D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
 interface PdState {
@@ -87,7 +88,7 @@ const PartialDerivativesCanvas: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div
-        className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2"
+        className="px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="text-[0.95em]">
@@ -140,25 +141,25 @@ const PartialDerivativesCanvas: React.FC = () => {
 const PartialDerivativesControls: React.FC = () => {
   const { preset, x0, y0, showPlane, setField } = usePdStore()
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <div className="font-mono-num text-[10px] text-[#666666]">
-          Surface f(x, y)
-        </div>
+    <div className="space-y-2.5">
+      <div className="space-y-1.5">
+        <div className="font-mono-num text-[10px] text-[#737373]">Surface f(x, y)</div>
         {(Object.keys(PRESET_META) as SurfacePresetId[]).map((k) => (
-          <button
+          <VisualPresetButton
             key={k}
-            type="button"
+            active={preset === k}
             onClick={() => setField({ preset: k })}
-            className="w-full px-2.5 py-1.5 rounded-md border text-left font-mono-num text-[11px] cursor-pointer transition-colors"
-            style={{
-              borderColor: preset === k ? '#ffffff' : '#1f1f1f',
-              backgroundColor: preset === k ? '#141414' : '#000000',
-              color: preset === k ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {PRESET_META[k].label}
-          </button>
+            latex={PRESET_META[k].latex.replace('f(x,y) = ', '')}
+            thumbnail={
+              k === 'saddle'
+                ? PresetIcons.saddle('#FC6255')
+                : k === 'paraboloid'
+                  ? PresetIcons.bowl('#83C167')
+                  : k === 'wave'
+                    ? PresetIcons.wave('#58C4DD')
+                    : PresetIcons.cap('#F4D03F')
+            }
+          />
         ))}
       </div>
 
@@ -180,7 +181,8 @@ const PartialDerivativesControls: React.FC = () => {
 
 export const PartialDerivatives3DModule: MathModuleContract = {
   id: 'partial-derivatives-3d',
-  courseCode: 'MI1121E',
+  courseCode: 'MI1111E',
+  section: 'Multivariable & Partial Calculus',
   title: 'Partial Derivatives, 3D Slices & Tangent Planes',
   kind: 'visual',
   beginnerSummary:

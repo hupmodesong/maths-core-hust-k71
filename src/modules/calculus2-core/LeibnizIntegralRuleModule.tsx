@@ -27,7 +27,7 @@ const LirCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center space-y-1" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center space-y-1" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={"I(\\alpha) = \\int_0^{\\alpha} e^{-\\alpha x}\\,dx \\implies I'(\\alpha) = \\underbrace{e^{-\\alpha^2}}_{\\text{boundary}} + \\underbrace{\\int_0^{\\alpha} (-x e^{-\\alpha x})\\,dx}_{\\text{interior}}"}
           displayMode
@@ -35,7 +35,7 @@ const LirCanvas: React.FC = () => {
         />
       </div>
 
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key="lir"
           initialScale={130}
@@ -143,7 +143,7 @@ const LirControls: React.FC = () => {
   const { alpha, delta, setAlpha, setDelta } = useLirStore()
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-3">
         <ScrubbableNumberInput label="Parameter α" value={alpha} onChange={setAlpha} step={0.05} min={0.2} max={3.0} precision={2} />
         <ScrubbableNumberInput label="Step Δα" value={delta} onChange={setDelta} step={0.02} min={0.05} max={0.4} precision={2} />

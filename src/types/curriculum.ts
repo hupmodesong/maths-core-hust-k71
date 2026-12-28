@@ -83,6 +83,7 @@ export interface CourseDefinition {
   semesters: number[]
   categories: CourseCategory[]
   summary: string
+  summaryVi?: string
 }
 
 export interface GuidedStep {
@@ -133,9 +134,49 @@ export interface FormulaBuilderSpec {
   completedNote: string
 }
 
+export type AppLanguage = 'en' | 'vi'
+
+export interface BilingualText {
+  en: string
+  vi: string
+}
+
+export interface StoryStepSpec {
+  id: string
+  title: BilingualText
+  body: BilingualText
+  highlightTermId?: string
+  applyState?: () => void
+}
+
+export interface VisualChallengeCheck {
+  passed: boolean
+  progress?: number
+  status: BilingualText
+}
+
+export interface VisualChallengeSpec {
+  id: string
+  title: BilingualText
+  goal: BilingualText
+  hint: BilingualText
+  setup?: () => void
+  check: () => VisualChallengeCheck
+  solve?: () => void
+}
+
+export interface ModuleInteractivePack {
+  intuition?: BilingualText
+  storySteps?: StoryStepSpec[]
+  liveNarration?: () => BilingualText | null
+  challenges?: VisualChallengeSpec[]
+  subscribe?: (listener: () => void) => () => void
+}
+
 export interface MathModuleContract {
   id: string
   courseCode: string
+  section?: string
   title: string
   subtitleVi?: string
   kind?: ModuleKind

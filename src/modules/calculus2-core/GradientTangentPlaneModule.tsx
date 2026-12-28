@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useGradStore = create<{
+export const useGradStore = create<{
   px: number
   py: number
   angleDeg: number
@@ -96,7 +96,7 @@ const GradientCanvas: React.FC = () => {
 const GradientControls: React.FC = () => {
   const { px, py, angleDeg, setField } = useGradStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="font-mono-num text-[11px] text-[#a3a3a3]">
         Surface: f(x, y) = ½x² + y²
       </div>
@@ -109,7 +109,8 @@ const GradientControls: React.FC = () => {
 
 export const GradientTangentPlaneModule: MathModuleContract = {
   id: 'gradient-tangent-plane',
-  courseCode: 'MI1121E',
+  courseCode: 'MI1111E',
+  section: 'Multivariable & Partial Calculus',
   title: 'Gradient Vector & Directional Derivatives',
   kind: 'visual',
   beginnerSummary:

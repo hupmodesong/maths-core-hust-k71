@@ -1,10 +1,10 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useLagStore = create<{
+export const useLagStore = create<{
   thetaDeg: number
   radius: number
   setField: (patch: Partial<{ thetaDeg: number; radius: number }>) => void
@@ -16,7 +16,7 @@ const useLagStore = create<{
 
 // Maximize f(x,y) = x*y subject to g(x,y) = x^2 + y^2 - r^2 = 0
 const LagrangeCanvas: React.FC = () => {
-  const { thetaDeg, radius } = useLagStore()
+  const { thetaDeg, radius, setField } = useLagStore()
   const rad = (thetaDeg * Math.PI) / 180
   const x = radius * Math.cos(rad)
   const y = radius * Math.sin(rad)
@@ -29,10 +29,28 @@ const LagrangeCanvas: React.FC = () => {
   const cross = Math.abs(gfx * ggy - gfy * ggx)
   const isOptimal = cross < 0.18
 
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'lag-pt',
+        x,
+        y,
+        color: isOptimal ? 'emerald' : 'amber',
+        label: `θ=${Math.round(thetaDeg)}°`,
+        onDrag: (wx, wy) => {
+          const ang = (Math.atan2(wy, wx) * 180) / Math.PI
+          setField({ thetaDeg: Math.round(((ang % 360) + 360) % 360) })
+        },
+      },
+    ],
+    [x, y, thetaDeg, isOptimal, setField],
+  )
+
   return (
     <div className="flex-1 min-h-[380px]">
       <PlotCanvas2D
         initialScale={74}
+        dragHandles={dragHandles}
         hudItems={[
           { label: 'f(x,y) = xy', value: fVal.toFixed(3), accent: isOptimal ? 'emerald' : 'sky' },
           { label: '|∇f × ∇g|', value: cross.toFixed(3), accent: isOptimal ? 'emerald' : 'rose' },
@@ -112,7 +130,7 @@ const LagrangeCanvas: React.FC = () => {
 const LagrangeControls: React.FC = () => {
   const { thetaDeg, radius, setField } = useLagStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="text-[12px] text-[#a3a3a3]">
         Maximize <strong className="text-white">f(x,y) = xy</strong> on the circle{' '}
         <strong className="text-white">x² + y² = r²</strong>.
@@ -125,7 +143,8 @@ const LagrangeControls: React.FC = () => {
 
 export const LagrangeMultipliersModule: MathModuleContract = {
   id: 'lagrange-multipliers',
-  courseCode: 'MI1121E',
+  courseCode: 'MI1111E',
+  section: 'Multivariable & Partial Calculus',
   title: 'Lagrange Multipliers & Constrained Extrema',
   kind: 'visual',
   beginnerSummary:

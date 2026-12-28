@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
 const useChainStore = create<{
@@ -34,14 +35,14 @@ const ChainRuleImplicitCanvas: React.FC = () => {
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-4 py-2.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={`\\frac{dz}{dt} = \\textcolor{#58C4DD}{f_x x'} + \\textcolor{#F4D03F}{f_y y'} = \\textcolor{#58C4DD}{(${(fx * dx).toFixed(2)})} + \\textcolor{#F4D03F}{(${(fy * dy).toFixed(2)})} = \\textcolor{#83C167}{${dzdt.toFixed(2)}}`}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[340px]">
+        <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
             initialScale={74}
             hudItems={[
@@ -121,14 +122,14 @@ const ChainRuleImplicitCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-2.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`\\frac{dy}{dx} = -\\frac{\\textcolor{#58C4DD}{F_x}}{\\textcolor{#F4D03F}{F_y}} = -\\frac{${Fx.toFixed(2)}}{${Fy.toFixed(2)}} = \\textcolor{#83C167}{${Number.isFinite(dydx) ? dydx.toFixed(3) : '\\infty'}}`}
           displayMode
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           initialScale={78}
           hudItems={[
@@ -188,23 +189,25 @@ const ChainRuleImplicitCanvas: React.FC = () => {
 const ChainRuleImplicitControls: React.FC = () => {
   const { mode, tDeg, radius, setField } = useChainStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-2 gap-1">
-        {(['chain', 'implicit'] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setField({ mode: m })}
-            className="px-2 py-1.5 rounded-md border font-mono-num text-[11px] cursor-pointer"
-            style={{
-              borderColor: mode === m ? '#ffffff' : '#1f1f1f',
-              backgroundColor: mode === m ? '#141414' : '#000000',
-              color: mode === m ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {m === 'chain' ? 'Chain Rule' : 'Implicit dy/dx'}
-          </button>
-        ))}
+        <VisualPresetButton
+          compact
+          active={mode === 'chain'}
+          onClick={() => setField({ mode: 'chain' })}
+          latex={'\\frac{dz}{dt}'}
+          label="Chain"
+          thumbnail={PresetIcons.circle('#58C4DD')}
+        />
+        <VisualPresetButton
+          compact
+          active={mode === 'implicit'}
+          onClick={() => setField({ mode: 'implicit' })}
+          latex={'-\\frac{F_x}{F_y}'}
+          label="Implicit"
+          thumbnail={PresetIcons.ellipse('#83C167')}
+          accentColor="#83C167"
+        />
       </div>
       <ScrubbableNumberInput label="Angle t (deg)" value={tDeg} min={0} max={360} step={5} onChange={(v) => setField({ tDeg: v })} />
       {mode === 'chain' && (
@@ -216,7 +219,8 @@ const ChainRuleImplicitControls: React.FC = () => {
 
 export const ChainRuleImplicitModule: MathModuleContract = {
   id: 'chain-rule-implicit',
-  courseCode: 'MI1121E',
+  courseCode: 'MI1111E',
+  section: 'Multivariable & Partial Calculus',
   title: 'Multivariable Chain Rule & Implicit Differentiation',
   kind: 'visual',
   beginnerSummary:

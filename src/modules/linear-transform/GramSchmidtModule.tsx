@@ -43,7 +43,7 @@ const PRESETS: MathPreset<GsState>[] = [
   },
 ]
 
-const useGsStore = create<
+export const useGsStore = create<
   GsState & {
     activePresetId: string
     setDim: (d: 2 | 3) => void

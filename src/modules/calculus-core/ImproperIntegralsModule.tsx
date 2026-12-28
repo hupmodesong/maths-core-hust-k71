@@ -4,6 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { evaluateImproperPIntegral } from '../../math/calculusTechniques'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
 const useImpStore = create<{
   type: 'type1' | 'type2'
@@ -90,23 +91,23 @@ const ImproperIntegralsCanvas: React.FC = () => {
 const ImproperIntegralsControls: React.FC = () => {
   const { type, p, bound, setField } = useImpStore()
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-1">
-        {(['type1', 'type2'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setField({ type: t, bound: t === 'type1' ? 8 : 0.08 })}
-            className="px-2 py-1.5 rounded-md border font-mono-num text-[11px] cursor-pointer"
-            style={{
-              borderColor: type === t ? '#ffffff' : '#1f1f1f',
-              backgroundColor: type === t ? '#141414' : '#000000',
-              color: type === t ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {t === 'type1' ? '∫₁^b (Type I)' : '∫_ε¹ (Type II)'}
-          </button>
-        ))}
+    <div className="space-y-2.5">
+      <div className="grid grid-cols-2 gap-1.5">
+        <VisualPresetButton
+          compact
+          active={type === 'type1'}
+          onClick={() => setField({ type: 'type1', bound: 8 })}
+          latex={'\\int_1^b \\frac{dx}{x^p}'}
+          thumbnail={PresetIcons.areaFill('#58C4DD')}
+        />
+        <VisualPresetButton
+          compact
+          active={type === 'type2'}
+          onClick={() => setField({ type: 'type2', bound: 0.08 })}
+          latex={'\\int_\\varepsilon^1 \\frac{dx}{x^p}'}
+          thumbnail={PresetIcons.asymptote('#FC6255')}
+          accentColor="#FC6255"
+        />
       </div>
       <ScrubbableNumberInput label="Exponent p" value={p} min={0.2} max={3.5} step={0.1} onChange={(v) => setField({ p: v })} />
       {type === 'type1' ? (

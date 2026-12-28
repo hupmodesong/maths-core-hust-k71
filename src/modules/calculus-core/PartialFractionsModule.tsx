@@ -7,6 +7,7 @@ import {
 } from '../../math/calculusTechniques'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
 interface PfState {
@@ -35,17 +36,20 @@ const usePfStore = create<PfState>((set) => ({
   applyPreset: (p) => set(p),
 }))
 
-const PRESETS: { label: string; state: Partial<PfState> }[] = [
+const PRESETS: { latex: string; caseType: PartialFractionCase; state: Partial<PfState> }[] = [
   {
-    label: 'Distinct: (5x+1)/((x−1)(x+2))',
+    latex: '\\frac{5x+1}{(x-1)(x+2)}',
+    caseType: 'distinct-linear',
     state: { caseType: 'distinct-linear', P: 0, Q: 5, R: 1, r1: 1, r2: -2, c: 1 },
   },
   {
-    label: 'Repeated: (x²+2x+3)/((x−1)(x+1)²)',
+    latex: '\\frac{x^2+2x+3}{(x-1)(x+1)^2}',
+    caseType: 'repeated-linear',
     state: { caseType: 'repeated-linear', P: 1, Q: 2, R: 3, r1: 1, r2: -1, c: 1 },
   },
   {
-    label: 'Quadratic: (2x²−x+4)/((x−1)(x²+1))',
+    latex: '\\frac{2x^2-x+4}{(x-1)(x^2+1)}',
+    caseType: 'irreducible-quadratic',
     state: { caseType: 'irreducible-quadratic', P: 2, Q: -1, R: 4, r1: 1, r2: -2, c: 1 },
   },
 ]
@@ -68,7 +72,7 @@ const PartialFractionsCanvas: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       {/* Live Symbolic Decomposition Strip */}
       <div
-        className="px-4 py-3 border-b space-y-2 shrink-0 overflow-x-auto"
+        className="px-3 py-1.5 border-b space-y-2 shrink-0 overflow-x-auto"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="flex flex-wrap items-center justify-center gap-2 text-[1.02em]">
@@ -155,19 +159,19 @@ const PartialFractionsCanvas: React.FC = () => {
 
       {/* Inline Step-by-Step Solver Strip */}
       <div
-        className="border-t px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+        className="border-t px-3 py-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         {res.steps.map((s, idx) => (
           <div
             key={s.title}
-            className="rounded-md border px-3 py-2 space-y-1"
+            className="rounded border px-2.5 py-1.5 space-y-0.5"
             style={{ borderColor: '#1a1a1a' }}
           >
-            <div className="font-mono-num text-[9.5px] text-[#666666]">
+            <div className="font-mono-num text-[9.5px] text-[#808080]">
               Step {idx + 1} · {s.title}
             </div>
-            <div className="overflow-x-auto text-[0.86em]">
+            <div className="no-scrollbar overflow-x-auto text-[0.86em] py-0.5">
               <KaTeXBlock math={s.latex} throttleMs={0} />
             </div>
           </div>
@@ -179,55 +183,62 @@ const PartialFractionsCanvas: React.FC = () => {
 
 const PartialFractionsControls: React.FC = () => {
   const st = usePfStore()
-  const cases: { id: PartialFractionCase; label: string }[] = [
-    { id: 'distinct-linear', label: 'Distinct Linear' },
-    { id: 'repeated-linear', label: 'Repeated Linear' },
-    { id: 'irreducible-quadratic', label: 'Quadratic Factor' },
+  const cases: { id: PartialFractionCase; latex: string; icon: React.ReactNode }[] = [
+    {
+      id: 'distinct-linear',
+      latex: '\\frac{A}{x-r_1}+\\frac{B}{x-r_2}',
+      icon: PresetIcons.distinctPoles('#58C4DD'),
+    },
+    {
+      id: 'repeated-linear',
+      latex: '\\frac{A}{x-r_1}+\\frac{B}{x-r_2}+\\frac{C}{(x-r_2)^2}',
+      icon: PresetIcons.doublePole('#83C167'),
+    },
+    {
+      id: 'irreducible-quadratic',
+      latex: '\\frac{A}{x-r_1}+\\frac{Bx+C}{x^2+c^2}',
+      icon: PresetIcons.quadPole('#9A72AC'),
+    },
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] text-[#666666]">
-          Factorization Case
+        <div className="font-mono-num text-[10px] text-[#737373]">
+          Template
         </div>
-        <div className="grid grid-cols-1 gap-1">
-          {cases.map((c) => {
-            const active = st.caseType === c.id
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => st.setField('caseType', c.id)}
-                className="px-2.5 py-1.5 rounded-md border text-left text-[12px] cursor-pointer transition-colors"
-                style={{
-                  borderColor: active ? '#ffffff' : '#1f1f1f',
-                  backgroundColor: active ? '#141414' : '#000000',
-                  color: active ? '#ffffff' : '#a3a3a3',
-                }}
-              >
-                {c.label}
-              </button>
-            )
-          })}
+        <div className="grid grid-cols-1 gap-1.5">
+          {cases.map((c) => (
+            <VisualPresetButton
+              key={c.id}
+              active={st.caseType === c.id}
+              onClick={() => st.setField('caseType', c.id)}
+              latex={c.latex}
+              thumbnail={c.icon}
+            />
+          ))}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] text-[#666666]">
-          Worked Presets
+        <div className="font-mono-num text-[10px] text-[#737373]">
+          Examples
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {PRESETS.map((p) => (
-            <button
-              key={p.label}
-              type="button"
+            <VisualPresetButton
+              key={p.latex}
+              compact
               onClick={() => st.applyPreset(p.state)}
-              className="w-full px-2.5 py-1.5 rounded-md border text-left font-mono-num text-[10.5px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
-              style={{ borderColor: '#1f1f1f' }}
-            >
-              {p.label}
-            </button>
+              latex={p.latex}
+              active={
+                st.caseType === p.caseType &&
+                st.P === p.state.P &&
+                st.Q === p.state.Q &&
+                st.R === p.state.R &&
+                st.r1 === p.state.r1
+              }
+            />
           ))}
         </div>
       </div>
@@ -276,9 +287,9 @@ export const PartialFractionsModule: MathModuleContract = {
   beginnerSummary:
     'Split any proper rational function P(x)/Q(x) into a sum of elementary fractions whose integrals are instant logarithms and arctangents—and watch the colored curves sum back to the original curve.',
   formulaAnatomy: {
-    title: 'Partial Fraction Decomposition Anatomy',
+    title: 'Partial Fraction Decomposition',
     fullLatex:
-      '\\frac{P(x)}{\\textcolor{#9A72AC}{(x - r_1)(x - r_2)}} = \\frac{\\textcolor{#58C4DD}{A}}{x - r_1} + \\frac{\\textcolor{#F4D03F}{B}}{x - r_2} \\implies \\int = \\textcolor{#58C4DD}{A}\\ln|x-r_1| + \\textcolor{#F4D03F}{B}\\ln|x-r_2| + C',
+      '\\frac{P(x)}{\\textcolor{#9A72AC}{(x - r_1)(x - r_2)}} = \\frac{\\textcolor{#58C4DD}{A}}{x - r_1} + \\frac{\\textcolor{#F4D03F}{B}}{x - r_2}',
     terms: [
       {
         id: 'pf-denom',

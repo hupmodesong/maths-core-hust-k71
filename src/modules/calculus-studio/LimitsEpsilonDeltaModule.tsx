@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { compileSafeExpr, exprToLatex, type ScalarFn } from '../../math/calculus'
 import { fmtNum } from '../../math/constants'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { FormulaInputBox } from '../../components/primitives/FormulaInputBox'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
@@ -97,6 +97,8 @@ export const useLimStore = create<
 
 const LimitsCanvas: React.FC = () => {
   const st = useLimStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
 
   const L = useMemo(() => {
     if (!st.autoL) return st.targetL
@@ -118,13 +120,81 @@ const LimitsCanvas: React.FC = () => {
     return true
   }, [st.compiledFn, st.c, st.eps, st.delta, L])
 
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, (now - last) / 1000)
+      last = now
+      const cur = useLimStore.getState().delta
+      const next = cur <= 0.04 ? 1.15 : Math.max(0.03, cur - dt * 0.35 * speed)
+      useLimStore.getState().setVal('delta', Number(next.toFixed(3)))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'lim-c',
+        x: st.c,
+        y: L,
+        color: 'sky',
+        label: `c=${fmtNum(st.c, 2)}`,
+        axisLock: 'x',
+        onDrag: (wx) => st.setVal('c', Number(Math.max(-2.5, Math.min(2.5, wx)).toFixed(2))),
+      },
+      {
+        id: 'lim-delta',
+        x: st.c + st.delta,
+        y: L,
+        color: passesEpsDelta ? 'amber' : 'rose',
+        label: `δ=${fmtNum(st.delta, 2)}`,
+        axisLock: 'x',
+        onDrag: (wx) =>
+          st.setVal('delta', Number(Math.max(0.02, Math.min(1.5, Math.abs(wx - st.c))).toFixed(2))),
+      },
+      {
+        id: 'lim-eps',
+        x: st.c,
+        y: L + st.eps,
+        color: 'emerald',
+        label: `ε=${fmtNum(st.eps, 2)}`,
+        axisLock: 'y',
+        onDrag: (_wx, wy) =>
+          st.setVal('eps', Number(Math.max(0.08, Math.min(1.8, Math.abs(wy - L))).toFixed(2))),
+      },
+    ],
+    [st.c, st.delta, st.eps, L, passesEpsDelta],
+  )
+
   return (
     <PlotCanvas2D
       initialScale={80}
+      dragHandles={dragHandles}
+      animation={{
+        playing,
+        onToggle: () => setPlaying((p) => !p),
+        speed,
+        onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+        label: 'Shrink δ',
+      }}
+      probeReadout={(wx) => {
+        const y = st.compiledFn(wx)
+        if (!Number.isFinite(y)) return null
+        const err = Math.abs(y - L)
+        return [
+          { label: 'f(x)', value: fmtNum(y, 2), accent: 'sky' },
+          { label: '|f−L|', value: fmtNum(err, 2), accent: err < st.eps ? 'emerald' : 'rose' },
+        ]
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={`f(x) = ${exprToLatex(st.expr)},\\quad |f(x) - L| < \\varepsilon`}
-          explanation="Shrink the input window c ± δ until every point on f(x) stays trapped inside the green target band L ± ε."
+          explanation="Drag the colored handles: shrink amber δ until every point on f(x) stays trapped inside the green band L ± ε."
         />
       }
       hudItems={[
@@ -137,23 +207,39 @@ const LimitsCanvas: React.FC = () => {
         { label: 'Target ε-band (L ± ε)', style: 'emerald' },
         { label: 'Input δ-window (c ± δ)', style: passesEpsDelta ? 'amber' : 'rose' },
       ]}
-      draw={({ ctx, width, height, theme, toScreen, toWorld }) => {
+      draw={({ ctx, width, height, theme, hoveredTermId, toScreen, toWorld }) => {
         const [xMin] = toWorld(0, 0)
         const [xMax] = toWorld(width, 0)
+        const hlEps = hoveredTermId === 'ed-eps'
+        const hlDel = hoveredTermId === 'ed-del'
+        const hlL = hoveredTermId === 'ed-L'
 
         const [, syTop] = toScreen(0, L + st.eps)
         const [, syBot] = toScreen(0, L - st.eps)
         ctx.fillStyle = theme.emerald
-        ctx.globalAlpha = 0.13
+        ctx.globalAlpha = hlEps ? 0.28 : 0.13
         ctx.fillRect(0, syTop, width, syBot - syTop)
         ctx.globalAlpha = 1
+
+        // Horizontal target line y = L
+        const [, syL] = toScreen(0, L)
+        ctx.save()
+        ctx.strokeStyle = theme.emerald
+        ctx.globalAlpha = hlL ? 0.95 : 0.28
+        ctx.lineWidth = hlL ? 2.4 : 1
+        ctx.setLineDash([4, 4])
+        ctx.beginPath()
+        ctx.moveTo(0, syL)
+        ctx.lineTo(width, syL)
+        ctx.stroke()
+        ctx.restore()
 
         // Dashed L ± ε bounds
         ctx.save()
         ctx.strokeStyle = theme.emerald
-        ctx.globalAlpha = 0.55
+        ctx.globalAlpha = hlEps ? 1 : 0.55
         ctx.setLineDash([5, 4])
-        ctx.lineWidth = 1.2
+        ctx.lineWidth = hlEps ? 2.4 : 1.2
         ctx.beginPath()
         ctx.moveTo(0, syTop)
         ctx.lineTo(width, syTop)
@@ -166,16 +252,16 @@ const LimitsCanvas: React.FC = () => {
         const [sxRight] = toScreen(st.c + st.delta, 0)
         const winColor = passesEpsDelta ? theme.amber : theme.rose
         ctx.fillStyle = winColor
-        ctx.globalAlpha = 0.14
+        ctx.globalAlpha = hlDel ? 0.28 : 0.14
         ctx.fillRect(sxLeft, 0, sxRight - sxLeft, height)
         ctx.globalAlpha = 1
 
         // Dashed c ± δ bounds
         ctx.save()
         ctx.strokeStyle = winColor
-        ctx.globalAlpha = 0.65
+        ctx.globalAlpha = hlDel ? 1 : 0.65
         ctx.setLineDash([5, 4])
-        ctx.lineWidth = 1.2
+        ctx.lineWidth = hlDel ? 2.4 : 1.2
         ctx.beginPath()
         ctx.moveTo(sxLeft, 0)
         ctx.lineTo(sxLeft, height)

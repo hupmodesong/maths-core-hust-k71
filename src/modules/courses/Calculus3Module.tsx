@@ -42,7 +42,7 @@ const PRESETS: MathPreset<SeriesState>[] = [
   },
 ]
 
-const useC3Store = create<
+export const useC3Store = create<
   SeriesState & {
     activePresetId: string
     setKind: (k: SeriesState['kind']) => void

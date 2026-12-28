@@ -6,9 +6,17 @@
  * - Complex number arithmetic & n-th roots of unity
  */
 
+export type RowOpType = 'init' | 'swap' | 'scale' | 'shear'
+
 export interface RowOpStep {
   matrix: number[][]
   description: string
+  opType: RowOpType
+  opLatex: string
+  detFactor: number
+  detCurrent: number
+  cumulativeScale: number
+  elemMatrix: number[][]
   pivotRow: number
   pivotCol: number
 }
@@ -19,10 +27,17 @@ export interface RrefResult {
   pivotCols: number[]
   rank: number
   nullity: number
+  detOriginal: number
 }
 
 function cloneMatrix(m: number[][]): number[][] {
   return m.map((r) => [...r])
+}
+
+function identityMatrix(n: number): number[][] {
+  return Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+  )
 }
 
 function fmt(n: number): string {
@@ -31,15 +46,61 @@ function fmt(n: number): string {
   return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/\.?0+$/, '')
 }
 
+export function detNxN(m: number[][]): number {
+  const n = m.length
+  if (n === 1) return m[0][0]
+  if (n === 2) return m[0][0] * m[1][1] - m[0][1] * m[1][0]
+  if (n === 3) {
+    return (
+      m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+      m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+      m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+    )
+  }
+  const a = cloneMatrix(m)
+  let det = 1
+  for (let c = 0; c < n; c++) {
+    let pivot = c
+    for (let i = c + 1; i < n; i++) {
+      if (Math.abs(a[i][c]) > Math.abs(a[pivot][c])) pivot = i
+    }
+    if (Math.abs(a[pivot][c]) < 1e-12) return 0
+    if (pivot !== c) {
+      ;[a[c], a[pivot]] = [a[pivot], a[c]]
+      det = -det
+    }
+    det *= a[c][c]
+    for (let i = c + 1; i < n; i++) {
+      const f = a[i][c] / a[c][c]
+      for (let j = c; j < n; j++) a[i][j] -= f * a[c][j]
+    }
+  }
+  return det
+}
+
+function leadingSquare(m: number[][], n: number): number[][] {
+  return m.slice(0, n).map((row) => row.slice(0, n))
+}
+
 export function computeRrefSteps(input: number[][], coeffCols = input[0].length - 1): RrefResult {
   const m = cloneMatrix(input)
   const rows = m.length
   const cols = m[0]?.length ?? 0
   const maxPivotCol = Math.min(cols, coeffCols)
+  const sqN = Math.min(rows, maxPivotCol)
+  const detOriginal = detNxN(leadingSquare(m, sqN))
+  let cumulativeScale = 1
+
   const steps: RowOpStep[] = [
     {
       matrix: cloneMatrix(m),
-      description: 'Initial augmented matrix [A | b]',
+      description: 'Initial [A | b]',
+      opType: 'init',
+      opLatex: 'A_0',
+      detFactor: 1,
+      detCurrent: detOriginal,
+      cumulativeScale: 1,
+      elemMatrix: identityMatrix(rows),
       pivotRow: -1,
       pivotCol: -1,
     },
@@ -58,9 +119,18 @@ export function computeRrefSteps(input: number[][], coeffCols = input[0].length 
       const tmp = m[r]
       m[r] = m[pivot]
       m[pivot] = tmp
+      cumulativeScale *= -1
+      const E = identityMatrix(rows)
+      ;[E[r], E[pivot]] = [E[pivot], E[r]]
       steps.push({
         matrix: cloneMatrix(m),
         description: `Swap R${r + 1} ↔ R${pivot + 1}`,
+        opType: 'swap',
+        opLatex: `R_${r + 1} \\leftrightarrow R_${pivot + 1}`,
+        detFactor: -1,
+        detCurrent: detNxN(leadingSquare(m, sqN)),
+        cumulativeScale,
+        elemMatrix: E,
         pivotRow: r,
         pivotCol: c,
       })
@@ -68,12 +138,22 @@ export function computeRrefSteps(input: number[][], coeffCols = input[0].length 
 
     const pv = m[r][c]
     if (Math.abs(pv - 1) > 1e-9) {
+      const factor = 1 / pv
       for (let j = 0; j < cols; j++) {
-        m[r][j] = Math.abs(m[r][j] / pv) < 1e-10 ? 0 : m[r][j] / pv
+        m[r][j] = Math.abs(m[r][j] * factor) < 1e-10 ? 0 : m[r][j] * factor
       }
+      cumulativeScale *= factor
+      const E = identityMatrix(rows)
+      E[r][r] = factor
       steps.push({
         matrix: cloneMatrix(m),
-        description: `Scale R${r + 1} ← (${fmt(1 / pv)})·R${r + 1}`,
+        description: `Scale R${r + 1} ← (${fmt(factor)})·R${r + 1}`,
+        opType: 'scale',
+        opLatex: `R_${r + 1} \\leftarrow ${fmt(factor)}\\,R_${r + 1}`,
+        detFactor: factor,
+        detCurrent: detNxN(leadingSquare(m, sqN)),
+        cumulativeScale,
+        elemMatrix: E,
         pivotRow: r,
         pivotCol: c,
       })
@@ -87,9 +167,18 @@ export function computeRrefSteps(input: number[][], coeffCols = input[0].length 
         const val = m[i][j] - factor * m[r][j]
         m[i][j] = Math.abs(val) < 1e-10 ? 0 : val
       }
+      const E = identityMatrix(rows)
+      E[i][r] = -factor
+      const signStr = factor > 0 ? '-' : '+'
       steps.push({
         matrix: cloneMatrix(m),
         description: `R${i + 1} ← R${i + 1} ${factor > 0 ? '−' : '+'} ${fmt(Math.abs(factor))}·R${r + 1}`,
+        opType: 'shear',
+        opLatex: `R_${i + 1} \\leftarrow R_${i + 1} ${signStr} ${fmt(Math.abs(factor))}\\,R_${r + 1}`,
+        detFactor: 1,
+        detCurrent: detNxN(leadingSquare(m, sqN)),
+        cumulativeScale,
+        elemMatrix: E,
         pivotRow: r,
         pivotCol: c,
       })
@@ -105,6 +194,7 @@ export function computeRrefSteps(input: number[][], coeffCols = input[0].length 
     pivotCols,
     rank: pivotCols.length,
     nullity: Math.max(0, coeffCols - pivotCols.length),
+    detOriginal,
   }
 }
 

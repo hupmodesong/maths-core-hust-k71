@@ -79,7 +79,7 @@ const MleCanvas: React.FC = () => {
 const MleControls: React.FC = () => {
   const { n, k, setField } = useMleStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Trials n" value={n} min={4} max={100} step={1} onChange={(v) => setField({ n: Math.round(v), k: Math.min(k, Math.round(v)) })} />
       <ScrubbableNumberInput label="Successes k" value={Math.min(n, k)} min={0} max={n} step={1} onChange={(v) => setField({ k: Math.round(v) })} />
     </div>

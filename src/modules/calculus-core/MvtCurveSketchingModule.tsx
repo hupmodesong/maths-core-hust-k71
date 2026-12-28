@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { findLagrangeMvtPoint } from '../../math/hustCalcExtras'
 
@@ -43,7 +44,7 @@ interface MvtState {
   setK: (k: number) => void
 }
 
-const useMvtStore = create<MvtState>((set, get) => ({
+export const useMvtStore = create<MvtState>((set, get) => ({
   tab: 'mvt',
   mvtPreset: 'cubic',
   a: -1,
@@ -57,10 +58,35 @@ const useMvtStore = create<MvtState>((set, get) => ({
 }))
 
 const MvtCanvas: React.FC = () => {
-  const { tab, mvtPreset, a, b, k } = useMvtStore()
+  const { tab, mvtPreset, a, b, k, setA, setB } = useMvtStore()
+  const fnObjForHandles = MVT_FUNCS[mvtPreset]
+
+  const mvtHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'mvt-a',
+        x: a,
+        y: Number.isFinite(fnObjForHandles.f(a)) ? fnObjForHandles.f(a) : 0,
+        color: 'amber',
+        label: `a=${a.toFixed(2)}`,
+        axisLock: 'x',
+        onDrag: (wx) => setA(Number(Math.max(-2.5, Math.min(b - 0.3, wx)).toFixed(2))),
+      },
+      {
+        id: 'mvt-b',
+        x: b,
+        y: Number.isFinite(fnObjForHandles.f(b)) ? fnObjForHandles.f(b) : 0,
+        color: 'amber',
+        label: `b=${b.toFixed(2)}`,
+        axisLock: 'x',
+        onDrag: (wx) => setB(Number(Math.max(a + 0.3, Math.min(3.5, wx)).toFixed(2))),
+      },
+    ],
+    [a, b, fnObjForHandles, setA, setB],
+  )
 
   if (tab === 'mvt') {
-    const fnObj = MVT_FUNCS[mvtPreset]
+    const fnObj = fnObjForHandles
     const fa = fnObj.f(a)
     const fb = fnObj.f(b)
     const secantSlope = (fb - fa) / (b - a)
@@ -70,18 +96,19 @@ const MvtCanvas: React.FC = () => {
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={`${fnObj.latex}:\\quad f'(c) = \\frac{f(b)-f(a)}{b-a} = ${secantSlope.toFixed(3)} \\implies c \\approx ${c.toFixed(3)}`}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[340px]">
+        <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
             key={`mvt-${mvtPreset}`}
             initialScale={64}
             initialOffset={[0.5, 0]}
+            dragHandles={mvtHandles}
             legendItems={[
               { label: 'f(x)', style: 'sky' },
               { label: 'Secant chord [a, b]', style: 'amber' },
@@ -166,14 +193,14 @@ const MvtCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`f(x) = \\frac{x^2 ${k >= 0 ? '+' : '-'} ${Math.abs(k).toFixed(1)}}{x - 1} = x + 1 ${r >= 0 ? '+' : '-'} \\frac{${Math.abs(r).toFixed(1)}}{x - 1}`}
           displayMode
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key="asymptotes"
           initialScale={38}
@@ -273,50 +300,44 @@ const MvtControls: React.FC = () => {
   const { tab, mvtPreset, a, b, k, setTab, setMvtPreset, setA, setB, setK } = useMvtStore()
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
+        <VisualPresetButton
+          compact
+          active={tab === 'mvt'}
           onClick={() => setTab('mvt')}
-          className="px-2.5 py-2 rounded-md border text-[11px] font-medium cursor-pointer"
-          style={{
-            borderColor: tab === 'mvt' ? '#ffffff' : '#1f1f1f',
-            backgroundColor: tab === 'mvt' ? '#141414' : '#000000',
-            color: tab === 'mvt' ? '#ffffff' : '#a3a3a3',
-          }}
-        >
-          Lagrange MVT
-        </button>
-        <button
-          type="button"
+          latex={"f'(c)"}
+          label="MVT"
+          thumbnail={PresetIcons.implicitCurve('#83C167')}
+          accentColor="#83C167"
+        />
+        <VisualPresetButton
+          compact
+          active={tab === 'asymptotes'}
           onClick={() => setTab('asymptotes')}
-          className="px-2.5 py-2 rounded-md border text-[11px] font-medium cursor-pointer"
-          style={{
-            borderColor: tab === 'asymptotes' ? '#ffffff' : '#1f1f1f',
-            backgroundColor: tab === 'asymptotes' ? '#141414' : '#000000',
-            color: tab === 'asymptotes' ? '#ffffff' : '#a3a3a3',
-          }}
-        >
-          Asymptotes
-        </button>
+          label="Asymptotes"
+          thumbnail={PresetIcons.asymptote('#FC6255')}
+          accentColor="#FC6255"
+        />
       </div>
 
       {tab === 'mvt' ? (
-        <div className="space-y-3 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
+        <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
           {(Object.keys(MVT_FUNCS) as MvtPreset[]).map((key) => (
-            <button
+            <VisualPresetButton
               key={key}
-              type="button"
+              compact
+              active={mvtPreset === key}
               onClick={() => setMvtPreset(key)}
-              className="w-full px-3 py-2 rounded-md border text-left text-[12px] cursor-pointer"
-              style={{
-                borderColor: mvtPreset === key ? '#ffffff' : '#1f1f1f',
-                backgroundColor: mvtPreset === key ? '#141414' : '#000000',
-                color: mvtPreset === key ? '#ffffff' : '#a3a3a3',
-              }}
-            >
-              {MVT_FUNCS[key].label}
-            </button>
+              latex={MVT_FUNCS[key].latex}
+              thumbnail={
+                key === 'cubic'
+                  ? PresetIcons.curvePoly3('#58C4DD')
+                  : key === 'sin'
+                    ? PresetIcons.curveSin('#58C4DD')
+                    : PresetIcons.curveLog('#83C167')
+              }
+            />
           ))}
           <ScrubbableNumberInput label="Left endpoint a" value={a} onChange={setA} step={0.1} min={-1.8} max={2.5} precision={2} />
           <ScrubbableNumberInput label="Right endpoint b" value={b} onChange={setB} step={0.1} min={-1.2} max={3.0} precision={2} />

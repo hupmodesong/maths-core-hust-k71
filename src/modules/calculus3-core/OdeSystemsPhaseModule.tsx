@@ -9,7 +9,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
-const useSysStore = create<{
+export const useSysStore = create<{
   a: number
   b: number
   c: number
@@ -49,14 +49,14 @@ const OdeSystemsCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-2.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`\\begin{pmatrix} x' \\\\ y' \\end{pmatrix} = \\begin{pmatrix} \\textcolor{#58C4DD}{${a.toFixed(1)}} & \\textcolor{#F4D03F}{${b.toFixed(1)}} \\\\ \\textcolor{#F4D03F}{${c.toFixed(1)}} & \\textcolor{#58C4DD}{${d.toFixed(1)}} \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix},\\quad \\tau = ${info.trace.toFixed(2)},\\; \\Delta = ${info.det.toFixed(2)}`}
           displayMode
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[360px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           initialScale={64}
           hudItems={[
@@ -132,7 +132,7 @@ const OdeSystemsCanvas: React.FC = () => {
 const OdeSystemsControls: React.FC = () => {
   const { a, b, c, d, setField } = useSysStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1">
         <div className="font-mono-num text-[10px] text-[#666666]">
           Phase Portrait Presets

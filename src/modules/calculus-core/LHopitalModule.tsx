@@ -2,6 +2,7 @@ import React from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { numericDerivative } from '../../math/calculusTechniques'
 
@@ -92,10 +93,10 @@ const LHopitalCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock math={p.latex} displayMode throttleMs={0} />
       </div>
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key={p.id}
           initialScale={isInf ? 42 : 75}
@@ -192,20 +193,15 @@ const LHopitalControls: React.FC = () => {
         Indeterminate limit
       </div>
       {LH_PRESETS.map((p) => (
-        <button
+        <VisualPresetButton
           key={p.id}
-          type="button"
+          compact
+          active={id === p.id}
           onClick={() => setId(p.id)}
-          className="w-full px-3 py-2 rounded-md border text-left text-[12px] cursor-pointer transition-colors"
-          style={{
-            borderColor: id === p.id ? '#ffffff' : '#1f1f1f',
-            backgroundColor: id === p.id ? '#141414' : '#000000',
-            color: id === p.id ? '#ffffff' : '#a3a3a3',
-          }}
-        >
-          <div className="font-medium">{p.label}</div>
-          <div className="font-mono-num text-[10px] text-[#666666]">{p.form}</div>
-        </button>
+          latex={p.latex.split('=')[0].trim()}
+          label={p.form}
+          thumbnail={PresetIcons.curveSin('#58C4DD')}
+        />
       ))}
     </div>
   )

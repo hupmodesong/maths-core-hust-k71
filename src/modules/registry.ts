@@ -50,6 +50,7 @@ import { DeterminantsCramerModule } from './linear-core/DeterminantsCramerModule
 import { SvdGeometryModule } from './linear-core/SvdGeometryModule'
 import { ComplexNumbersModule } from './linear-core/ComplexNumbersModule'
 
+import { MultivariableLimitsModule } from './calculus2-core/MultivariableLimitsModule'
 import { PartialDerivatives3DModule } from './calculus2-core/PartialDerivatives3DModule'
 import { HigherOrderPartialsModule } from './calculus2-core/HigherOrderPartialsModule'
 import { ChainRuleImplicitModule } from './calculus2-core/ChainRuleImplicitModule'
@@ -86,25 +87,42 @@ import { UPPER_DIVISION_CHAPTER_MODULES } from '../data/upperDivisionChapters'
 const chaptersFor = (code: string) =>
   UPPER_DIVISION_CHAPTER_MODULES.filter((m) => m.courseCode === code)
 
+const withSection = (mod: MathModuleContract, section: string): MathModuleContract => ({
+  ...mod,
+  section: mod.section ?? section,
+})
+
 export const ALL_MODULES: MathModuleContract[] = [
-  // Semester 1 — Calculus I (MI1111E): 17 modules
-  SequencesCauchyModule,
-  LimitsEpsilonDeltaModule,
-  DerivativeGeometryModule,
-  LeibnizHigherDerivativesModule,
-  ImplicitFunctionTheoremModule,
-  LHopitalModule,
-  InfinitesimalsLimitsModule,
-  MvtCurveSketchingModule,
-  FundamentalTheoremModule,
-  IntegrationTechniquesModule,
-  TrigSubstitutionModule,
-  WeierstrassReductionModule,
-  PartialFractionsModule,
-  ImproperIntegralsModule,
-  CalculusStudioModule,
-  ParametricPolarCurvatureModule,
-  TaylorMaclaurinModule,
+  // Semester 1 — Calculus I (MI1111E): Single-Variable (17) + Multivariable & Partial Calculus (7)
+  ...[
+    SequencesCauchyModule,
+    LimitsEpsilonDeltaModule,
+    DerivativeGeometryModule,
+    LeibnizHigherDerivativesModule,
+    ImplicitFunctionTheoremModule,
+    LHopitalModule,
+    InfinitesimalsLimitsModule,
+    MvtCurveSketchingModule,
+    FundamentalTheoremModule,
+    IntegrationTechniquesModule,
+    TrigSubstitutionModule,
+    WeierstrassReductionModule,
+    PartialFractionsModule,
+    ImproperIntegralsModule,
+    CalculusStudioModule,
+    ParametricPolarCurvatureModule,
+    TaylorMaclaurinModule,
+  ].map((m) => withSection(m, 'Single-Variable Calculus')),
+
+  ...[
+    MultivariableLimitsModule,
+    PartialDerivatives3DModule,
+    HigherOrderPartialsModule,
+    ChainRuleImplicitModule,
+    GradientTangentPlaneModule,
+    HessianExtremaModule,
+    LagrangeMultipliersModule,
+  ].map((m) => withSection(m, 'Multivariable & Partial Calculus')),
 
   // Semester 1 — Linear Algebra (MI1141E): 12 modules
   ComplexNumbersModule,
@@ -120,13 +138,7 @@ export const ALL_MODULES: MathModuleContract[] = [
   JordanCayleyHamiltonModule,
   SvdGeometryModule,
 
-  // Semester 2 — Calculus II (MI1121E): 15 modules
-  PartialDerivatives3DModule,
-  HigherOrderPartialsModule,
-  ChainRuleImplicitModule,
-  GradientTangentPlaneModule,
-  HessianExtremaModule,
-  LagrangeMultipliersModule,
+  // Semester 2 — Calculus II (MI1121E): 9 modules (Multiple Integrals & Vector Calculus)
   MultivariableJacobianModule,
   MultipleIntegralsModule,
   TripleIntegralsModule,

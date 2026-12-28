@@ -7,6 +7,7 @@ import {
 } from '../../math/multivarOde'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
 const useParamStore = create<{
   preset: ParametricPresetId
@@ -95,30 +96,25 @@ const ParametricCanvas: React.FC = () => {
 
 const ParametricControls: React.FC = () => {
   const { preset, t, k, setField } = useParamStore()
-  const presets: { id: ParametricPresetId; label: string }[] = [
-    { id: 'rose', label: 'Polar Rose r = 2.2 cos(kθ)' },
-    { id: 'cardioid', label: 'Cardioid r = 1.2(1+cos θ)' },
-    { id: 'lissajous', label: 'Lissajous (sin kt, sin t)' },
-    { id: 'cycloid', label: 'Cycloid (rolling wheel)' },
-    { id: 'circle', label: 'Circle (radius k)' },
+  const presets: { id: ParametricPresetId; latex: string; icon: React.ReactNode }[] = [
+    { id: 'rose', latex: 'r=2.2\\cos(k\\theta)', icon: PresetIcons.polar('#5CD0B3') },
+    { id: 'cardioid', latex: 'r=1.2(1+\\cos\\theta)', icon: PresetIcons.polar('#F4D03F') },
+    { id: 'lissajous', latex: '(\\sin kt,\\sin t)', icon: PresetIcons.spiral('#58C4DD') },
+    { id: 'cycloid', latex: 't-\\sin t,\\,1-\\cos t', icon: PresetIcons.wave('#83C167') },
+    { id: 'circle', latex: 'x^2+y^2=k^2', icon: PresetIcons.circle('#58C4DD') },
   ]
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
+    <div className="space-y-2.5">
+      <div className="space-y-1.5">
         {presets.map((p) => (
-          <button
+          <VisualPresetButton
             key={p.id}
-            type="button"
+            compact
+            active={preset === p.id}
             onClick={() => setField({ preset: p.id })}
-            className="w-full px-2.5 py-1.5 rounded border text-left font-mono-num text-[11px] cursor-pointer"
-            style={{
-              borderColor: preset === p.id ? '#ffffff' : '#1f1f1f',
-              backgroundColor: preset === p.id ? '#141414' : '#000000',
-              color: preset === p.id ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {p.label}
-          </button>
+            latex={p.latex}
+            thumbnail={p.icon}
+          />
         ))}
       </div>
       <ScrubbableNumberInput label="Parameter t" value={t} min={0} max={6.28} step={0.05} onChange={(v) => setField({ t: v })} />

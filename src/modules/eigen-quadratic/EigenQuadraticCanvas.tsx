@@ -10,9 +10,11 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D } from '../../components/primitives/canvasAnnotations'
 import { useEigenQuadStore } from './store'
+import { useAppStore } from '../../store/useAppStore'
 
 export const EigenQuadraticCanvas: React.FC = () => {
   const { matrix, viewMode, thetaU, thetaV, setViewMode } = useEigenQuadStore()
+  const hoveredTermId = useAppStore((s) => s.hoveredTermId)
   const amber = '#f4d03f'
   const emerald = '#83c167'
 
@@ -41,6 +43,11 @@ export const EigenQuadraticCanvas: React.FC = () => {
       value: eigA.kind === 'complex-conjugate' ? 'Complex' : eigA.kind === 'defective-shear' ? 'Defective' : 'Real',
       accent: eigA.kind === 'distinct-real' ? ('emerald' as const) : ('amber' as const),
     },
+    ...(hoveredTermId === 'eq-v'
+      ? [{ label: 'Highlight', value: 'Eigenvectors vᵢ', accent: 'sky' as const }]
+      : hoveredTermId === 'eq-lam'
+        ? [{ label: 'Highlight', value: 'Eigenvalues λᵢ', accent: 'amber' as const }]
+        : []),
   ]
 
   const drawContours = ({

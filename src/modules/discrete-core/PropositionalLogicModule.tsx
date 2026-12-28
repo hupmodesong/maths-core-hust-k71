@@ -78,7 +78,7 @@ const LogicCanvas: React.FC = () => {
   ]
 
   return (
-    <div className="flex-1 flex flex-col justify-center p-6 space-y-5">
+    <div className="flex-1 flex flex-col justify-center p-3.5 space-y-3">
       <div className="text-center space-y-1">
         <KaTeXBlock math={f.latex} displayMode throttleMs={0} />
         <div className="font-mono-num text-[11px] text-[#83C167]">{f.verdict}</div>
@@ -95,7 +95,7 @@ const LogicCanvas: React.FC = () => {
               <th className="py-2.5 text-[#83C167]">Result</th>
             </tr>
           </thead>
-          <tbody className="divide-y" style={{ borderColor: '#141414' }}>
+          <tbody className="divide-y divide-[#161616]">
             {rows.map(([p, q], i) => {
               const res = f.eval(p, q)
               return (

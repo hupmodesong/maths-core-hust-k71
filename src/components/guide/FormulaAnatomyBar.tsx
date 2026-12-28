@@ -5,6 +5,8 @@ import {
   type MathModuleContract,
 } from '../../types/curriculum'
 import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
+import { UI_TEXT, pickText } from '../../data/i18n'
+import { getGlossaryMeaning } from '../../data/viTranslations'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 
@@ -37,6 +39,7 @@ function buildFallbackAnatomy(module: MathModuleContract): FormulaAnatomySpec {
 export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) => {
   const hoveredTermId = useAppStore((s) => s.hoveredTermId)
   const setHoveredTermId = useAppStore((s) => s.setHoveredTermId)
+  const language = useAppStore((s) => s.language)
 
   const spec = useMemo<FormulaAnatomySpec>(() => {
     return (
@@ -50,25 +53,19 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
 
   return (
     <section
-      className="pb-5 border-b space-y-3"
+      className="relative px-3 sm:px-4 py-1.5 border-b shrink-0 bg-black"
       style={{ borderColor: '#1a1a1a' }}
       onMouseLeave={() => setHoveredTermId(null)}
     >
-      <div className="text-[12px] text-[#737373]">
-        {spec.title}
-      </div>
-
-      {/* Centered 3Blue1Brown display equation */}
-      <div className="py-1 text-center overflow-x-auto">
-        <div className="inline-block text-[1.18em] sm:text-[1.34em] leading-relaxed">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        {/* Compact display equation */}
+        <div className="no-scrollbar overflow-x-auto max-w-full text-[1.0em] sm:text-[1.08em] leading-normal py-0.5">
           <KaTeXBlock math={spec.fullLatex} displayMode throttleMs={0} />
         </div>
-      </div>
 
-      {/* Compact inline term pills */}
-      {spec.terms.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-center gap-2">
+        {/* Pure-symbol inline color-coded pills */}
+        {spec.terms.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-1" title={pickText(UI_TEXT.hoverToHighlight, language)}>
             {spec.terms.map((term) => {
               const hex = MANIM_HEX[term.color]
               const isSelected = hoveredTermId === term.id
@@ -78,12 +75,14 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
                 <button
                   key={term.id}
                   type="button"
+                  title={term.label}
+                  aria-label={term.label}
                   onMouseEnter={() => setHoveredTermId(term.id)}
                   onClick={() => setHoveredTermId(isSelected ? null : term.id)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 leading-normal rounded-full border text-[12px] cursor-pointer transition-all duration-150"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded-full border text-[11px] cursor-pointer transition-all duration-150"
                   style={{
-                    borderColor: isSelected ? hex : '#1f1f1f',
-                    backgroundColor: isSelected ? `${hex}14` : '#000000',
+                    borderColor: isSelected ? hex : '#242424',
+                    backgroundColor: isSelected ? `${hex}1a` : '#050505',
                     opacity: dimmed ? 0.42 : 1,
                   }}
                 >
@@ -97,17 +96,36 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
                       throttleMs={0}
                     />
                   </span>
-                  <span className="text-[#d4d4d4]">{term.label}</span>
                 </button>
               )
             })}
           </div>
+        )}
+      </div>
 
-          {activeTerm && (
-            <p className="text-center text-[12.5px] text-[#a3a3a3] max-w-2xl mx-auto">
-              {activeTerm.meaning}
-            </p>
-          )}
+      {/* Zero-shift floating meaning tooltip */}
+      {activeTerm && (
+        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-30 w-[min(calc(100%-24px),36rem)] flex justify-center">
+          <div
+            className="rounded-md border px-3 py-1.5 text-[11.5px] leading-snug text-[#d4d4d4] shadow-xl text-center backdrop-blur-md"
+            style={{
+              backgroundColor: 'rgba(6, 6, 6, 0.94)',
+              borderColor: `${MANIM_HEX[activeTerm.color]}66`,
+            }}
+          >
+            <strong
+              className="mr-1.5"
+              style={{ color: MANIM_HEX[activeTerm.color] }}
+            >
+              {activeTerm.label}:
+            </strong>
+            <span>{getGlossaryMeaning(activeTerm.label, activeTerm.meaning, language)}</span>
+            {activeTerm.visualHint && (
+              <span className="text-[#a3a3a3] ml-1.5">
+                — {activeTerm.visualHint}
+              </span>
+            )}
+          </div>
         </div>
       )}
     </section>

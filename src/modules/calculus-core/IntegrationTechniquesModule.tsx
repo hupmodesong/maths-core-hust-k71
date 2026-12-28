@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
 type IbpExampleId = 'x-exp' | 'x-sin' | 'x2-exp' | 'ln-x'
 
@@ -239,21 +240,16 @@ const IntegrationTechniquesControls: React.FC = () => {
       <div className="font-mono-num text-[10px] text-[#666666]">
         Choose Integral
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {IBP_EXAMPLES.map((ex) => (
-          <button
+          <VisualPresetButton
             key={ex.id}
-            type="button"
+            compact
+            active={id === ex.id}
             onClick={() => setId(ex.id)}
-            className="w-full px-3 py-2 rounded-md border text-left font-mono-num text-[12px] cursor-pointer transition-colors"
-            style={{
-              borderColor: id === ex.id ? '#ffffff' : '#1f1f1f',
-              backgroundColor: id === ex.id ? '#141414' : '#000000',
-              color: id === ex.id ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {ex.label}
-          </button>
+            latex={ex.integralLatex}
+            thumbnail={PresetIcons.areaFill('#58C4DD')}
+          />
         ))}
       </div>
       <div className="rounded-md border p-3 space-y-1.5" style={{ borderColor: '#1f1f1f' }}>

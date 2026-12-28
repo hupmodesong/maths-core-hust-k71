@@ -34,16 +34,21 @@ export const CommandPalette: React.FC = () => {
     }
   }, [commandPaletteOpen])
 
+  const courseNameByCode = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const c of HUST_K71_COURSES) map[c.code] = c.name
+    return map
+  }, [])
+
   const results = useMemo(() => {
     const tokens = query.trim().replace(/-/g, ' ').toLowerCase().split(/\s+/).filter(Boolean)
     return ALL_MODULES.filter((mod) => {
       if (tokens.length === 0) return true
-      const course = HUST_K71_COURSES.find((c) => c.code === mod.courseCode)
       const haystack = [
         mod.courseCode,
         mod.title,
         mod.beginnerSummary,
-        course?.name ?? '',
+        courseNameByCode[mod.courseCode] ?? '',
         ...mod.glossary.map((g) => g.term),
         ...mod.theoryLatex,
       ]
@@ -52,7 +57,7 @@ export const CommandPalette: React.FC = () => {
         .toLowerCase()
       return tokens.every((t) => haystack.includes(t))
     })
-  }, [query])
+  }, [query, courseNameByCode])
 
   useEffect(() => {
     setSelectedIndex(0)
@@ -74,28 +79,25 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 backdrop-blur-sm"
+      className="no-print fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-16 px-4 backdrop-blur-sm"
       style={{ backgroundColor: 'var(--bg-overlay)' }}
       onClick={() => setCommandPaletteOpen(false)}
     >
       <div
         role="dialog"
         aria-label="Search math modules"
-        className="w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-lg border shadow-2xl overflow-hidden"
         style={{
-          backgroundColor: 'var(--bg-panel)',
-          borderColor: 'var(--border-strong)',
+          backgroundColor: '#000000',
+          borderColor: '#2a2a2a',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center gap-2.5 px-3.5 py-3 border-b"
-          style={{ borderColor: 'var(--border-grid)' }}
+          className="flex items-center gap-2 px-3 py-2 border-b"
+          style={{ borderColor: '#1a1a1a' }}
         >
-          <Search
-            className="w-4 h-4 shrink-0"
-            style={{ color: 'var(--fg-secondary)' }}
-          />
+          <Search className="w-3.5 h-3.5 shrink-0 text-[#808080]" />
           <input
             autoFocus
             value={query}
@@ -116,31 +118,23 @@ export const CommandPalette: React.FC = () => {
                 openModule(selectedIndex)
               }
             }}
-            placeholder="Search course code, topic, theorem, or term..."
-            className="w-full bg-transparent outline-none text-xs font-mono-num"
-            style={{ color: 'var(--fg-primary)' }}
+            placeholder="Jump to course, topic, theorem..."
+            className="w-full bg-transparent outline-none text-[12px] text-white placeholder:text-[#737373]"
           />
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(false)}
             aria-label="Close search"
-            className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
-            style={{ color: 'var(--fg-muted)' }}
+            className="p-0.5 rounded hover:bg-[#141414] cursor-pointer text-[#808080] hover:text-white transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div
-          className="max-h-80 overflow-y-auto divide-y"
-          style={{ borderColor: 'var(--border-grid)' }}
-        >
+        <div className="max-h-72 overflow-y-auto divide-y divide-[#161616]">
           {results.length === 0 ? (
-            <div
-              className="p-5 text-center text-xs font-mono-num"
-              style={{ color: 'var(--fg-muted)' }}
-            >
-              No matching syllabus module found.
+            <div className="p-4 text-center text-[11.5px] text-[#808080]">
+              No matching module found.
             </div>
           ) : (
             results.map((mod, idx) => {
@@ -154,32 +148,28 @@ export const CommandPalette: React.FC = () => {
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => openModule(idx)}
-                  className="w-full text-left px-3.5 py-2.5 cursor-pointer flex items-center justify-between gap-3 border-l-2 transition-colors"
+                  className="w-full text-left px-3 py-1.5 cursor-pointer flex items-center justify-between gap-2 transition-colors"
                   style={{
-                    borderBottomColor: '#1a1a1a',
-                    borderLeftColor: isSelected ? '#ffffff' : 'transparent',
-                    backgroundColor: isSelected ? '#141414' : '#000000',
+                    backgroundColor: isSelected ? '#161616' : '#000000',
                   }}
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border shrink-0"
-                        style={{
-                          borderColor: isSelected ? '#ffffff' : '#1f1f1f',
-                          color: isSelected ? '#ffffff' : '#737373',
-                        }}
-                      >
-                        {mod.courseCode}
-                      </span>
-                      <span className="text-[12.5px] font-medium truncate text-white">
-                        {mod.title}
-                      </span>
-                    </div>
-                    <p className="text-[11px] truncate mt-0.5 text-[#a3a3a3]">
-                      {mod.beginnerSummary}
-                    </p>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="font-mono-num text-[9.5px] px-1.5 py-0.5 rounded border shrink-0"
+                      style={{
+                        borderColor: isSelected ? '#555555' : '#1f1f1f',
+                        color: isSelected ? '#ffffff' : '#808080',
+                      }}
+                    >
+                      {mod.courseCode}
+                    </span>
+                    <span className="text-[12px] font-medium truncate text-white">
+                      {mod.title}
+                    </span>
                   </div>
+                  <span className="text-[10.5px] text-[#737373] truncate hidden sm:inline shrink-0 max-w-[140px]">
+                    {courseNameByCode[mod.courseCode] ?? ''}
+                  </span>
                 </button>
               )
             })

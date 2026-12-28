@@ -43,7 +43,7 @@ export const MatrixEditor: React.FC<MatrixEditorProps> = ({
 
   return (
     <div
-      className="rounded-md border p-2.5 space-y-2"
+      className="rounded border p-2 space-y-1.5"
       style={{
         backgroundColor: 'var(--bg-canvas)',
         borderColor: 'var(--border-grid)',
@@ -65,7 +65,7 @@ export const MatrixEditor: React.FC<MatrixEditorProps> = ({
       </div>
 
       <div
-        className="grid gap-1.5"
+        className="grid gap-1"
         style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
       >
         {matrix.map((row, ri) =>

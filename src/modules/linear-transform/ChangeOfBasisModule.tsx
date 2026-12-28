@@ -44,7 +44,7 @@ const PRESETS: MathPreset<BasisState>[] = [
   },
 ]
 
-const useCbStore = create<
+export const useCbStore = create<
   BasisState & {
     activePresetId: string
     setVal: (k: keyof BasisState, v: number) => void

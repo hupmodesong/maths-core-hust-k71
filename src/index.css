@@ -14,7 +14,7 @@
   --bg-overlay: rgba(0, 0, 0, 0.82);
   --fg-primary: #ffffff;
   --fg-secondary: #a3a3a3;
-  --fg-muted: #666666;
+  --fg-muted: #808080;
   --border-grid: #1f1f1f;
   --border-strong: #303030;
   --grid-minor: #111111;
@@ -109,7 +109,7 @@ input[type='range'] {
   appearance: none;
   background: transparent;
   cursor: pointer;
-  height: 16px;
+  height: 14px;
 }
 input[type='range']::-webkit-slider-runnable-track {
   height: 3px;
@@ -119,9 +119,9 @@ input[type='range']::-webkit-slider-runnable-track {
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  margin-top: -5.5px;
-  width: 14px;
-  height: 14px;
+  margin-top: -4.5px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #ffffff;
   border: 2px solid #000000;
@@ -138,8 +138,8 @@ input[type='range']::-moz-range-track {
   background: #262626;
 }
 input[type='range']::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #ffffff;
   border: 2px solid #000000;
@@ -168,20 +168,53 @@ input[type='range']:hover::-moz-range-thumb {
 
 .katex {
   color: #ffffff;
-  font-size: 0.98em;
+  font-size: 0.96em;
 }
 .katex-display {
-  margin: 0.35em 0 !important;
+  margin: 0.12em 0 !important;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.25em 0;
+  padding: 0.2em 0.1em;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.katex-display::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Study sheet multi-column & density utilities (screen + print) */
+.print-sheet-2col {
+  column-count: 1;
+  column-gap: 14px;
+}
+@media (min-width: 768px) {
+  .print-sheet-2col {
+    column-count: 2;
+  }
+}
+.print-font-sm .katex {
+  font-size: 0.88em;
+}
+.print-font-md .katex {
+  font-size: 0.96em;
+}
+.print-font-lg .katex {
+  font-size: 1.06em;
 }
 
 /* Dedicated print layout for In-App Printable Study Sheets */
 @media print {
   @page {
     size: A4;
-    margin: 14mm 12mm;
+    margin: 12mm 10mm;
   }
 
   html,
@@ -207,6 +240,11 @@ input[type='range']:hover::-moz-range-thumb {
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
+  }
+
+  .print-sheet-2col {
+    column-count: 2 !important;
+    column-gap: 12px !important;
   }
 
   .print-only-sheet * {

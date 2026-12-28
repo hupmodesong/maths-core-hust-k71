@@ -15,7 +15,7 @@ export const GraphFormulaCard: React.FC<GraphFormulaCardProps> = ({
 
   return (
     <div
-      className="glass-panel rounded-lg border px-3 py-2 pointer-events-auto max-w-md shadow-sm"
+      className="glass-panel rounded border px-2.5 py-1.5 pointer-events-auto max-w-md"
       style={{
         backgroundColor: 'rgba(0, 0, 0, 0.86)',
         borderColor: '#1f1f1f',

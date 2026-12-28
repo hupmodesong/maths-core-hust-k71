@@ -83,7 +83,7 @@ const SurfaceIntegralsCanvas: React.FC = () => {
 const SurfaceIntegralsControls: React.FC = () => {
   const { heightScale, flowVz, setField } = useSurfStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Dome height h" value={heightScale} min={0.2} max={2.6} step={0.1} onChange={(v) => setField({ heightScale: v })} />
       <ScrubbableNumberInput label="Upward flow Fz" value={flowVz} min={-2.0} max={2.5} step={0.1} onChange={(v) => setField({ flowVz: v })} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">

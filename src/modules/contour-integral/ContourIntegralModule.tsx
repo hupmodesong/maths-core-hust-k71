@@ -61,7 +61,7 @@ function compileAllContour(s: ContourState) {
 
 const initC = compileAllContour(PRESETS[1].state)
 
-const useContourStore = create<
+export const useContourStore = create<
   ContourState & {
     activePresetId: string
     pFn: Field2DFn

@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useOde2Store = create<{
+export const useOde2Store = create<{
   zeta: number
   omega0: number
   setField: (patch: Partial<{ zeta: number; omega0: number }>) => void
@@ -85,7 +85,7 @@ const SecondOrderOdeCanvas: React.FC = () => {
 const SecondOrderOdeControls: React.FC = () => {
   const { zeta, omega0, setField } = useOde2Store()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Damping ratio ζ" value={zeta} min={0} max={2.0} step={0.05} onChange={(v) => setField({ zeta: v })} />
       <ScrubbableNumberInput label="Natural freq ω₀" value={omega0} min={0.5} max={4.0} step={0.1} onChange={(v) => setField({ omega0: v })} />
     </div>

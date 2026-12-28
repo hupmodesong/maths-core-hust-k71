@@ -14,7 +14,7 @@ interface JchState {
   setField: (patch: Partial<JchState>) => void
 }
 
-const useJchStore = create<JchState>((set) => ({
+export const useJchStore = create<JchState>((set) => ({
   l1: 0.9,
   l2: 0.9,
   shear: 0.6,
@@ -29,7 +29,7 @@ const JchCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center overflow-x-auto" style={{ borderColor: '#1a1a1a' }}>
+      <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1a1a1a' }}>
         <KaTeXBlock
           math={`${aLatex},\\qquad ${res.jordanLatex},\\qquad ${res.minimalPolyLatex}`}
           displayMode
@@ -37,7 +37,7 @@ const JchCanvas: React.FC = () => {
         />
       </div>
 
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key="jordan"
           initialScale={56}
@@ -87,7 +87,7 @@ const JchCanvas: React.FC = () => {
 const JchControls: React.FC = () => {
   const { l1, l2, shear, k, setField } = useJchStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-3">
         <ScrubbableNumberInput label="Eigenvalue λ₁" value={l1} onChange={(v) => setField({ l1: v })} step={0.1} min={-1.2} max={1.2} precision={1} />
         <ScrubbableNumberInput label="Eigenvalue λ₂" value={l2} onChange={(v) => setField({ l2: v })} step={0.1} min={-1.2} max={1.2} precision={1} />

@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
 type TrigCase = 'sin' | 'tan' | 'sec'
 
@@ -96,7 +97,7 @@ const TrigSubCanvas: React.FC = () => {
   const y2 = y0 - triH
 
   return (
-    <div className="flex-1 flex flex-col justify-between p-5 space-y-4">
+    <div className="flex-1 flex flex-col justify-between p-3.5 space-y-2.5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center flex-1">
         {/* Live Reference Right Triangle */}
         <svg viewBox="0 0 460 280" className="w-full h-full max-h-[300px]">
@@ -170,25 +171,20 @@ const TrigSubCanvas: React.FC = () => {
 const TrigSubControls: React.FC = () => {
   const { trigCase, a, thetaDeg, setField } = useTrigSubStore()
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <div className="font-mono-num text-[10px] text-[#666666]">
+    <div className="space-y-2.5">
+      <div className="space-y-1.5">
+        <div className="font-mono-num text-[10px] text-[#737373]">
           Radical Pattern
         </div>
         {(['sin', 'tan', 'sec'] as TrigCase[]).map((k) => (
-          <button
+          <VisualPresetButton
             key={k}
-            type="button"
+            active={trigCase === k}
             onClick={() => setField({ trigCase: k })}
-            className="w-full px-2.5 py-2 rounded-md border text-left font-mono-num text-[11px] cursor-pointer"
-            style={{
-              borderColor: trigCase === k ? '#ffffff' : '#1f1f1f',
-              backgroundColor: trigCase === k ? '#141414' : '#000000',
-              color: trigCase === k ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {CASES[k].label}
-          </button>
+            latex={CASES[k].radical}
+            subLatex={CASES[k].sub}
+            thumbnail={PresetIcons.triangle(k === 'sin' ? '#F4D03F' : k === 'tan' ? '#58C4DD' : '#83C167')}
+          />
         ))}
       </div>
       <ScrubbableNumberInput label="a (scale)" value={a} min={1} max={8} step={0.5} onChange={(v) => setField({ a: v })} />

@@ -1,57 +1,86 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Bookmark,
-  ChevronDown,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { MANIM_HEX, type MathModuleContract } from '../../types/curriculum'
 import { HUST_K71_COURSES } from '../../data/syllabus'
+import { getInteractivePack } from '../../data/interactive'
+import { getProblemsForModule } from '../../data/practiceProblems'
 import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
-import { useAppStore, type WorkspaceTab } from '../../store/useAppStore'
+import { getModulesForCourse } from '../../modules/registry'
+import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 import { ModuleErrorBoundary } from '../common/ModuleErrorBoundary'
 import { FormulaAnatomyBar } from '../guide/FormulaAnatomyBar'
+import { StoryChallengeBar } from '../guide/StoryChallengeBar'
+import { PracticeDrawer } from '../practice/PracticeDrawer'
 import { CourseMaterialsView } from '../materials/CourseMaterialsView'
+import { UI_TEXT, pickText } from '../../data/i18n'
 
 interface ConceptLayoutProps {
   module: MathModuleContract
 }
 
-const TABS: Array<{ id: WorkspaceTab; label: string }> = [
-  { id: 'learn', label: 'Lesson' },
-  { id: 'materials', label: 'Resources' },
-]
+type RefPanelMode = 'none' | 'derivation' | 'theorems' | 'both'
 
 export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
   const {
+    language,
     activeWorkspaceTab,
     controlsDrawerOpen,
+    mobileControlsOpen,
     hoveredTermId,
-    bookmarks,
-    setActiveWorkspaceTab,
-    toggleControlsDrawer,
-    addBookmark,
-    removeBookmark,
+    courseIntroOpen,
+    completedChallengeIds,
+    solvedProblemIds,
+    toggleCourseIntro,
+    setMobileControlsOpen,
   } = useAppStore()
 
+  const [openRef, setOpenRef] = useState<RefPanelMode>('none')
   const [expandedStep, setExpandedStep] = useState<number | null>(0)
-  const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const refSectionRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
+    setOpenRef('none')
     setExpandedStep(0)
+    setMobileControlsOpen(false)
     if (scrollRef.current) scrollRef.current.scrollTop = 0
-  }, [module.id, activeWorkspaceTab])
+  }, [module.id, activeWorkspaceTab, setMobileControlsOpen])
 
-  const course = useMemo(
-    () => HUST_K71_COURSES.find((c) => c.code === module.courseCode),
-    [module.courseCode],
-  )
-
+  const course = HUST_K71_COURSES.find((c) => c.code === module.courseCode)
+  const courseMods = getModulesForCourse(module.courseCode)
+  const modIdx = Math.max(0, courseMods.findIndex((m) => m.id === module.id))
+  const courseSolvedCount = courseMods.reduce((sum, m) => {
+    const ch =
+      getInteractivePack(m.id)?.challenges?.filter((c) => completedChallengeIds[c.id])
+        .length ?? 0
+    const pr = getProblemsForModule(m.id).filter((p) => solvedProblemIds[p.id]).length
+    return sum + ch + pr
+  }, 0)
+  const courseSummary = course
+    ? language === 'vi'
+      ? (course.summaryVi ?? course.summary)
+      : course.summary
+    : ''
   const anatomy = module.formulaAnatomy ?? getFormulaAnatomyForModule(module.id)
   const activeTerm = anatomy?.terms.find((t) => t.id === hoveredTermId) ?? null
-  const existingBookmark = bookmarks.find((b) => b.moduleId === module.id)
+  const derivations = module.workedDerivations ?? []
+  const hasDerivations = derivations.length > 0
+
+  const showDerivations = hasDerivations && (openRef === 'derivation' || openRef === 'both')
+  const showTheorems = openRef === 'theorems' || openRef === 'both'
+
+  const toggleRef = (target: 'derivation' | 'theorems') => {
+    setOpenRef((cur) => {
+      const next: RefPanelMode = cur === target ? 'none' : target
+      if (next !== 'none') {
+        requestAnimationFrame(() => {
+          refSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        })
+      }
+      return next
+    })
+  }
 
   const { CanvasComponent, ControlsComponent } = module
 
@@ -64,341 +93,327 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
     </ModuleErrorBoundary>
   )
 
+  if (activeWorkspaceTab === 'materials') {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-black">
+        <CourseMaterialsView courseCode={module.courseCode} />
+      </div>
+    )
+  }
+
   return (
     <div
-      className="flex-1 flex flex-col min-h-0 overflow-hidden"
-      style={{ backgroundColor: '#000000' }}
+      ref={scrollRef}
+      className="flex-1 min-h-0 flex flex-col overflow-y-auto bg-black"
     >
-      {/* Top 2-tab strip */}
-      <div
-        className="no-print border-b px-4 sm:px-6 shrink-0"
-        style={{ backgroundColor: '#000000', borderColor: '#1f1f1f' }}
-      >
-        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1 -mb-px">
-            {TABS.map((tab) => {
-              const isActive = activeWorkspaceTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveWorkspaceTab(tab.id)}
-                  className="px-3.5 py-2.5 text-[12.5px] font-medium border-b-2 cursor-pointer transition-colors"
-                  style={{
-                    borderBottomColor: isActive ? '#ffffff' : 'transparent',
-                    color: isActive ? '#ffffff' : '#666666',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
+      {/* Collapsible Course Intro bar */}
+      {course &&
+        (courseIntroOpen ? (
+          <div className="shrink-0 border-b border-[#1a1a1a] bg-[#050505] px-3 py-1.5 space-y-0.5">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded border border-[#242424] bg-black text-[#a3a3a3] shrink-0">
+                  {course.code}
+                </span>
+                <span className="text-[11.5px] font-medium text-white truncate">
+                  {course.name}
+                </span>
+                {course.subtitleVi && (
+                  <span className="text-[11px] text-[#737373] hidden sm:inline truncate">
+                    ({course.subtitleVi})
+                  </span>
+                )}
+                <span className="font-mono-num text-[10px] text-[#737373] hidden md:inline shrink-0">
+                  · {course.credits}
+                </span>
+                <span className="font-mono-num text-[10px] text-[#808080] shrink-0">
+                  ·{' '}
+                  {pickText(UI_TEXT.lessonOf, language)
+                    .replace('{i}', String(modIdx + 1))
+                    .replace('{n}', String(courseMods.length))}
+                </span>
+                {courseSolvedCount > 0 && (
+                  <span className="inline-flex items-center gap-1 font-mono-num text-[10px] text-[#83c167] shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#83c167]" />
+                    {courseSolvedCount}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={toggleCourseIntro}
+                className="inline-flex items-center gap-1 text-[10.5px] text-[#737373] hover:text-white cursor-pointer shrink-0 transition-colors"
+              >
+                <span className="hidden sm:inline">{pickText(UI_TEXT.hideIntro, language)}</span>
+                <ChevronUp className="w-3 h-3" />
+              </button>
+            </div>
+            <p className="text-[11px] text-[#8f8f8f] leading-snug line-clamp-1">
+              {courseSummary}
+            </p>
           </div>
+        ) : (
+          <div className="shrink-0 h-7 border-b border-[#1a1a1a] bg-[#030303] px-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 text-[10.5px] text-[#808080]">
+              <span className="font-mono-num text-[#a3a3a3]">{course.code}</span>
+              <span>·</span>
+              <span className="truncate">{course.name}</span>
+              <span className="font-mono-num shrink-0">
+                · {modIdx + 1}/{courseMods.length}
+              </span>
+              {courseSolvedCount > 0 && (
+                <span className="inline-flex items-center gap-1 font-mono-num text-[#83c167] shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#83c167]" />
+                  {courseSolvedCount}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={toggleCourseIntro}
+              className="inline-flex items-center gap-1 text-[10.5px] text-[#737373] hover:text-white cursor-pointer shrink-0 transition-colors"
+            >
+              <span>{pickText(UI_TEXT.courseIntro, language)}</span>
+              <ChevronDown className="w-3 h-3" />
+            </button>
+          </div>
+        ))}
 
-          <div className="flex items-center gap-1.5">
-            {activeWorkspaceTab === 'learn' && (
-              <>
-                <button
-                  type="button"
-                  onClick={toggleControlsDrawer}
-                  className="hidden lg:inline-flex h-7 px-2.5 rounded-md border items-center gap-1.5 text-[11.5px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
-                  style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{controlsDrawerOpen ? 'Hide controls' : 'Controls'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileControlsOpen(true)}
-                  className="lg:hidden h-7 px-2.5 rounded-md border inline-flex items-center gap-1.5 text-[11.5px] text-white cursor-pointer"
-                  style={{ borderColor: '#2e2e2e', backgroundColor: '#090909' }}
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>Controls</span>
-                </button>
-              </>
+      {/* Compact formula + symbol pills strip */}
+      <FormulaAnatomyBar module={module} />
+
+      {/* Seamless edge-to-edge hairline-divided stage filling the viewport */}
+      <section className="flex-1 min-h-[430px] flex flex-col lg:flex-row border-b border-[#1a1a1a]">
+        {/* Interactive canvas pane + bottom Story/Challenge dock */}
+        <div
+          className="relative flex-1 min-w-0 min-h-[420px] lg:min-h-0 flex flex-col overflow-hidden bg-black"
+          style={{
+            boxShadow: activeTerm
+              ? `inset 0 2px 0 ${MANIM_HEX[activeTerm.color]}`
+              : undefined,
+            transition: 'box-shadow 160ms ease',
+          }}
+        >
+          <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+            <ModuleErrorBoundary key={module.id} scopeLabel={module.title}>
+              <CanvasComponent />
+            </ModuleErrorBoundary>
+          </div>
+          <StoryChallengeBar module={module} />
+        </div>
+
+        {/* Slim desktop right controls rail (no nested card border) */}
+        {controlsDrawerOpen && (
+          <aside className="hidden lg:flex flex-col w-[264px] shrink-0 border-l border-[#1a1a1a] bg-black overflow-y-auto px-3 py-2.5">
+            {controlsContent}
+          </aside>
+        )}
+      </section>
+
+      {/* Compact collapsed reference bar directly below stage */}
+      <div ref={refSectionRef} className="shrink-0 bg-black">
+        <div className="h-8.5 px-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0">
+            {hasDerivations && (
+              <button
+                type="button"
+                onClick={() => toggleRef('derivation')}
+                className="h-6 px-2 rounded flex items-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors hover:bg-[#141414]"
+                style={{
+                  backgroundColor: showDerivations ? '#161616' : 'transparent',
+                  color: showDerivations ? '#ffffff' : '#a3a3a3',
+                }}
+              >
+                <span>{pickText(UI_TEXT.workedDerivation, language)}</span>
+                <span className="font-mono-num text-[10px] text-[#808080]">
+                  {derivations.length}
+                </span>
+                {showDerivations ? (
+                  <ChevronUp className="w-3 h-3 text-[#808080]" />
+                ) : (
+                  <ChevronDown className="w-3 h-3 text-[#808080]" />
+                )}
+              </button>
             )}
 
             <button
               type="button"
-              onClick={() => {
-                if (existingBookmark) {
-                  removeBookmark(existingBookmark.id)
-                } else {
-                  addBookmark({
-                    courseCode: module.courseCode,
-                    moduleId: module.id,
-                    label: module.title,
-                    payload: null,
+              onClick={() => toggleRef('theorems')}
+              className="h-6 px-2 rounded flex items-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors hover:bg-[#141414]"
+              style={{
+                backgroundColor: showTheorems ? '#161616' : 'transparent',
+                color: showTheorems ? '#ffffff' : '#a3a3a3',
+              }}
+            >
+              <span>{pickText(UI_TEXT.theoremsAndConditions, language)}</span>
+              <span className="font-mono-num text-[10px] text-[#808080]">
+                {module.theoryLatex.length}
+              </span>
+              {showTheorems ? (
+                <ChevronUp className="w-3 h-3 text-[#808080]" />
+              ) : (
+                <ChevronDown className="w-3 h-3 text-[#808080]" />
+              )}
+            </button>
+
+            {hasDerivations && (
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenRef((cur) => {
+                    const next = cur === 'both' ? 'none' : 'both'
+                    if (next === 'both') {
+                      requestAnimationFrame(() => {
+                        refSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                      })
+                    }
+                    return next
                   })
                 }
-              }}
-              title={existingBookmark ? 'Remove bookmark' : 'Bookmark lesson'}
-              aria-label={existingBookmark ? 'Remove bookmark' : 'Bookmark lesson'}
-              className="h-7 w-7 rounded-md border flex items-center justify-center cursor-pointer transition-colors hover:bg-[#141414]"
-              style={{
-                borderColor: existingBookmark ? '#F4D03F66' : '#1f1f1f',
-                color: existingBookmark ? '#F4D03F' : '#737373',
-                backgroundColor: '#000000',
-              }}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main scroll area */}
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
-        {activeWorkspaceTab === 'learn' && (
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-24">
-            {/* Title & plain intuition */}
-            <header className="space-y-2 max-w-3xl">
-              <div className="text-[12px] text-[#737373]">
-                {module.courseCode}
-                {course ? ` · ${course.name}` : ''}
-              </div>
-              <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-white">
-                {module.title}
-              </h1>
-              <p className="text-[14.5px] text-[#a3a3a3] leading-relaxed">
-                {module.beginnerSummary}
-              </p>
-            </header>
-
-            {/* Formula centerpiece */}
-            <FormulaAnatomyBar module={module} />
-
-            {/* Interactive canvas + slider controls */}
-            <section
-              className={`grid gap-4 items-stretch ${
-                controlsDrawerOpen
-                  ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]'
-                  : 'grid-cols-1'
-              }`}
-            >
-              <div
-                className="relative rounded-xl border flex flex-col overflow-hidden min-h-[460px] lg:min-h-[520px]"
+                className="hidden sm:inline-flex h-6 px-2 rounded items-center text-[11px] cursor-pointer transition-colors hover:bg-[#141414]"
                 style={{
-                  backgroundColor: '#000000',
-                  borderColor: activeTerm
-                    ? `${MANIM_HEX[activeTerm.color]}88`
-                    : '#1f1f1f',
-                  transition: 'border-color 180ms ease',
+                  color: openRef === 'both' ? '#ffffff' : '#808080',
                 }}
               >
-                <ModuleErrorBoundary key={module.id} scopeLabel={module.title}>
-                  <CanvasComponent />
-                </ModuleErrorBoundary>
+                {pickText(openRef === 'both' ? UI_TEXT.collapse : UI_TEXT.showBoth, language)}
+              </button>
+            )}
+          </div>
 
-                {activeTerm && activeTerm.visualHint && (
-                  <div
-                    className="px-3.5 py-2 border-t text-[12px]"
-                    style={{
-                      backgroundColor: '#050505',
-                      borderColor: `${MANIM_HEX[activeTerm.color]}55`,
-                      color: '#d4d4d4',
-                    }}
-                  >
-                    <span
-                      className="font-semibold mr-1.5"
-                      style={{ color: MANIM_HEX[activeTerm.color] }}
-                    >
-                      {activeTerm.label}:
-                    </span>
-                    {activeTerm.visualHint}
-                  </div>
-                )}
+          {showDerivations && (
+            <button
+              type="button"
+              onClick={() => setExpandedStep(expandedStep === -1 ? 0 : -1)}
+              className="text-[11px] text-[#808080] hover:text-white cursor-pointer shrink-0"
+            >
+              {pickText(expandedStep === -1 ? UI_TEXT.singleStep : UI_TEXT.expandAll, language)}
+            </button>
+          )}
+        </div>
+
+        {/* Expanded compact 2-column reference panel */}
+        {openRef !== 'none' && (
+          <div
+            className={`px-3 sm:px-4 py-3 border-t border-[#1a1a1a] grid gap-4 pb-8 ${
+              openRef === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 max-w-4xl'
+            }`}
+          >
+            {showDerivations && (
+              <div className="space-y-1 min-w-0">
+                <div className="text-[11px] font-medium text-[#808080] pb-1 border-b border-[#1a1a1a]">
+                  {pickText(UI_TEXT.workedDerivation, language)}
+                </div>
+                <div className="divide-y divide-[#161616]">
+                  {derivations.map((step, idx) => {
+                    const isOpen = expandedStep === -1 || expandedStep === idx
+                    return (
+                      <div key={step.title} style={{ borderColor: '#141414' }}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedStep(isOpen && expandedStep !== -1 ? null : idx)
+                          }
+                          className="w-full py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:text-white transition-colors"
+                        >
+                          <div className="flex items-baseline gap-2 min-w-0">
+                            <span className="font-mono-num text-[10px] text-[#808080] shrink-0">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span className="text-[12.5px] font-medium text-white truncate">
+                              {step.title}
+                            </span>
+                          </div>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#808080] shrink-0 transition-transform ${
+                              isOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                        {isOpen && (
+                          <div className="pl-6 pb-2.5 space-y-1">
+                            <div className="overflow-x-auto text-[0.94em]">
+                              <KaTeXBlock math={step.latex} displayMode throttleMs={0} />
+                            </div>
+                            <p className="text-[12px] text-[#a3a3a3] leading-snug">
+                              {step.explanation}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
+            )}
 
-              {controlsDrawerOpen && (
-                <aside
-                  className="hidden lg:flex flex-col rounded-xl border p-4 overflow-y-auto max-h-[600px]"
-                  style={{
-                    backgroundColor: '#000000',
-                    borderColor: '#1f1f1f',
-                  }}
-                >
-                  <div
-                    className="pb-2 mb-3 border-b text-[12px] text-[#737373]"
-                    style={{ borderColor: '#1a1a1a' }}
-                  >
-                    Controls
-                  </div>
-                  {controlsContent}
-                </aside>
-              )}
-            </section>
-
-            {/* De-boxed editorial sections */}
-            <div className="max-w-3xl space-y-10 pt-2">
-              {module.workedDerivations && module.workedDerivations.length > 0 && (
-                <section className="space-y-3">
-                  <div
-                    className="pb-2 border-b flex items-center justify-between"
-                    style={{ borderColor: '#1a1a1a' }}
-                  >
-                    <h2 className="text-[13px] font-medium text-[#d4d4d4]">
-                      Worked derivation
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => setExpandedStep(expandedStep === -1 ? 0 : -1)}
-                      className="text-[11.5px] text-[#737373] hover:text-white cursor-pointer"
-                    >
-                      {expandedStep === -1 ? 'Collapse' : 'Show all'}
-                    </button>
-                  </div>
-
-                  <div className="divide-y" style={{ borderColor: '#141414' }}>
-                    {module.workedDerivations.map((step, idx) => {
-                      const isOpen = expandedStep === -1 || expandedStep === idx
-                      return (
-                        <div key={step.title} style={{ borderColor: '#141414' }}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedStep(isOpen && expandedStep !== -1 ? null : idx)
-                            }
-                            className="w-full py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:text-white transition-colors"
-                          >
-                            <div className="flex items-baseline gap-3">
-                              <span className="font-mono-num text-[11px] text-[#555555]">
-                                {String(idx + 1).padStart(2, '0')}
-                              </span>
-                              <span className="text-[13.5px] font-medium text-white">
-                                {step.title}
-                              </span>
-                            </div>
-                            <ChevronDown
-                              className={`w-4 h-4 text-[#666666] shrink-0 transition-transform ${
-                                isOpen ? 'rotate-180' : ''
-                              }`}
-                            />
-                          </button>
-                          {isOpen && (
-                            <div className="pl-7 pb-4 space-y-2">
-                              <div className="overflow-x-auto">
-                                <KaTeXBlock math={step.latex} displayMode throttleMs={0} />
-                              </div>
-                              <p className="text-[13px] text-[#a3a3a3] leading-relaxed">
-                                {step.explanation}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </section>
-              )}
-
-              <section className="space-y-4">
-                <h2
-                  className="text-[13px] font-medium text-[#d4d4d4] pb-2 border-b"
-                  style={{ borderColor: '#1a1a1a' }}
-                >
-                  Key theorems &amp; conditions
-                </h2>
-                <div className="space-y-3">
+            {showTheorems && (
+              <div className="space-y-2.5 min-w-0">
+                <div className="text-[11px] font-medium text-[#808080] pb-1 border-b border-[#1a1a1a]">
+                  {pickText(UI_TEXT.theoremsAndConditions, language)}
+                </div>
+                <div className="space-y-2">
                   {module.theoryLatex.map((tex, idx) => (
                     <div
                       key={idx}
-                      className="pl-4 border-l overflow-x-auto py-1"
-                      style={{ borderColor: '#262626' }}
+                      className="pl-3 border-l border-[#262626] overflow-x-auto py-0.5 text-[0.94em]"
                     >
                       <KaTeXBlock math={tex} displayMode throttleMs={0} />
                     </div>
                   ))}
                 </div>
-                <ul className="space-y-1.5 pt-1">
-                  {module.hypotheses.map((h, i) => (
-                    <li
-                      key={i}
-                      className="text-[13px] text-[#a3a3a3] leading-relaxed flex items-start gap-2.5"
-                    >
-                      <span className="font-mono-num text-[11px] text-[#555555] mt-0.5 shrink-0">
-                        {i + 1}.
-                      </span>
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="space-y-3">
-                <h2
-                  className="text-[13px] font-medium text-[#d4d4d4] pb-2 border-b"
-                  style={{ borderColor: '#1a1a1a' }}
-                >
-                  Glossary
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 pt-1">
-                  {module.glossary.map((g) => (
-                    <div
-                      key={g.term}
-                      className="pt-3 border-t space-y-1"
-                      style={{ borderColor: '#141414' }}
-                    >
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[13px] font-medium text-white">
-                          {g.term}
+                {module.hypotheses.length > 0 && (
+                  <ul className="space-y-1 pt-0.5">
+                    {module.hypotheses.map((h, i) => (
+                      <li
+                        key={i}
+                        className="text-[12px] text-[#a3a3a3] leading-snug flex items-start gap-2"
+                      >
+                        <span className="font-mono-num text-[10px] text-[#808080] mt-0.5 shrink-0">
+                          {i + 1}.
                         </span>
-                        {g.symbol && (
-                          <span className="text-[12px] text-[#a3a3a3]">
-                            <KaTeXBlock math={g.symbol} throttleMs={0} />
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[12.5px] text-[#888888] leading-relaxed">
-                        {g.plainEnglish}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-
-            {/* Mobile controls sheet */}
-            {mobileControlsOpen && (
-              <div className="lg:hidden fixed inset-0 z-50 flex items-end no-print">
-                <div
-                  className="absolute inset-0 backdrop-blur-[2px]"
-                  style={{ backgroundColor: 'rgba(0, 0, 0, 0.82)' }}
-                  onClick={() => setMobileControlsOpen(false)}
-                />
-                <div
-                  className="relative z-10 w-full max-h-[75vh] rounded-t-2xl border-t p-4 overflow-y-auto shadow-2xl"
-                  style={{ backgroundColor: '#090909', borderColor: '#303030' }}
-                >
-                  <div
-                    className="flex items-center justify-between pb-3 mb-3 border-b"
-                    style={{ borderColor: '#1f1f1f' }}
-                  >
-                    <span className="text-[12.5px] font-medium text-white">
-                      Controls
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setMobileControlsOpen(false)}
-                      className="p-1 rounded hover:bg-[#1a1a1a] text-[#888888] hover:text-white cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  {controlsContent}
-                </div>
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
         )}
-
-        {activeWorkspaceTab === 'materials' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 pb-20">
-            <CourseMaterialsView courseCode={module.courseCode} />
-          </div>
-        )}
       </div>
+
+      {/* Mobile controls bottom sheet */}
+      {mobileControlsOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex items-end no-print">
+          <div
+            className="absolute inset-0 backdrop-blur-[2px]"
+            style={{ backgroundColor: 'rgba(0, 0, 0, 0.82)' }}
+            onClick={() => setMobileControlsOpen(false)}
+          />
+          <div
+            className="relative z-10 w-full max-h-[75vh] rounded-t-xl border-t p-3 overflow-y-auto shadow-2xl"
+            style={{ backgroundColor: '#060606', borderColor: '#2e2e2e' }}
+          >
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-[#1a1a1a]">
+              <span className="text-[12px] font-medium text-white">
+                {pickText(UI_TEXT.controls, language)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileControlsOpen(false)}
+                aria-label="Close controls"
+                className="p-1 rounded hover:bg-[#1a1a1a] text-[#a3a3a3] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {controlsContent}
+          </div>
+        </div>
+      )}
+
+      {/* Slide-over graded practice drawer */}
+      <PracticeDrawer module={module} />
     </div>
   )
 }

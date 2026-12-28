@@ -80,7 +80,7 @@ const NonHomogeneousCanvas: React.FC = () => {
 const NonHomogeneousControls: React.FC = () => {
   const { zeta, omega0, omega, F0, setField } = useNhStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <button
         type="button"
         onClick={() => setField({ zeta: 0, omega0: 2.0, omega: 2.0, F0: 1.5 })}

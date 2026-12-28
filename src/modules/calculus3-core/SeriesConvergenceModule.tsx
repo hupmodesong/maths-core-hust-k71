@@ -6,7 +6,7 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 
 type SeriesId = 'pseries' | 'geometric' | 'alternating' | 'harmonic'
 
-const useSeriesStore = create<{
+export const useSeriesStore = create<{
   id: SeriesId
   p: number
   r: number
@@ -109,7 +109,7 @@ const SeriesControls: React.FC = () => {
     { id: 'alternating', label: 'Alternating: Σ (−1)ⁿ⁻¹/n' },
   ]
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1">
         {list.map((s) => (
           <button

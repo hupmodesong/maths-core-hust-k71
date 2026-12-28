@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import type { AppLanguage } from '../types/curriculum'
 
 const safeStorage = createJSONStorage(() => ({
   getItem: (name: string) => {
@@ -44,6 +45,7 @@ export interface ProgressBackup {
   version: 1
   exportedAt: string
   completedStepIds: Record<string, boolean>
+  completedChallengeIds?: Record<string, boolean>
   solvedProblemIds: Record<string, boolean>
   masteredFormulaIds: Record<string, boolean>
   studyNotes: Record<string, string>
@@ -55,12 +57,17 @@ export interface ProgressBackup {
 interface AppState {
   /** Pure-black 3B1B studio is permanently dark. */
   theme: ThemeMode
+  language: AppLanguage
+  storyBarOpen: boolean
+  practiceDrawerOpen: boolean
+  courseIntroOpen: boolean
   beginnerMode: boolean
   sidebarGrouping: SidebarGrouping
   sidebarOpen: boolean
   inspectorTab: InspectorTab
   inspectorCollapsed: boolean
   controlsDrawerOpen: boolean
+  mobileControlsOpen: boolean
   commandPaletteOpen: boolean
   activeWorkspaceTab: WorkspaceTab
   viewMode: AppViewMode
@@ -68,6 +75,7 @@ interface AppState {
   activeModuleId: string
   hoveredTermId: string | null
   completedStepIds: Record<string, boolean>
+  completedChallengeIds: Record<string, boolean>
   solvedProblemIds: Record<string, boolean>
   masteredFormulaIds: Record<string, boolean>
   studyNotes: Record<string, string>
@@ -75,6 +83,14 @@ interface AppState {
 
   toggleTheme: () => void
   setTheme: (theme: ThemeMode) => void
+  setLanguage: (lang: AppLanguage) => void
+  toggleLanguage: () => void
+  toggleStoryBar: () => void
+  setStoryBarOpen: (open: boolean) => void
+  setPracticeDrawerOpen: (open: boolean) => void
+  togglePracticeDrawer: () => void
+  toggleCourseIntro: () => void
+  setCourseIntroOpen: (open: boolean) => void
   toggleBeginnerMode: () => void
   setSidebarGrouping: (grouping: SidebarGrouping) => void
   toggleSidebar: () => void
@@ -84,6 +100,7 @@ interface AppState {
   setInspectorCollapsed: (collapsed: boolean) => void
   toggleControlsDrawer: () => void
   setControlsDrawerOpen: (open: boolean) => void
+  setMobileControlsOpen: (open: boolean) => void
   setCommandPaletteOpen: (open: boolean) => void
   setActiveWorkspaceTab: (tab: WorkspaceTab) => void
   setViewMode: (mode: AppViewMode) => void
@@ -91,6 +108,7 @@ interface AppState {
   selectCourse: (courseCode: string, defaultModuleId: string) => void
   selectModule: (moduleId: string) => void
   toggleGuidedStep: (stepId: string) => void
+  markChallengeSolved: (challengeId: string, solved?: boolean) => void
   markProblemSolved: (problemId: string, solved?: boolean) => void
   markFormulaMastered: (moduleId: string, mastered?: boolean) => void
   setStudyNote: (moduleId: string, note: string) => void
@@ -109,19 +127,26 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       theme: 'dark',
+      language: 'en',
+      storyBarOpen: true,
+      practiceDrawerOpen: false,
+      courseIntroOpen: true,
       beginnerMode: true,
       sidebarGrouping: 'semester',
-      sidebarOpen: true,
+      sidebarOpen:
+        typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
       inspectorTab: 'learn',
       inspectorCollapsed: false,
       controlsDrawerOpen: true,
+      mobileControlsOpen: false,
       commandPaletteOpen: false,
       activeWorkspaceTab: 'learn',
-      viewMode: 'module',
+      viewMode: 'overview',
       activeCourseCode: 'MI1111E',
       activeModuleId: 'limits-epsilon-delta',
       hoveredTermId: null,
       completedStepIds: {},
+      completedChallengeIds: {},
       solvedProblemIds: {},
       masteredFormulaIds: {},
       studyNotes: {},
@@ -129,6 +154,18 @@ export const useAppStore = create<AppState>()(
 
       toggleTheme: () => set({ theme: 'dark' }),
       setTheme: () => set({ theme: 'dark' }),
+      setLanguage: (language) => set({ language }),
+      toggleLanguage: () =>
+        set((s) => ({ language: s.language === 'en' ? 'vi' : 'en' })),
+      toggleStoryBar: () =>
+        set((s) => ({ storyBarOpen: !s.storyBarOpen })),
+      setStoryBarOpen: (storyBarOpen) => set({ storyBarOpen }),
+      setPracticeDrawerOpen: (practiceDrawerOpen) => set({ practiceDrawerOpen }),
+      togglePracticeDrawer: () =>
+        set((s) => ({ practiceDrawerOpen: !s.practiceDrawerOpen })),
+      toggleCourseIntro: () =>
+        set((s) => ({ courseIntroOpen: !s.courseIntroOpen })),
+      setCourseIntroOpen: (courseIntroOpen) => set({ courseIntroOpen }),
       toggleBeginnerMode: () =>
         set((s) => ({ beginnerMode: !s.beginnerMode })),
       setSidebarGrouping: (sidebarGrouping) => set({ sidebarGrouping }),
@@ -145,6 +182,7 @@ export const useAppStore = create<AppState>()(
       toggleControlsDrawer: () =>
         set((s) => ({ controlsDrawerOpen: !s.controlsDrawerOpen })),
       setControlsDrawerOpen: (controlsDrawerOpen) => set({ controlsDrawerOpen }),
+      setMobileControlsOpen: (mobileControlsOpen) => set({ mobileControlsOpen }),
       setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
       setActiveWorkspaceTab: (activeWorkspaceTab) => set({ activeWorkspaceTab }),
       setViewMode: (viewMode) => set({ viewMode }),
@@ -169,6 +207,13 @@ export const useAppStore = create<AppState>()(
           completedStepIds: {
             ...s.completedStepIds,
             [stepId]: !s.completedStepIds[stepId],
+          },
+        })),
+      markChallengeSolved: (challengeId, solved = true) =>
+        set((s) => ({
+          completedChallengeIds: {
+            ...s.completedChallengeIds,
+            [challengeId]: solved,
           },
         })),
       markProblemSolved: (problemId, solved = true) =>
@@ -213,6 +258,7 @@ export const useAppStore = create<AppState>()(
           version: 1,
           exportedAt: new Date().toISOString(),
           completedStepIds: s.completedStepIds,
+          completedChallengeIds: s.completedChallengeIds,
           solvedProblemIds: s.solvedProblemIds,
           masteredFormulaIds: s.masteredFormulaIds,
           studyNotes: s.studyNotes,
@@ -233,6 +279,11 @@ export const useAppStore = create<AppState>()(
               parsed.completedStepIds && typeof parsed.completedStepIds === 'object'
                 ? { ...s.completedStepIds, ...parsed.completedStepIds }
                 : s.completedStepIds,
+            completedChallengeIds:
+              parsed.completedChallengeIds &&
+              typeof parsed.completedChallengeIds === 'object'
+                ? { ...s.completedChallengeIds, ...parsed.completedChallengeIds }
+                : s.completedChallengeIds,
             solvedProblemIds:
               parsed.solvedProblemIds && typeof parsed.solvedProblemIds === 'object'
                 ? { ...s.solvedProblemIds, ...parsed.solvedProblemIds }
@@ -260,6 +311,10 @@ export const useAppStore = create<AppState>()(
       name: 'maths_core_hust_k71_v3',
       storage: safeStorage,
       partialize: (s) => ({
+        language: s.language,
+        storyBarOpen: s.storyBarOpen,
+        courseIntroOpen: s.courseIntroOpen,
+        viewMode: s.viewMode,
         beginnerMode: s.beginnerMode,
         sidebarGrouping: s.sidebarGrouping,
         sidebarOpen: s.sidebarOpen,
@@ -268,23 +323,38 @@ export const useAppStore = create<AppState>()(
         activeCourseCode: s.activeCourseCode,
         activeModuleId: s.activeModuleId,
         completedStepIds: s.completedStepIds,
+        completedChallengeIds: s.completedChallengeIds,
         solvedProblemIds: s.solvedProblemIds,
         masteredFormulaIds: s.masteredFormulaIds,
         studyNotes: s.studyNotes,
         bookmarks: s.bookmarks,
       }),
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<AppState> & {
-          activeWorkspaceTab?: string
-        }
-        return {
-          ...currentState,
-          ...persisted,
-          theme: 'dark',
-          activeWorkspaceTab: normalizeWorkspaceTab(persisted.activeWorkspaceTab),
-          hoveredTermId: null,
-          viewMode: 'module',
-        }
+    const persisted = (persistedState ?? {}) as Partial<AppState> & {
+      activeWorkspaceTab?: string
+    }
+    const isNarrow =
+      typeof window !== 'undefined' && window.innerWidth < 1024
+    return {
+      ...currentState,
+      ...persisted,
+      theme: 'dark',
+      language: persisted.language === 'vi' ? 'vi' : 'en',
+      storyBarOpen: persisted.storyBarOpen ?? true,
+      courseIntroOpen: persisted.courseIntroOpen ?? true,
+      practiceDrawerOpen: false,
+      completedChallengeIds:
+        persisted.completedChallengeIds &&
+        typeof persisted.completedChallengeIds === 'object'
+          ? persisted.completedChallengeIds
+          : {},
+      sidebarOpen: isNarrow ? false : (persisted.sidebarOpen ?? currentState.sidebarOpen),
+      activeWorkspaceTab: normalizeWorkspaceTab(persisted.activeWorkspaceTab),
+      hoveredTermId: null,
+      viewMode: persisted.viewMode === 'module' || persisted.viewMode === 'overview'
+        ? persisted.viewMode
+        : 'overview',
+    }
       },
     },
   ),

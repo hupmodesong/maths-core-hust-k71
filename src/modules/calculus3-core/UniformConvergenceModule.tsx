@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -19,7 +19,7 @@ interface UcState {
   setField: (patch: Partial<UcState>) => void
 }
 
-const useUcStore = create<UcState>((set) => ({
+export const useUcStore = create<UcState>((set) => ({
   presetId: 'xn-power',
   n: 6,
   eps: 0.25,
@@ -28,19 +28,37 @@ const useUcStore = create<UcState>((set) => ({
 
 const UcCanvas: React.FC = () => {
   const { presetId, n, eps } = useUcStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
   const res = evalUniformConvPreset(presetId, n)
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      const cur = useUcStore.getState().n
+      useUcStore.getState().setField({ n: cur >= 30 ? 1 : cur + 1 })
+    }, Math.round(320 / speed))
+    return () => window.clearInterval(timer)
+  }, [playing, speed])
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1a1a1a' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1a1a1a' }}>
         <KaTeXBlock math={res.latex} displayMode throttleMs={0} />
       </div>
 
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           key={presetId}
           initialScale={220}
           initialOffset={[0.5, 0.35]}
+          animation={{
+            playing,
+            onToggle: () => setPlaying((p) => !p),
+            speed,
+            onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+            label: 'n → ∞',
+          }}
           legendItems={[
             { label: `f_${n}(x)`, style: 'sky' },
             { label: 'Pointwise limit f(x)', style: 'amber' },
@@ -106,7 +124,7 @@ const UcCanvas: React.FC = () => {
 const UcControls: React.FC = () => {
   const { presetId, n, eps, setField } = useUcStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
         <div className="text-[11.5px] text-[#737373]">Function sequence</div>
         {PRESET_LIST.map((p) => (

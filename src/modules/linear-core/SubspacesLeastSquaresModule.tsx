@@ -14,7 +14,7 @@ interface LsqState {
   reset: () => void
 }
 
-const useLsqStore = create<LsqState>((set) => ({
+export const useLsqStore = create<LsqState>((set) => ({
   ys: [0.2, 0.9, 1.8, 2.2],
   setY: (idx, val) =>
     set((s) => {
@@ -32,7 +32,7 @@ const LsqCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`A^T A \\hat{\\mathbf{x}} = A^T \\mathbf{b} \\implies \\hat{y} = ${fit.c0.toFixed(3)} ${fit.c1 >= 0 ? '+' : '-'} ${Math.abs(fit.c1).toFixed(3)}x`}
           displayMode
@@ -103,7 +103,7 @@ const LsqCanvas: React.FC = () => {
 
       {/* Four Fundamental Subspaces + Orthogonality Proof Strip */}
       <div
-        className="px-4 py-3 border-t grid grid-cols-2 lg:grid-cols-5 gap-2 text-[11px] font-mono-num"
+        className="px-3 py-1.5 border-t grid grid-cols-2 lg:grid-cols-5 gap-2 text-[11px] font-mono-num"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="p-2 rounded border" style={{ borderColor: '#1f1f1f' }}>
@@ -137,7 +137,7 @@ const LsqControls: React.FC = () => {
   const { ys, setY, reset } = useLsqStore()
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-2.5">
         <div className="text-[11.5px] text-[#737373]">
           Target vector b = (y₁, y₂, y₃, y₄)

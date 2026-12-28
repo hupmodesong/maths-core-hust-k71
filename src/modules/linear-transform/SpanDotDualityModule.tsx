@@ -42,7 +42,7 @@ const PRESETS: MathPreset<SpanDotState>[] = [
   },
 ]
 
-const useSdStore = create<
+export const useSdStore = create<
   SpanDotState & {
     activePresetId: string
     setMode: (m: 'span' | 'dot') => void

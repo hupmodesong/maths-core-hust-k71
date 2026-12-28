@@ -103,7 +103,7 @@ const ComplexNumbersCanvas: React.FC = () => {
 const ComplexNumbersControls: React.FC = () => {
   const { n, r, phiDeg, setField } = useCxStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Root degree n" value={n} min={2} max={12} step={1} onChange={(v) => setField({ n: Math.round(v) })} />
       <ScrubbableNumberInput label="Modulus r" value={r} min={0.4} max={2.4} step={0.1} onChange={(v) => setField({ r: v })} />
       <ScrubbableNumberInput label="Angle φ (deg)" value={phiDeg} min={-180} max={180} step={5} onChange={(v) => setField({ phiDeg: v })} />

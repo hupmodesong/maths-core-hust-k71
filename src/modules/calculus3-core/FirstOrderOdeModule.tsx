@@ -1,10 +1,10 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useOde1Store = create<{
+export const useOde1Store = create<{
   y0: number
   k: number
   setField: (patch: Partial<{ y0: number; k: number }>) => void
@@ -16,14 +16,34 @@ const useOde1Store = create<{
 
 // y' = -k*y + sin(x)
 const FirstOrderOdeCanvas: React.FC = () => {
-  const { y0, k } = useOde1Store()
+  const { y0, k, setField } = useOde1Store()
   const slope = (x: number, y: number) => -k * y + Math.sin(x)
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'ode1-y0',
+        x: 0,
+        y: y0,
+        color: 'emerald',
+        label: `y(0)=${y0.toFixed(2)}`,
+        axisLock: 'y',
+        onDrag: (_wx, wy) =>
+          setField({ y0: Number(Math.max(-2.5, Math.min(2.5, wy)).toFixed(2)) }),
+      },
+    ],
+    [y0, setField],
+  )
 
   return (
     <div className="flex-1 min-h-[380px]">
       <PlotCanvas2D
         initialScale={58}
         initialOffset={[2, 0]}
+        dragHandles={dragHandles}
+        probeReadout={(wx, wy) => [
+          { label: "y'(x,y)", value: slope(wx, wy).toFixed(2), accent: 'sky' },
+        ]}
         hudItems={[
           { label: 'ODE', value: `y' + ${k.toFixed(1)}y = sin(x)`, accent: 'sky' },
           { label: 'μ(x) = e^{∫P dx}', value: `e^{${k.toFixed(1)}x}`, accent: 'amber' },
@@ -84,7 +104,7 @@ const FirstOrderOdeCanvas: React.FC = () => {
 const FirstOrderOdeControls: React.FC = () => {
   const { y0, k, setField } = useOde1Store()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Initial y(0)" value={y0} min={-2.2} max={2.2} step={0.1} onChange={(v) => setField({ y0: v })} />
       <ScrubbableNumberInput label="Damping k" value={k} min={0.1} max={3.0} step={0.1} onChange={(v) => setField({ k: v })} />
     </div>

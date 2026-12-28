@@ -124,9 +124,9 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
       </Mafs>
 
       {(topLeftBanner || (hudItems && hudItems.length > 0)) && (
-        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+        <div className="absolute top-2 left-2 right-2 flex flex-wrap items-start justify-between gap-1.5 pointer-events-none">
           {topLeftBanner ? (
-            <div className="max-w-[min(100%,26rem)] min-w-0">
+            <div className="max-w-[min(100%,24rem)] min-w-0">
               {topLeftBanner}
             </div>
           ) : (
@@ -135,7 +135,7 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
 
           {hudItems && hudItems.length > 0 && (
             <div
-              className="glass-panel max-w-full rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1.5 space-y-0.5 shadow-sm shrink-0"
+              className="glass-panel max-w-full rounded border px-2 py-1 space-y-0.5 shrink-0"
               style={{
                 borderColor: 'var(--border-grid)',
               }}
@@ -143,7 +143,7 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
               {hudItems.map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-2.5 sm:gap-3 font-mono-num text-[10px] sm:text-[11px]"
+                  className="flex items-center justify-between gap-2 font-mono-num text-[10px]"
                 >
                   <span style={{ color: 'var(--fg-secondary)' }}>{item.label}</span>
                   <span
@@ -163,19 +163,19 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
         </div>
       )}
 
-      <div className="absolute bottom-3 right-3 pointer-events-auto">
+      <div className="absolute bottom-2 right-2 pointer-events-auto">
         <button
           type="button"
           onClick={() => setViewKey((k) => k + 1)}
           title="Reset 2D View"
           aria-label="Reset 2D View"
-          className="glass-panel p-1.5 rounded-lg border cursor-pointer hover:bg-[var(--bg-hover)] transition-colors shadow-sm"
+          className="glass-panel p-1 rounded border cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
           style={{
             borderColor: 'var(--border-grid)',
             color: 'var(--fg-secondary)',
           }}
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3 h-3" />
         </button>
       </div>
     </div>

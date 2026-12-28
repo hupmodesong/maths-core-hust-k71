@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import {
@@ -7,10 +7,11 @@ import {
   taylorLagrangeBound,
   type TaylorTargetId,
 } from '../../math/calculusTechniques'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
-const useTaylorStore = create<{
+export const useTaylorStore = create<{
   target: TaylorTargetId
   degree: number
   probeX: number
@@ -23,17 +24,62 @@ const useTaylorStore = create<{
 }))
 
 const TaylorMaclaurinCanvas: React.FC = () => {
-  const { target, degree, probeX } = useTaylorStore()
+  const { target, degree, probeX, setField } = useTaylorStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
   const exact = evalTaylorTarget(target, probeX)
   const approx = evalTaylorPoly(target, probeX, degree)
   const err = Math.abs(exact - approx)
   const bound = taylorLagrangeBound(target, probeX, degree)
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      const cur = useTaylorStore.getState().degree
+      useTaylorStore.getState().setField({ degree: cur >= 11 ? 1 : cur + 1 })
+    }, Math.round(900 / speed))
+    return () => window.clearInterval(timer)
+  }, [playing, speed])
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'taylor-x',
+        x: probeX,
+        y: Number.isFinite(exact) ? Math.max(-6, Math.min(6, exact)) : 0,
+        color: 'amber',
+        label: `x=${probeX.toFixed(2)}`,
+        axisLock: 'x',
+        onDrag: (wx) =>
+          setField({ probeX: Number(Math.max(-4.5, Math.min(4.5, wx)).toFixed(2)) }),
+      },
+    ],
+    [probeX, exact, setField],
+  )
 
   return (
     <div className="flex-1 min-h-[380px]">
       <PlotCanvas2D
         initialScale={52}
         initialOffset={[0, 0]}
+        dragHandles={dragHandles}
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: 'Step N',
+        }}
+        probeReadout={(wx) => {
+          const yE = evalTaylorTarget(target, wx)
+          const yA = evalTaylorPoly(target, wx, degree)
+          if (!Number.isFinite(yE) || !Number.isFinite(yA)) return null
+          return [
+            { label: 'f(x)', value: yE.toFixed(2), accent: 'emerald' },
+            { label: `T${degree}`, value: yA.toFixed(2), accent: 'sky' },
+            { label: 'err', value: Math.abs(yE - yA).toExponential(1), accent: 'amber' },
+          ]
+        }}
         legendItems={[
           { label: 'Exact f(x)', style: 'solid' },
           { label: `Taylor T_${degree}(x)`, style: 'sky' },
@@ -123,29 +169,24 @@ const TaylorMaclaurinCanvas: React.FC = () => {
 
 const TaylorMaclaurinControls: React.FC = () => {
   const { target, degree, probeX, setField } = useTaylorStore()
-  const targets: { id: TaylorTargetId; label: string }[] = [
-    { id: 'sin', label: 'sin(x)' },
-    { id: 'cos', label: 'cos(x)' },
-    { id: 'exp', label: 'eˣ' },
-    { id: 'ln1px', label: 'ln(1 + x)' },
+  const targets: { id: TaylorTargetId; latex: string; icon: React.ReactNode }[] = [
+    { id: 'sin', latex: '\\sin x', icon: PresetIcons.curveSin('#58C4DD') },
+    { id: 'cos', latex: '\\cos x', icon: PresetIcons.curveCos('#58C4DD') },
+    { id: 'exp', latex: 'e^x', icon: PresetIcons.curveExp('#F4D03F') },
+    { id: 'ln1px', latex: '\\ln(1+x)', icon: PresetIcons.curveLog('#83C167') },
   ]
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-1">
+    <div className="space-y-2.5">
+      <div className="grid grid-cols-2 gap-1.5">
         {targets.map((t) => (
-          <button
+          <VisualPresetButton
             key={t.id}
-            type="button"
+            compact
+            active={target === t.id}
             onClick={() => setField({ target: t.id, probeX: t.id === 'ln1px' ? 0.8 : 2.0 })}
-            className="px-2 py-1.5 rounded-md border font-mono-num text-[12px] cursor-pointer"
-            style={{
-              borderColor: target === t.id ? '#ffffff' : '#1f1f1f',
-              backgroundColor: target === t.id ? '#141414' : '#000000',
-              color: target === t.id ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            {t.label}
-          </button>
+            latex={t.latex}
+            thumbnail={t.icon}
+          />
         ))}
       </div>
       <ScrubbableNumberInput label="Degree N" value={degree} min={0} max={15} step={1} onChange={(v) => setField({ degree: Math.round(v) })} />

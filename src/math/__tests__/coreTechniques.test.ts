@@ -21,10 +21,13 @@ import {
 } from '../multivarOde'
 import {
   evalBanachCobweb,
+  evalGlobalExtremaPreset,
   evalHigherPartialPreset,
   evalImplicitPreset,
   evalJordan2x2,
+  evalLeibnizMix,
   evalLeibnizPreset,
+  evalMultivarLimitPreset,
   evalSequencePreset,
   evalUniformConvPreset,
   evalVectorField2D,
@@ -32,6 +35,7 @@ import {
   findLagrangeMvtPoint,
   leibnizIntegralNumeric,
   lineIntegral2D,
+  snapPointToImplicitCurve,
   solveLeastSquaresLine,
   wallisIntegral,
 } from '../hustCalcExtras'
@@ -231,14 +235,17 @@ describe('Year 1-2 core math engines', () => {
     expect(leibnizIntegralNumeric(1.2).totalDeriv).toBeCloseTo(numDeriv, 3)
   })
 
-  it('verifies Higher-Order Partials, Peano counterexample, Conservative Curl/Line Integrals, and Least Squares', () => {
-    const exp = evalHigherPartialPreset('hust-exp', 0, 0, 0.2, 0.1)
-    expect(exp.fx).toBeCloseTo(2, 6)
-    expect(exp.fy).toBeCloseTo(3, 6)
-    expect(exp.fxx).toBeCloseTo(3, 6)
-    expect(exp.fxy).toBeCloseTo(6, 6)
-    expect(exp.fyy).toBeCloseTo(9, 6)
-    expect(exp.schwarzHolds).toBe(true)
+  it('verifies Higher-Order Partials, Peano counterexample, Taylor1/2, Conservative Curl/Line Integrals, and Least Squares', () => {
+    const wave = evalHigherPartialPreset('trig-wave', 0.4, 0.3, 0.2, 0.1)
+    expect(wave.fxy).toBeCloseTo(wave.fyx, 8)
+    expect(wave.schwarzHolds).toBe(true)
+    expect(wave.evalTaylor1(0.4, 0.3)).toBeCloseTo(wave.f, 8)
+    expect(wave.evalTaylor2(0.6, 0.4)).toBeCloseTo(wave.taylor2, 6)
+
+    const bump = evalHigherPartialPreset('gaussian-bump', 0, 0, 0.1, 0.1)
+    expect(bump.f).toBeCloseTo(2, 6)
+    expect(bump.fxx).toBeCloseTo(-2, 6)
+    expect(bump.fyy).toBeCloseTo(-2, 6)
 
     const peano = evalHigherPartialPreset('peano', 0, 0, 0.1, 0.1)
     expect(peano.fxy).toBe(-1)
@@ -290,5 +297,78 @@ describe('Year 1-2 core math engines', () => {
     expect(j.isDefective).toBe(true)
     expect(j.chResidualNorm).toBeCloseTo(0, 8)
     expect(j.Ak[0][1]).toBeCloseTo(12, 6)
+  })
+
+  it('verifies Leibniz 2-slot mixer, multivariable limits, global extrema, curve snapping, and RREF det tracking', () => {
+    // (x^2 * e^x)^(3) = x^2 e^x + 6x e^x + 6 e^x at x=0 -> 6
+    const mix = evalLeibnizMix('x2', 'exp', 3)
+    expect(mix.evalDn(0)).toBeCloseTo(6, 6)
+    expect(mix.terms.filter((t) => t.alive)).toHaveLength(3)
+    expect(mix.terms[3].alive).toBe(false)
+
+    // (x * sin x)^(2) = -x sin x + 2 cos x at x=0 -> 2
+    const xsin = evalLeibnizMix('x', 'sin', 2)
+    expect(xsin.evalDn(0)).toBeCloseTo(2, 6)
+    expect(xsin.terms.filter((t) => t.alive)).toHaveLength(2)
+
+    // Multivariable limits & differentiability
+    const sr = evalMultivarLimitPreset('saddle-ratio')
+    expect(sr.limitExists).toBe(false)
+    expect(sr.limitAlongLine(1)).toBeCloseTo(0.5, 6)
+    expect(sr.limitAlongLine(-1)).toBeCloseTo(-0.5, 6)
+
+    const pt = evalMultivarLimitPreset('parabola-trap')
+    expect(pt.limitExists).toBe(false)
+    expect(pt.limitAlongLine(5)).toBe(0)
+    expect(pt.limitAlongParabola(1)).toBeCloseTo(0.5, 6)
+
+    const sq = evalMultivarLimitPreset('squeeze-cont')
+    expect(sq.limitExists).toBe(true)
+    expect(sq.continuousAtOrigin).toBe(true)
+
+    const pnd = evalMultivarLimitPreset('partials-not-diff')
+    expect(pnd.partialsExistAtOrigin).toBe(true)
+    expect(pnd.differentiableAtOrigin).toBe(false)
+
+    // Global extrema on closed bounded domains
+    const tri = evalGlobalExtremaPreset('triangle-cubic')
+    expect(tri.globalMax.z).toBeGreaterThan(tri.globalMin.z)
+    expect(tri.globalMax.kind).toBe('interior')
+
+    // Implicit curve Newton snapping
+    for (const preset of ['circle', 'tilted-ellipse', 'folium', 'hust-arctan'] as const) {
+      const start: [number, number] =
+        preset === 'circle' ? [1.2, 1.3] : preset === 'tilted-ellipse' ? [1.2, 0.9] : preset === 'folium' ? [1.3, 1.6] : [-0.9, 0.1]
+      const [sx, sy] = snapPointToImplicitCurve(preset, start[0], start[1])
+      expect(Math.abs(evalImplicitPreset(preset, sx, sy).F)).toBeLessThan(1e-4)
+    }
+
+    // RREF determinant tracking: detCurrent == cumulativeScale * detOriginal at every step
+    const r2 = computeRrefSteps(
+      [
+        [0, 2, 4],
+        [2, 1, 5],
+      ],
+      2,
+    )
+    expect(r2.detOriginal).toBeCloseTo(-4, 6)
+    for (const st of r2.steps) {
+      expect(st.detCurrent).toBeCloseTo(st.cumulativeScale * r2.detOriginal, 5)
+    }
+    expect(r2.steps.some((s) => s.opType === 'swap' && s.detFactor === -1)).toBe(true)
+    expect(r2.steps.some((s) => s.opType === 'scale')).toBe(true)
+
+    const r3 = computeRrefSteps(
+      [
+        [2, 1, -1, 8],
+        [-3, -1, 2, -11],
+        [-2, 1, 2, -3],
+      ],
+      3,
+    )
+    for (const st of r3.steps) {
+      expect(st.detCurrent).toBeCloseTo(st.cumulativeScale * r3.detOriginal, 4)
+    }
+    expect(r3.steps.some((s) => s.opType === 'shear' && s.detFactor === 1)).toBe(true)
   })
 })

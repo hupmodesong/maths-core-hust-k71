@@ -85,14 +85,14 @@ const OdeMethodsCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b space-y-1.5 text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b space-y-1.5 text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock math={`\\textcolor{#58C4DD}{${spec.eqLatex}} \\qquad\\Longrightarrow\\qquad \\textcolor{#83C167}{${spec.solLatex}}`} displayMode throttleMs={0} />
         <div className="text-[0.88em] text-[#a3a3a3]">
           <KaTeXBlock math={spec.trickLatex} throttleMs={0} />
         </div>
       </div>
 
-      <div className="flex-1 min-h-[340px]">
+      <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           initialScale={56}
           initialOffset={[1.2, 0.8]}
@@ -166,7 +166,7 @@ const OdeMethodsCanvas: React.FC = () => {
 const OdeMethodsControls: React.FC = () => {
   const { family, y0, setField } = useOdeMethodsStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1">
         <div className="font-mono-num text-[10px] text-[#666666]">
           First-Order ODE Family

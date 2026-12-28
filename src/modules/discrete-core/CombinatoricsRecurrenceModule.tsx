@@ -38,7 +38,7 @@ const RecurrenceCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`a_n = \\textcolor{#58C4DD}{${c1}}a_{n-1} + \\textcolor{#F4D03F}{${c2}}a_{n-2} \\implies r^2 - (${c1})r - (${c2}) = 0`}
           displayMode
@@ -77,7 +77,7 @@ const RecurrenceCanvas: React.FC = () => {
 const RecurrenceControls: React.FC = () => {
   const { c1, c2, setField } = useRecStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="c₁ (a_{n-1})" value={c1} min={-2} max={3} step={0.5} onChange={(v) => setField({ c1: v })} />
       <ScrubbableNumberInput label="c₂ (a_{n-2})" value={c2} min={-2} max={2} step={0.5} onChange={(v) => setField({ c2: v })} />
       <button

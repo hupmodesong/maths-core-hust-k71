@@ -1,9 +1,9 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { centralDerivative, compileSafeExpr, exprToLatex, type ScalarFn } from '../../math/calculus'
 import { fmtNum } from '../../math/constants'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { FormulaInputBox } from '../../components/primitives/FormulaInputBox'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
@@ -95,11 +95,52 @@ export const useDerivStore = create<
 
 const DerivCanvas: React.FC = () => {
   const st = useDerivStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
 
   const f = st.compiledFn
   const df = (x: number) => centralDerivative(f, x)
   const secant = (f(st.x0 + st.dx) - f(st.x0)) / Math.max(1e-4, st.dx)
   const exactSlope = df(st.x0)
+
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, (now - last) / 1000)
+      last = now
+      const cur = useDerivStore.getState().dx
+      const next = cur <= 0.025 ? 1.4 : Math.max(0.02, cur - dt * 0.45 * speed)
+      useDerivStore.getState().setVal('dx', Number(next.toFixed(3)))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
+
+  const dragHandles = useMemo<PlotDragHandle[]>(() => {
+    if (st.tab !== 'zoom') return []
+    return [
+      {
+        id: 'der-x0',
+        x: st.x0,
+        y: f(st.x0),
+        color: 'sky',
+        label: `x₀=${fmtNum(st.x0, 2)}`,
+        onDrag: (wx) => st.setVal('x0', Number(Math.max(-3, Math.min(3, wx)).toFixed(2))),
+      },
+      {
+        id: 'der-h',
+        x: st.x0 + st.dx,
+        y: f(st.x0 + st.dx),
+        color: 'amber',
+        label: `h=${fmtNum(st.dx, 2)}`,
+        onDrag: (wx) =>
+          st.setVal('dx', Number(Math.max(0.02, Math.min(2.2, Math.abs(wx - st.x0))).toFixed(2))),
+      },
+    ]
+  }, [st.tab, st.x0, st.dx, f])
 
   const bannerTex =
     st.tab === 'zoom'
@@ -112,7 +153,7 @@ const DerivCanvas: React.FC = () => {
 
   const bannerExplain =
     st.tab === 'zoom'
-      ? 'Secant slope Δf/dx over the amber triangle snaps onto the true tangent slope f\'(x₀) as dx → 0.'
+      ? 'Drag x₀ or step h directly on the curve: the amber secant snaps onto the exact tangent f\'(x₀) as h → 0.'
       : st.tab === 'power'
         ? 'Growing a square of side x adds two amber strips (2x·dx) while the rose corner (dx)² vanishes relative to dx.'
         : st.tab === 'product'
@@ -123,6 +164,27 @@ const DerivCanvas: React.FC = () => {
     <PlotCanvas2D
       showGrid={st.tab === 'zoom'}
       initialScale={st.tab === 'zoom' ? 68 : 80}
+      dragHandles={dragHandles}
+      animation={{
+        playing,
+        onToggle: () => setPlaying((p) => !p),
+        speed,
+        onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+        label: 'h → 0',
+      }}
+      probeReadout={
+        st.tab === 'zoom'
+          ? (wx) => {
+              const y = f(wx)
+              const s = df(wx)
+              if (!Number.isFinite(y) || !Number.isFinite(s)) return null
+              return [
+                { label: 'f(x)', value: fmtNum(y, 2), accent: 'sky' },
+                { label: "f'(x)", value: fmtNum(s, 2), accent: 'emerald' },
+              ]
+            }
+          : undefined
+      }
       topLeftBanner={<GraphFormulaCard latex={bannerTex} explanation={bannerExplain} />}
       hudItems={
         st.tab === 'zoom'
@@ -159,10 +221,12 @@ const DerivCanvas: React.FC = () => {
               { label: 'Higher-Order Corner (dx²)', style: 'rose' },
             ]
       }
-      draw={({ ctx, width, height, theme, toScreen, toWorld }) => {
+      draw={({ ctx, width, height, theme, hoveredTermId, toScreen, toWorld }) => {
         if (st.tab === 'zoom') {
           const [xMin] = toWorld(0, 0)
           const [xMax] = toWorld(width, 0)
+          const hlFp = hoveredTermId === 'dg-fp'
+          const hlH = hoveredTermId === 'dg-h'
           const plot = (fn: (x: number) => number, color: string, lw: number) => {
             ctx.strokeStyle = color
             ctx.lineWidth = lw
@@ -184,14 +248,14 @@ const DerivCanvas: React.FC = () => {
             ctx.stroke()
           }
           plot(f, theme.sky, 2.5)
-          plot(df, theme.emerald, 1.8)
+          plot(df, theme.emerald, hlFp ? 3.2 : 1.8)
 
           const x1 = st.x0
           const x2 = st.x0 + st.dx
           const [lx1, ly1] = toScreen(x1 - 2, f(x1) - 2 * secant)
           const [lx2, ly2] = toScreen(x2 + 2, f(x2) + 2 * secant)
           ctx.strokeStyle = theme.amber
-          ctx.lineWidth = 2
+          ctx.lineWidth = hlFp || hlH ? 3 : 2
           ctx.beginPath()
           ctx.moveTo(lx1, ly1)
           ctx.lineTo(lx2, ly2)

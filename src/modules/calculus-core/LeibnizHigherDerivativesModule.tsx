@@ -1,79 +1,260 @@
-import React from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
-import { evalLeibnizPreset, type LeibnizPresetId } from '../../math/hustCalcExtras'
+import {
+  evalLeibnizMix,
+  type LeibnizUId,
+  type LeibnizVId,
+} from '../../math/hustCalcExtras'
 
-const PRESET_META: { id: LeibnizPresetId; label: string; sub: string }[] = [
-  { id: 'exp-linear-partial', label: '(x+1)e^(x+3y)', sub: '∂ⁿf/∂xⁿ (y fixed)' },
-  { id: 'quad-exp', label: 'x² e^(2x)', sub: 'Degree-2 polynomial cutoff' },
-  { id: 'linear-sin', label: 'x sin(x)', sub: 'Phase shift +π/2 per step' },
-  { id: 'log-linear', label: 'ln(1 + x)', sub: 'Factorial Maclaurin pattern' },
+const U_OPTIONS: { id: LeibnizUId; latex: string; icon: React.ReactNode }[] = [
+  { id: 'x', latex: 'x', icon: PresetIcons.curveLine('#58C4DD') },
+  { id: 'x-plus-1', latex: 'x+1', icon: PresetIcons.curveLine('#58C4DD') },
+  { id: 'x2', latex: 'x^2', icon: PresetIcons.curvePoly2('#58C4DD') },
+  { id: 'x3', latex: 'x^3', icon: PresetIcons.curvePoly3('#58C4DD') },
 ]
 
+const V_OPTIONS: { id: LeibnizVId; latex: string; icon: React.ReactNode }[] = [
+  { id: 'exp', latex: 'e^x', icon: PresetIcons.curveExp('#F4D03F') },
+  { id: 'exp2x', latex: 'e^{2x}', icon: PresetIcons.curveExp('#F4D03F') },
+  { id: 'sin', latex: '\\sin x', icon: PresetIcons.curveSin('#F4D03F') },
+  { id: 'cos', latex: '\\cos x', icon: PresetIcons.curveCos('#F4D03F') },
+  { id: 'ln1px', latex: '\\ln(1+x)', icon: PresetIcons.curveLog('#83C167') },
+]
+
+const TERM_COLORS = ['#58C4DD', '#83C167', '#F4D03F', '#9A72AC', '#5CD0B3']
+
 interface LeibnizState {
-  presetId: LeibnizPresetId
+  uId: LeibnizUId
+  vId: LeibnizVId
   n: number
-  yFixed: number
-  setPresetId: (id: LeibnizPresetId) => void
-  setN: (n: number) => void
-  setYFixed: (y: number) => void
+  isPlaying: boolean
+  activeTermK: number | null
+  showFactors: boolean
+  setField: (patch: Partial<LeibnizState>) => void
 }
 
 const useLeibnizStore = create<LeibnizState>((set) => ({
-  presetId: 'exp-linear-partial',
-  n: 10,
-  yFixed: 0,
-  setPresetId: (presetId) => set({ presetId }),
-  setN: (n) => set({ n: Math.max(1, Math.min(20, Math.round(n))) }),
-  setYFixed: (yFixed) => set({ yFixed: Math.max(-1, Math.min(1, yFixed)) }),
+  uId: 'x2',
+  vId: 'sin',
+  n: 2,
+  isPlaying: false,
+  activeTermK: null,
+  showFactors: true,
+  setField: (patch) => set(patch),
 }))
 
+const PascalBranchTree: React.FC<{
+  uId: LeibnizUId
+  vId: LeibnizVId
+  n: number
+  activeTermK: number | null
+  onSelectK: (k: number | null) => void
+}> = ({ uId, vId, n, activeTermK, onSelectK }) => {
+  const mix = useMemo(() => evalLeibnizMix(uId, vId, n), [uId, vId, n])
+  const rows = mix.pascalRows
+  const levels = rows.length
+  const W = 560
+  const rowH = 38
+  const padY = 22
+  const H = padY * 2 + (levels - 1) * rowH
+
+  const pos = (lvl: number, k: number): [number, number] => {
+    const spread = Math.min(78, (W - 90) / Math.max(1, levels - 1))
+    const x = W / 2 + (k - lvl / 2) * spread
+    const y = padY + lvl * rowH
+    return [x, y]
+  }
+
+  return (
+    <div className="px-3 py-2 border-b overflow-x-auto" style={{ borderColor: '#1f1f1f', backgroundColor: '#050505' }}>
+      <div className="flex items-center justify-between gap-2 mb-1 px-1">
+        <span className="font-mono-num text-[10px] text-[#737373]">
+          d/dx split tree · <span className="text-[#58C4DD]">↙ u′</span> · <span className="text-[#F4D03F]">↘ v′</span>
+          {n > 5 ? ` (showing levels 0–5 of ${n})` : ''}
+        </span>
+        <span className="font-mono-num text-[10px] text-[#555555]">
+          {mix.terms.filter((t) => t.alive).length} alive / {mix.terms.length} total
+        </span>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[680px] mx-auto block" style={{ minWidth: 360 }}>
+        {/* Edges */}
+        {rows.slice(0, -1).map((row, lvl) =>
+          row.map((node) => {
+            const [x1, y1] = pos(lvl, node.k)
+            const [xR, yR] = pos(lvl + 1, node.k) // differentiate v
+            const [xL, yL] = pos(lvl + 1, node.k + 1) // differentiate u
+            const leftAlive = node.k + 1 <= mix.degreeU
+            const rightAlive = node.alive
+            return (
+              <g key={`e-${lvl}-${node.k}`}>
+                <line
+                  x1={x1}
+                  y1={y1 + 9}
+                  x2={xR}
+                  y2={yR - 9}
+                  stroke={rightAlive ? '#F4D03F' : '#262626'}
+                  strokeWidth={rightAlive ? 1.25 : 1}
+                  strokeOpacity={rightAlive ? 0.65 : 0.4}
+                  strokeDasharray={rightAlive ? undefined : '2 2'}
+                />
+                <line
+                  x1={x1}
+                  y1={y1 + 9}
+                  x2={xL}
+                  y2={yL - 9}
+                  stroke={leftAlive ? '#58C4DD' : '#262626'}
+                  strokeWidth={leftAlive ? 1.25 : 1}
+                  strokeOpacity={leftAlive ? 0.7 : 0.4}
+                  strokeDasharray={leftAlive ? undefined : '2 2'}
+                />
+              </g>
+            )
+          }),
+        )}
+
+        {/* Nodes */}
+        {rows.map((row, lvl) =>
+          row.map((node) => {
+            const [x, y] = pos(lvl, node.k)
+            const isLeaf = lvl === rows.length - 1
+            const selected = isLeaf && lvl === n && activeTermK === node.k
+            const fill = !node.alive
+              ? '#0a0a0a'
+              : selected
+                ? `${TERM_COLORS[node.k % TERM_COLORS.length]}33`
+                : '#111111'
+            const stroke = !node.alive
+              ? '#242424'
+              : selected
+                ? TERM_COLORS[node.k % TERM_COLORS.length]
+                : isLeaf
+                  ? TERM_COLORS[node.k % TERM_COLORS.length]
+                  : '#3a3a3a'
+
+            return (
+              <g
+                key={`n-${lvl}-${node.k}`}
+                style={{ cursor: isLeaf && lvl === n ? 'pointer' : 'default' }}
+                onMouseEnter={() => isLeaf && lvl === n && onSelectK(node.k)}
+                onMouseLeave={() => onSelectK(null)}
+                onClick={() =>
+                  isLeaf && lvl === n && onSelectK(activeTermK === node.k ? null : node.k)
+                }
+              >
+                <rect
+                  x={x - 28}
+                  y={y - 10}
+                  width={56}
+                  height={20}
+                  rx={5}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={selected ? 1.8 : 1}
+                />
+                <text
+                  x={x}
+                  y={y + 3.5}
+                  textAnchor="middle"
+                  fontSize={9}
+                  fontFamily="JetBrains Mono, monospace"
+                  fill={node.alive ? '#e5e5e5' : '#4a4a4a'}
+                  textDecoration={node.alive ? undefined : 'line-through'}
+                >
+                  {node.alive ? `${node.binom > 1 ? `${node.binom}·` : ''}u${node.k}v${lvl - node.k}` : '0'}
+                </text>
+              </g>
+            )
+          }),
+        )}
+      </svg>
+    </div>
+  )
+}
+
 const LeibnizCanvas: React.FC = () => {
-  const { presetId, n, yFixed } = useLeibnizStore()
-  const res = evalLeibnizPreset(presetId, n, yFixed)
-  const aliveCount = res.terms.filter((t) => t.alive).length
+  const { uId, vId, n, isPlaying, activeTermK, showFactors, setField } = useLeibnizStore()
+  const mix = useMemo(() => evalLeibnizMix(uId, vId, n), [uId, vId, n])
+  const aliveTerms = mix.terms.filter((t) => t.alive)
+
+  useEffect(() => {
+    if (!isPlaying) return
+    const timer = window.setInterval(() => {
+      const cur = useLeibnizStore.getState().n
+      if (cur >= 6) {
+        setField({ isPlaying: false })
+      } else {
+        setField({ n: cur + 1 })
+      }
+    }, 1100)
+    return () => window.clearInterval(timer)
+  }, [isPlaying, setField])
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      {/* Live Expansion Formula */}
+      <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math={`${res.fnLatex} \\implies ${res.targetLatex} = ${res.resultLatex}`}
+          math={`\\bigl(\\textcolor{#58C4DD}{${mix.uLatex}}\\,\\textcolor{#F4D03F}{${mix.vLatex}}\\bigr)^{(${n})} = ${mix.resultLatex}`}
           displayMode
           throttleMs={0}
         />
       </div>
 
-      <div className="flex-1 min-h-[280px]">
+      {/* Visual Pascal / Derivative Split Tree */}
+      <PascalBranchTree
+        uId={uId}
+        vId={vId}
+        n={n}
+        activeTermK={activeTermK}
+        onSelectK={(k) => setField({ activeTermK: k })}
+      />
+
+      {/* Synchronized Plot of u, v, terms, and sum (uv)^(n) */}
+      <div className="flex-1 min-h-[250px]">
         <PlotCanvas2D
-          key={presetId}
-          initialScale={presetId === 'linear-sin' ? 42 : 52}
-          initialOffset={presetId === 'log-linear' ? [1.2, 0] : [-0.5, 2]}
+          key={`${uId}-${vId}`}
+          initialScale={46}
+          initialOffset={vId === 'ln1px' ? [1.2, 0] : [0, 0]}
           legendItems={[
-            { label: 'f(x)', style: 'sky' },
-            { label: `d^${n}f/dx^${n} (clamped ±80)`, style: 'amber' },
+            { label: `(uv)^(${n}) sum`, style: 'solid' },
+            ...(showFactors
+              ? [
+                  { label: `u(x)`, style: 'sky' as const },
+                  { label: `v(x)`, style: 'amber' as const },
+                ]
+              : []),
           ]}
           hudItems={[
             { label: 'Order n', value: String(n), accent: 'sky' },
-            { label: 'Surviving terms', value: String(aliveCount), accent: 'emerald' },
-            ...(presetId === 'exp-linear-partial'
-              ? [{ label: 'Slice y', value: yFixed.toFixed(1), accent: 'amber' as const }]
-              : []),
+            { label: 'Alive terms', value: `${aliveTerms.length} / ${mix.terms.length}`, accent: 'emerald' },
           ]}
           draw={({ ctx, width, toScreen, toWorld }) => {
             const [wxMin] = toWorld(0, 0)
             const [wxMax] = toWorld(width, 0)
 
-            const plot = (fn: (x: number) => number, color: string, lineWidth: number) => {
+            const plot = (
+              fn: (x: number) => number,
+              color: string,
+              lineWidth: number,
+              dashed = false,
+              alpha = 1,
+            ) => {
               ctx.save()
               ctx.strokeStyle = color
               ctx.lineWidth = lineWidth
+              ctx.globalAlpha = alpha
+              if (dashed) ctx.setLineDash([5, 4])
               ctx.beginPath()
               let on = false
-              for (let i = 0; i <= 420; i++) {
-                const x = wxMin + (i / 420) * (wxMax - wxMin)
+              for (let i = 0; i <= 360; i++) {
+                const x = wxMin + (i / 360) * (wxMax - wxMin)
                 const y = fn(x)
                 if (!Number.isFinite(y) || Math.abs(y) > 80) {
                   on = false
@@ -83,127 +264,156 @@ const LeibnizCanvas: React.FC = () => {
                 if (!on) {
                   ctx.moveTo(sx, sy)
                   on = true
-                } else {
-                  ctx.lineTo(sx, sy)
-                }
+                } else ctx.lineTo(sx, sy)
               }
               ctx.stroke()
               ctx.restore()
             }
 
-            plot(res.evalF, '#58c4dd', 2.2)
-            plot(res.evalDn, '#f4d03f', 2.0)
-
-            // Highlight x = 0 evaluation marker for f^(n)(0)
-            const y0 = res.evalDn(0)
-            if (Number.isFinite(y0) && Math.abs(y0) <= 80) {
-              const [sx, sy] = toScreen(0, y0)
-              ctx.beginPath()
-              ctx.arc(sx, sy, 5, 0, Math.PI * 2)
-              ctx.fillStyle = '#000000'
-              ctx.fill()
-              ctx.strokeStyle = '#83c167'
-              ctx.lineWidth = 2
-              ctx.stroke()
+            if (showFactors) {
+              plot((x) => mix.evalU(0, x), '#58C4DD', 1.3, true, 0.55)
+              plot((x) => mix.evalV(0, x), '#F4D03F', 1.3, true, 0.55)
             }
+
+            aliveTerms.forEach((t) => {
+              const col = TERM_COLORS[t.k % TERM_COLORS.length]
+              const isFocus = activeTermK === t.k
+              plot(
+                t.evalTerm,
+                col,
+                isFocus ? 2.6 : 1.35,
+                false,
+                activeTermK === null ? 0.55 : isFocus ? 1 : 0.16,
+              )
+            })
+
+            plot(mix.evalDn, '#ffffff', 2.4, false, activeTermK === null ? 1 : 0.35)
           }}
         />
       </div>
 
-      {/* Leibniz term expansion table */}
+      {/* Interactive Term Pills Strip (hover/click to isolate curve) */}
       <div
-        className="px-4 py-3 border-t text-[12px] overflow-x-auto"
+        className="px-3 py-2 border-t flex flex-wrap items-center gap-1.5 overflow-x-auto"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-[11.5px] text-[#737373]">
-            Binomial expansion terms
-          </span>
-          <span className="text-[11px] text-[#a3a3a3]">{res.note}</span>
-        </div>
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b text-[11px] text-[#666666]" style={{ borderColor: '#1f1f1f' }}>
-              <th className="py-1.5 pr-3 font-mono-num">k</th>
-              <th className="py-1.5 pr-3">Binomial</th>
-              <th className="py-1.5 pr-3">u^(k)</th>
-              <th className="py-1.5 pr-3">v^(n−k)</th>
-              <th className="py-1.5">Term</th>
-            </tr>
-          </thead>
-          <tbody>
-            {res.terms.map((t) => (
-              <tr
-                key={t.k}
-                className="border-b last:border-b-0"
-                style={{
-                  borderColor: '#141414',
-                  color: t.alive ? '#83c167' : '#555555',
-                }}
-              >
-                <td className="py-1.5 pr-3 font-mono-num">{t.k}</td>
-                <td className="py-1.5 pr-3"><KaTeXBlock math={t.binom} throttleMs={0} /></td>
-                <td className="py-1.5 pr-3"><KaTeXBlock math={t.uDeriv} throttleMs={0} /></td>
-                <td className="py-1.5 pr-3"><KaTeXBlock math={t.vDeriv} throttleMs={0} /></td>
-                <td className="py-1.5"><KaTeXBlock math={t.termLatex} throttleMs={0} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {mix.terms.map((t) => {
+          const col = t.alive ? TERM_COLORS[t.k % TERM_COLORS.length] : '#444444'
+          const active = activeTermK === t.k
+          return (
+            <button
+              key={t.k}
+              type="button"
+              disabled={!t.alive}
+              onMouseEnter={() => t.alive && setField({ activeTermK: t.k })}
+              onMouseLeave={() => setField({ activeTermK: null })}
+              onClick={() => t.alive && setField({ activeTermK: active ? null : t.k })}
+              className="px-2 py-1 rounded border text-[11px] font-mono-num flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-default transition-colors"
+              style={{
+                borderColor: active ? col : t.alive ? '#262626' : '#161616',
+                backgroundColor: active ? `${col}1E` : '#050505',
+                color: t.alive ? '#e5e5e5' : '#555555',
+              }}
+            >
+              <span style={{ color: col }}>k={t.k}</span>
+              <KaTeXBlock math={t.alive ? t.termLatex : '0'} throttleMs={0} />
+            </button>
+          )
+        })}
       </div>
     </div>
   )
 }
 
 const LeibnizControls: React.FC = () => {
-  const { presetId, n, yFixed, setPresetId, setN, setYFixed } = useLeibnizStore()
+  const { uId, vId, n, isPlaying, showFactors, setField } = useLeibnizStore()
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="text-[11.5px] text-[#737373]">
-          Function
+    <div className="space-y-2.5">
+      <div className="space-y-1.5">
+        <div className="font-mono-num text-[10px] text-[#58C4DD]">Slot 1 · u(x)</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {U_OPTIONS.map((o) => (
+            <VisualPresetButton
+              key={o.id}
+              compact
+              active={uId === o.id}
+              onClick={() => setField({ uId: o.id, activeTermK: null })}
+              latex={o.latex}
+              thumbnail={o.icon}
+              accentColor="#58C4DD"
+            />
+          ))}
         </div>
-        {PRESET_META.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setPresetId(p.id)}
-            className="w-full px-3 py-2 rounded-md border text-left text-[12px] cursor-pointer transition-colors"
-            style={{
-              borderColor: presetId === p.id ? '#ffffff' : '#1f1f1f',
-              backgroundColor: presetId === p.id ? '#141414' : '#000000',
-              color: presetId === p.id ? '#ffffff' : '#a3a3a3',
-            }}
-          >
-            <div className="font-medium">{p.label}</div>
-            <div className="font-mono-num text-[10px] text-[#666666]">{p.sub}</div>
-          </button>
-        ))}
       </div>
 
-      <div className="space-y-3 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
+      <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
+        <div className="font-mono-num text-[10px] text-[#F4D03F]">Slot 2 · v(x)</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {V_OPTIONS.map((o) => (
+            <VisualPresetButton
+              key={o.id}
+              compact
+              active={vId === o.id}
+              onClick={() => setField({ vId: o.id, activeTermK: null })}
+              latex={o.latex}
+              thumbnail={o.icon}
+              accentColor="#F4D03F"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
         <ScrubbableNumberInput
-          label="Derivative Order n"
+          label="Order n"
           value={n}
-          onChange={setN}
+          onChange={(val) => setField({ n: Math.max(1, Math.min(10, Math.round(val))), isPlaying: false, activeTermK: null })}
           step={1}
           min={1}
-          max={20}
+          max={10}
           precision={0}
         />
-        {presetId === 'exp-linear-partial' && (
-          <ScrubbableNumberInput
-            label="Fixed Slice y"
-            value={yFixed}
-            onChange={setYFixed}
-            step={0.1}
-            min={-1}
-            max={1}
-            precision={1}
-          />
-        )}
+        <div className="grid grid-cols-[auto_1fr_auto] gap-1.5">
+          <button
+            type="button"
+            onClick={() => setField({ n: Math.max(1, n - 1), isPlaying: false })}
+            className="h-8 px-2.5 rounded border border-[#262626] text-white hover:bg-[#141414] cursor-pointer"
+            aria-label="Decrease order n"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isPlaying && n >= 6) setField({ n: 1, isPlaying: true })
+              else setField({ isPlaying: !isPlaying })
+            }}
+            className="h-8 px-2.5 rounded border border-[#3a3a3a] bg-[#111111] text-white text-[11.5px] font-medium flex items-center justify-center gap-1.5 hover:bg-[#1a1a1a] cursor-pointer"
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? 'Pause' : 'Step n'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setField({ n: Math.min(10, n + 1), isPlaying: false })}
+            className="h-8 px-2.5 rounded border border-[#262626] text-white hover:bg-[#141414] cursor-pointer"
+            aria-label="Increase order n"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
+
+      <label className="flex items-center gap-2 text-[11.5px] text-[#a3a3a3] cursor-pointer pt-1">
+        <input
+          type="checkbox"
+          checked={showFactors}
+          onChange={(e) => setField({ showFactors: e.target.checked })}
+          className="accent-white"
+        />
+        <span>Overlay u(x) &amp; v(x) dashed</span>
+      </label>
     </div>
   )
 }
@@ -214,54 +424,47 @@ export const LeibnizHigherDerivativesModule: MathModuleContract = {
   title: "Leibniz's Rule & Higher-Order Derivatives",
   kind: 'visual',
   beginnerSummary:
-    "Differentiating a product ten times by hand looks terrifying until you notice the binomial pattern: (uv)^(n) mirrors (u+v)^n. Choose the polynomial factor as u(x) so its derivatives collapse to zero after just one or two terms.",
+    'Mix any polynomial u(x) with a cyclic/log factor v(x). Each differentiation splits every term into a blue u-branch and yellow v-branch, mirroring Pascal’s triangle until u^(k) collapses to zero.',
   formulaAnatomy: {
     title: "Leibniz's General Product Rule",
     fullLatex:
       '(\\textcolor{#58C4DD}{u}\\textcolor{#F4D03F}{v})^{(n)} = \\sum_{k=0}^{n} \\textcolor{#83C167}{\\binom{n}{k}} \\textcolor{#58C4DD}{u^{(k)}} \\textcolor{#F4D03F}{v^{(n-k)}}',
     terms: [
-      { id: 'lb-u', latex: 'u^{(k)}', color: 'blue', label: 'Polynomial Factor', meaning: 'Pick the factor whose derivatives vanish quickly.' },
-      { id: 'lb-v', latex: 'v^{(n-k)}', color: 'yellow', label: 'Cyclic Factor', meaning: 'Exponential or trig factor whose n-th derivative has a closed formula.' },
-      { id: 'lb-b', latex: '\\binom{n}{k}', color: 'green', label: 'Binomial Weight', meaning: 'Counts how many ways k derivatives hit u and n−k hit v.' },
+      { id: 'lb-u', latex: 'u^{(k)}', color: 'blue', label: 'Polynomial u', meaning: 'Dies to 0 once k > deg(u).' },
+      { id: 'lb-v', latex: 'v^{(n-k)}', color: 'yellow', label: 'Cyclic v', meaning: 'Differentiated the remaining n − k times.' },
+      { id: 'lb-b', latex: '\\binom{n}{k}', color: 'green', label: 'Pascal Weight', meaning: 'Paths in the split tree reaching (k, n−k).' },
     ],
   },
   workedDerivations: [
     {
-      title: 'Example: ∂¹⁰f/∂x¹⁰ for f(x,y) = (x+1)e^{x+3y}',
-      latex: 'u(x) = x + 1, \\quad v(x) = e^{x+3y} \\quad (y \\text{ held constant})',
-      explanation: 'When taking partial derivatives strictly with respect to x, treat e^{3y} as a constant scalar inside v(x).',
+      title: 'n = 1 (Product Rule)',
+      latex: '(uv)\' = u\'v + uv\'',
+      explanation: 'One split: differentiate u or v.',
     },
     {
-      title: 'Evaluate polynomial derivatives u^(k)',
-      latex: 'u^{(0)} = x+1, \\quad u^{(1)} = 1, \\quad u^{(k)} = 0 \\;\\; (k \\ge 2)',
-      explanation: 'Every term from k = 2 to k = 10 disappears identically.',
+      title: 'n = 2 (Second Split)',
+      latex: '(uv)\'\' = u\'\'v + 2u\'v\' + uv\'\'',
+      explanation: 'Mixed term u′v′ appears twice → binomial 2.',
     },
     {
-      title: 'Evaluate exponential derivatives v^(n−k)',
-      latex: '\\frac{\\partial^m}{\\partial x^m} e^{x+3y} = e^{x+3y} \\quad \\forall m \\ge 0',
-      explanation: 'The exponential reproduces itself unchanged on every differentiation with respect to x.',
-    },
-    {
-      title: 'Assemble k = 0 and k = 1 for n = 10',
-      latex: '\\frac{\\partial^{10} f}{\\partial x^{10}}(x,y) = \\binom{10}{0}(x+1)e^{x+3y} + \\binom{10}{1}(1)e^{x+3y} = (x+11)e^{x+3y}',
-      explanation: 'Binomial weights 1 and 10 combine cleanly to give (x + 11)e^{x+3y}.',
+      title: 'General Order n',
+      latex: '(uv)^{(n)} = \\sum_{k=0}^{n} \\binom{n}{k} u^{(k)} v^{(n-k)}',
+      explanation: 'Truncates at k = deg(u) when u is a polynomial.',
     },
   ],
   guidedSteps: [
-    { id: 'lb-1', prompt: 'Inspect the default (x+1)e^(x+3y) preset at n = 10 and verify only k = 0 and k = 1 survive.', hint: 'All rows with k ≥ 2 vanish because u′′(x) = 0.' },
-    { id: 'lb-2', prompt: 'Switch to x²e^(2x) and scrub n from 1 to 6 to see k = 2 turn on at n ≥ 2.', hint: 'Notice the factor of 2^n, 2^(n−1), 2^(n−2) from the chain rule.' },
+    { id: 'lb-1', prompt: 'Pick u(x) = x² and press Step n from 1 to 5.', hint: 'Watch every node with k ≥ 3 cross out to 0.' },
+    { id: 'lb-2', prompt: 'Hover a leaf term pill to isolate its curve vs the white sum.', hint: 'Surviving colored curves sum pointwise to (uv)^(n).' },
   ],
   glossary: [
-    { term: "Leibniz's Rule", symbol: '(uv)^{(n)}', plainEnglish: 'Generalized product rule expanding the n-th derivative of a product using binomial coefficients.' },
-    { term: 'Partial Derivative Order', symbol: '\\partial^n f / \\partial x^n', plainEnglish: 'Repeatedly differentiate with respect to x while treating all other variables (like y) as fixed constants.' },
+    { term: "Leibniz's Rule", symbol: '(uv)^{(n)}', plainEnglish: 'Binomial expansion for the n-th derivative of a product.' },
   ],
   theoryLatex: [
     '(uv)^{(n)} = \\sum_{k=0}^{n} \\binom{n}{k} u^{(k)} v^{(n-k)}',
-    '\\frac{\\partial^n}{\\partial x^n}\\bigl[(x+1)e^{x+3y}\\bigr] = (x+n+1)e^{x+3y}',
+    '\\deg(u) = d \\implies \\text{at most } d+1 \\text{ nonzero terms}',
   ],
   hypotheses: [
-    'Both u and v must be at least n-times differentiable on the interval of interest.',
-    'For partial derivatives ∂ⁿ/∂xⁿ, y acts strictly as a constant parameter—never differentiate 3y with respect to x.',
+    'Both u(x) and v(x) must be n-times differentiable on the interval.',
   ],
   CanvasComponent: LeibnizCanvas,
   ControlsComponent: LeibnizControls,

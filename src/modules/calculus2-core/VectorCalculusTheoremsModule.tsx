@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useVecStore = create<{
+export const useVecStore = create<{
   mode: 'curl' | 'div'
   radius: number
   setField: (patch: Partial<{ mode: 'curl' | 'div'; radius: number }>) => void
@@ -71,7 +71,7 @@ const VectorTheoremsCanvas: React.FC = () => {
 const VectorTheoremsControls: React.FC = () => {
   const { mode, radius, setField } = useVecStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-2 gap-1">
         {(['curl', 'div'] as const).map((m) => (
           <button

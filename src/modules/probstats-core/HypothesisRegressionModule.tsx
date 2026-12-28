@@ -95,7 +95,7 @@ const HypothesisCanvas: React.FC = () => {
 const HypothesisControls: React.FC = () => {
   const { zStat, alpha, setField } = useHypStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Test statistic Z" value={zStat} min={-3.5} max={3.5} step={0.05} onChange={(v) => setField({ zStat: v })} />
       <ScrubbableNumberInput label="Significance α" value={alpha} min={0.01} max={0.2} step={0.01} onChange={(v) => setField({ alpha: v })} />
     </div>

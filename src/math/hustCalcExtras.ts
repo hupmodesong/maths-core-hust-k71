@@ -111,7 +111,7 @@ export function evalLeibnizPreset(
   }
 }
 
-export type ImplicitPresetId = 'hust-arctan' | 'exp-implicit' | 'folium' | 'ellipse'
+export type ImplicitPresetId = 'circle' | 'tilted-ellipse' | 'folium' | 'hust-arctan'
 
 export interface ImplicitEvalResult {
   F: number
@@ -126,6 +126,7 @@ export interface ImplicitPresetMeta {
   label: string
   latex: string
   defaultPt: [number, number]
+  failPt: [number, number]
   fxLatex: string
   fyLatex: string
   domain: [number, number, number, number]
@@ -133,40 +134,44 @@ export interface ImplicitPresetMeta {
 
 export const IMPLICIT_PRESETS: ImplicitPresetMeta[] = [
   {
-    id: 'hust-arctan',
-    label: 'arctan(y+x+1) + x²y − 4x − 4 = 0',
-    latex: '\\arctan(y+x+1) + x^2y - 4x - 4 = 0',
-    defaultPt: [-1, 0],
-    fxLatex: 'F_x = \\frac{1}{(y+x+1)^2+1} + 2xy - 4',
-    fyLatex: 'F_y = \\frac{1}{(y+x+1)^2+1} + x^2 > 0',
-    domain: [-3.5, 3.5, -3.5, 3.5],
-  },
-  {
-    id: 'exp-implicit',
-    label: 'Exponential: eʸ + xy − e = 0',
-    latex: 'e^y + xy - e = 0',
-    defaultPt: [0, 1],
-    fxLatex: 'F_x = y',
-    fyLatex: 'F_y = e^y + x',
-    domain: [-3, 3.5, -2.5, 3],
-  },
-  {
-    id: 'folium',
-    label: 'Folium: x³ + y³ − 3xy = 0',
-    latex: 'x^3 + y^3 - 3xy = 0',
-    defaultPt: [1.5, 1.5],
-    fxLatex: 'F_x = 3x^2 - 3y',
-    fyLatex: 'F_y = 3y^2 - 3x',
+    id: 'circle',
+    label: 'Circle',
+    latex: 'x^2 + y^2 - 4 = 0',
+    defaultPt: [Math.sqrt(2), Math.sqrt(2)],
+    failPt: [2, 0],
+    fxLatex: 'F_x = 2x',
+    fyLatex: 'F_y = 2y',
     domain: [-2.8, 2.8, -2.8, 2.8],
   },
   {
-    id: 'ellipse',
-    label: 'Ellipse: x²/4 + y² − 1 = 0',
-    latex: '\\frac{x^2}{4} + y^2 - 1 = 0',
-    defaultPt: [1, Math.sqrt(3) / 2],
-    fxLatex: 'F_x = x/2',
-    fyLatex: 'F_y = 2y',
-    domain: [-3, 3, -2.2, 2.2],
+    id: 'tilted-ellipse',
+    label: 'Tilted Ellipse',
+    latex: 'x^2 + xy + y^2 - 3 = 0',
+    defaultPt: [1, 1],
+    failPt: [2, -1],
+    fxLatex: 'F_x = 2x + y',
+    fyLatex: 'F_y = x + 2y',
+    domain: [-2.8, 2.8, -2.8, 2.8],
+  },
+  {
+    id: 'folium',
+    label: 'Folium',
+    latex: 'x^3 + y^3 - 3xy = 0',
+    defaultPt: [1.5, 1.5],
+    failPt: [0, 0],
+    fxLatex: 'F_x = 3x^2 - 3y',
+    fyLatex: 'F_y = 3y^2 - 3x',
+    domain: [-2.6, 2.6, -2.6, 2.6],
+  },
+  {
+    id: 'hust-arctan',
+    label: 'arctan Form',
+    latex: '\\arctan(y+x+1) + x^2y - 4x - 4 = 0',
+    defaultPt: [-1, 0],
+    failPt: [-1, 0],
+    fxLatex: 'F_x = \\frac{1}{(y+x+1)^2+1} + 2xy - 4',
+    fyLatex: 'F_y = \\frac{1}{(y+x+1)^2+1} + x^2 > 0',
+    domain: [-3.5, 3.5, -3.5, 3.5],
   },
 ]
 
@@ -179,25 +184,24 @@ export function evalImplicitPreset(
   let Fx = 0
   let Fy = 0
 
-  if (presetId === 'hust-arctan') {
-    const u = y + x + 1
-    const d = 1 / (u * u + 1)
-    F = Math.atan(u) + x * x * y - 4 * x - 4
-    Fx = d + 2 * x * y - 4
-    Fy = d + x * x
-  } else if (presetId === 'exp-implicit') {
-    const ey = Math.exp(Math.min(12, y))
-    F = ey + x * y - Math.E
-    Fx = y
-    Fy = ey + x
+  if (presetId === 'circle') {
+    F = x * x + y * y - 4
+    Fx = 2 * x
+    Fy = 2 * y
+  } else if (presetId === 'tilted-ellipse') {
+    F = x * x + x * y + y * y - 3
+    Fx = 2 * x + y
+    Fy = x + 2 * y
   } else if (presetId === 'folium') {
     F = x * x * x + y * y * y - 3 * x * y
     Fx = 3 * x * x - 3 * y
     Fy = 3 * y * y - 3 * x
   } else {
-    F = (x * x) / 4 + y * y - 1
-    Fx = x / 2
-    Fy = 2 * y
+    const u = y + x + 1
+    const d = 1 / (u * u + 1)
+    F = Math.atan(u) + x * x * y - 4 * x - 4
+    Fx = d + 2 * x * y - 4
+    Fy = d + x * x
   }
 
   const isNonDegenerate = Math.abs(Fy) > 1e-4
@@ -208,6 +212,29 @@ export function evalImplicitPreset(
     dydx: isNonDegenerate ? -Fx / Fy : Infinity,
     isNonDegenerate,
   }
+}
+
+/**
+ * Newton gradient projection snapping an arbitrary point onto F(x, y) = 0.
+ */
+export function snapPointToImplicitCurve(
+  presetId: ImplicitPresetId,
+  xInit: number,
+  yInit: number,
+  maxIters = 10,
+): [number, number] {
+  let x = xInit
+  let y = yInit
+  for (let i = 0; i < maxIters; i++) {
+    const ev = evalImplicitPreset(presetId, x, y)
+    const g2 = ev.Fx * ev.Fx + ev.Fy * ev.Fy
+    if (Math.abs(ev.F) < 1e-7 || g2 < 1e-8) break
+    const step = ev.F / g2
+    x -= step * ev.Fx
+    y -= step * ev.Fy
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return [xInit, yInit]
+  }
+  return [x, y]
 }
 
 /**
@@ -333,7 +360,7 @@ export function leibnizIntegralNumeric(alpha: number): {
 /* Higher-Order Partial Derivatives & Differentials (MI1121E)                 */
 /* -------------------------------------------------------------------------- */
 
-export type HigherPartialPresetId = 'hust-exp' | 'poly-cubic' | 'trig-wave' | 'peano'
+export type HigherPartialPresetId = 'saddle-cubic' | 'trig-wave' | 'gaussian-bump' | 'peano'
 
 export interface HigherPartialEvalResult {
   label: string
@@ -351,6 +378,8 @@ export interface HigherPartialEvalResult {
   taylor2: number
   schwarzHolds: boolean
   evalAt: (x: number, y: number) => number
+  evalTaylor1: (x: number, y: number) => number
+  evalTaylor2: (x: number, y: number) => number
   note: string
 }
 
@@ -361,23 +390,38 @@ export function evalHigherPartialPreset(
   dx: number,
   dy: number,
 ): HigherPartialEvalResult {
-  const safeExp = (z: number) => Math.exp(Math.max(-10, Math.min(6, z)))
+  const makeTaylors = (
+    f: number,
+    fx: number,
+    fy: number,
+    fxx: number,
+    fxy: number,
+    fyx: number,
+    fyy: number,
+  ) => {
+    const evalTaylor1 = (x: number, y: number) => f + fx * (x - x0) + fy * (y - y0)
+    const evalTaylor2 = (x: number, y: number) => {
+      const ux = x - x0
+      const uy = y - y0
+      return f + fx * ux + fy * uy + 0.5 * (fxx * ux * ux + (fxy + fyx) * ux * uy + fyy * uy * uy)
+    }
+    return { evalTaylor1, evalTaylor2 }
+  }
 
-  if (presetId === 'hust-exp') {
-    const evalAt = (x: number, y: number) => (x + 1) * safeExp(x + 3 * y)
-    const e = safeExp(x0 + 3 * y0)
-    const f = (x0 + 1) * e
-    const fx = (x0 + 2) * e
-    const fy = 3 * (x0 + 1) * e
-    const fxx = (x0 + 3) * e
-    const fxy = 3 * (x0 + 2) * e
+  if (presetId === 'saddle-cubic') {
+    const evalAt = (x: number, y: number) => 0.2 * x * x * x - 0.6 * x * y * y + 0.25 * (x * x + y * y)
+    const f = evalAt(x0, y0)
+    const fx = 0.6 * x0 * x0 - 0.6 * y0 * y0 + 0.5 * x0
+    const fy = -1.2 * x0 * y0 + 0.5 * y0
+    const fxx = 1.2 * x0 + 0.5
+    const fxy = -1.2 * y0
     const fyx = fxy
-    const fyy = 9 * (x0 + 1) * e
+    const fyy = -1.2 * x0 + 0.5
     const df = fx * dx + fy * dy
     const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
     return {
-      label: '(x+1)e^(x+3y)',
-      latex: 'f(x,y) = (x+1)e^{x+3y}',
+      label: 'Cubic Saddle',
+      latex: 'f(x,y) = 0.2x^3 - 0.6xy^2 + 0.25(x^2+y^2)',
       f,
       fx,
       fy,
@@ -391,24 +435,25 @@ export function evalHigherPartialPreset(
       taylor2: f + df + 0.5 * d2f,
       schwarzHolds: true,
       evalAt,
-      note: 'Smooth C^∞ function: Schwarz’s theorem holds identically everywhere.',
+      ...makeTaylors(f, fx, fy, fxx, fxy, fyx, fyy),
+      note: 'Smooth C^∞ polynomial: f_xy = f_yx = −1.2y everywhere.',
     }
   }
 
-  if (presetId === 'poly-cubic') {
-    const evalAt = (x: number, y: number) => 0.25 * x * x * x * y * y + x * y
+  if (presetId === 'gaussian-bump') {
+    const evalAt = (x: number, y: number) => 2 * Math.exp(-0.5 * (x * x + y * y))
     const f = evalAt(x0, y0)
-    const fx = 0.75 * x0 * x0 * y0 * y0 + y0
-    const fy = 0.5 * x0 * x0 * x0 * y0 + x0
-    const fxx = 1.5 * x0 * y0 * y0
-    const fxy = 1.5 * x0 * x0 * y0 + 1
+    const fx = -x0 * f
+    const fy = -y0 * f
+    const fxx = (x0 * x0 - 1) * f
+    const fxy = x0 * y0 * f
     const fyx = fxy
-    const fyy = 0.5 * x0 * x0 * x0
+    const fyy = (y0 * y0 - 1) * f
     const df = fx * dx + fy * dy
     const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
     return {
-      label: 'Polynomial: 0.25x³y² + xy',
-      latex: 'f(x,y) = 0.25x^3 y^2 + xy',
+      label: 'Gaussian Peak',
+      latex: 'f(x,y) = 2e^{-(x^2+y^2)/2}',
       f,
       fx,
       fy,
@@ -422,7 +467,8 @@ export function evalHigherPartialPreset(
       taylor2: f + df + 0.5 * d2f,
       schwarzHolds: true,
       evalAt,
-      note: 'All mixed partials match; third-order term ∂³f/∂x²∂y = 3xy.',
+      ...makeTaylors(f, fx, fy, fxx, fxy, fyx, fyy),
+      note: 'Concave cap inside r < 1; inflection ring flips curvature for r > 1.',
     }
   }
 
@@ -438,7 +484,7 @@ export function evalHigherPartialPreset(
     const df = fx * dx + fy * dy
     const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
     return {
-      label: 'Harmonic Wave: sin(x)cos(y)',
+      label: 'Harmonic Wave',
       latex: 'f(x,y) = \\sin x\\cos y',
       f,
       fx,
@@ -453,7 +499,8 @@ export function evalHigherPartialPreset(
       taylor2: f + df + 0.5 * d2f,
       schwarzHolds: true,
       evalAt,
-      note: 'Curvature changes sign smoothly across crests, troughs, and saddles.',
+      ...makeTaylors(f, fx, fy, fxx, fxy, fyx, fyy),
+      note: 'Curvature alternates smoothly across crests, troughs, and saddles.',
     }
   }
 
@@ -465,7 +512,7 @@ export function evalHigherPartialPreset(
 
   if (x0 * x0 + y0 * y0 < 1e-6) {
     return {
-      label: 'Peano Counterexample (f_xy ≠ f_yx)',
+      label: 'Peano (f_xy ≠ f_yx)',
       latex: 'f(x,y) = \\frac{xy(x^2-y^2)}{x^2+y^2}',
       f: 0,
       fx: 0,
@@ -480,7 +527,9 @@ export function evalHigherPartialPreset(
       taylor2: 0,
       schwarzHolds: false,
       evalAt,
-      note: 'At (0,0), mixed partials exist but are discontinuous: f_xy(0,0) = −1 ≠ +1 = f_yx(0,0).',
+      evalTaylor1: () => 0,
+      evalTaylor2: () => 0,
+      note: 'At (0,0): f_xy = −1 ≠ +1 = f_yx (mixed partials discontinuous).',
     }
   }
 
@@ -498,7 +547,7 @@ export function evalHigherPartialPreset(
   const d2f = fxx * dx * dx + (fxy + fyx) * dx * dy + fyy * dy * dy
 
   return {
-    label: 'Peano Counterexample (f_xy ≠ f_yx)',
+    label: 'Peano (f_xy ≠ f_yx)',
     latex: 'f(x,y) = \\frac{xy(x^2-y^2)}{x^2+y^2}',
     f,
     fx,
@@ -513,7 +562,8 @@ export function evalHigherPartialPreset(
     taylor2: f + df + 0.5 * d2f,
     schwarzHolds: Math.abs(fxy - fyx) < 1e-3,
     evalAt,
-    note: 'Away from (0,0), Peano’s function is C^∞ so Schwarz holds; return to (0,0) to see the jump.',
+    ...makeTaylors(f, fx, fy, fxx, fxy, fyx, fyy),
+    note: 'Away from (0,0), Peano is C^∞ so Schwarz holds; return to (0,0) for jump.',
   }
 }
 
@@ -959,4 +1009,466 @@ export function evalJordan2x2(
     minimalPolyLatex,
     orbit,
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Single-Variable Leibniz's Rule 2-Slot Function Mixer                       */
+/* -------------------------------------------------------------------------- */
+
+export type LeibnizUId = 'x' | 'x-plus-1' | 'x2' | 'x3'
+export type LeibnizVId = 'exp' | 'exp2x' | 'sin' | 'cos' | 'ln1px'
+
+export interface LeibnizMixTerm {
+  k: number
+  binomNum: number
+  uDerivLatex: string
+  vDerivLatex: string
+  termLatex: string
+  alive: boolean
+  evalTerm: (x: number) => number
+}
+
+export interface LeibnizPascalNode {
+  level: number
+  k: number
+  binom: number
+  alive: boolean
+  uTag: string
+  vTag: string
+}
+
+export interface LeibnizMixResult {
+  uId: LeibnizUId
+  vId: LeibnizVId
+  n: number
+  uLatex: string
+  vLatex: string
+  productLatex: string
+  resultLatex: string
+  degreeU: number
+  evalU: (k: number, x: number) => number
+  evalV: (m: number, x: number) => number
+  evalProduct: (x: number) => number
+  evalDn: (x: number) => number
+  terms: LeibnizMixTerm[]
+  pascalRows: LeibnizPascalNode[][]
+}
+
+function binomCoeff(n: number, k: number): number {
+  if (k < 0 || k > n) return 0
+  let res = 1
+  for (let i = 1; i <= Math.min(k, n - k); i++) {
+    res = (res * (n - i + 1)) / i
+  }
+  return Math.round(res)
+}
+
+function fmtCoeff(c: number): string {
+  if (Number.isInteger(c)) return String(c)
+  return Number(c.toFixed(2)).toString()
+}
+
+function getUDef(uId: LeibnizUId) {
+  if (uId === 'x') {
+    return {
+      latex: 'x',
+      degree: 1,
+      derivLatex: (k: number) => (k === 0 ? 'x' : k === 1 ? '1' : '0'),
+      evalDeriv: (k: number, x: number) => (k === 0 ? x : k === 1 ? 1 : 0),
+    }
+  }
+  if (uId === 'x-plus-1') {
+    return {
+      latex: '(x+1)',
+      degree: 1,
+      derivLatex: (k: number) => (k === 0 ? '(x+1)' : k === 1 ? '1' : '0'),
+      evalDeriv: (k: number, x: number) => (k === 0 ? x + 1 : k === 1 ? 1 : 0),
+    }
+  }
+  if (uId === 'x2') {
+    return {
+      latex: 'x^2',
+      degree: 2,
+      derivLatex: (k: number) => (k === 0 ? 'x^2' : k === 1 ? '2x' : k === 2 ? '2' : '0'),
+      evalDeriv: (k: number, x: number) => (k === 0 ? x * x : k === 1 ? 2 * x : k === 2 ? 2 : 0),
+    }
+  }
+  return {
+    latex: 'x^3',
+    degree: 3,
+    derivLatex: (k: number) =>
+      k === 0 ? 'x^3' : k === 1 ? '3x^2' : k === 2 ? '6x' : k === 3 ? '6' : '0',
+    evalDeriv: (k: number, x: number) =>
+      k === 0 ? x * x * x : k === 1 ? 3 * x * x : k === 2 ? 6 * x : k === 3 ? 6 : 0,
+  }
+}
+
+function getVDef(vId: LeibnizVId) {
+  if (vId === 'exp') {
+    return {
+      latex: 'e^x',
+      derivLatex: () => 'e^x',
+      evalDeriv: (_m: number, x: number) => Math.exp(x),
+    }
+  }
+  if (vId === 'exp2x') {
+    return {
+      latex: 'e^{2x}',
+      derivLatex: (m: number) => (m === 0 ? 'e^{2x}' : m === 1 ? '2e^{2x}' : `${2 ** m}e^{2x}`),
+      evalDeriv: (m: number, x: number) => Math.pow(2, m) * Math.exp(2 * x),
+    }
+  }
+  if (vId === 'sin') {
+    const cycleLatex = ['\\sin x', '\\cos x', '-\\sin x', '-\\cos x']
+    return {
+      latex: '\\sin x',
+      derivLatex: (m: number) => cycleLatex[m % 4],
+      evalDeriv: (m: number, x: number) => Math.sin(x + (m * Math.PI) / 2),
+    }
+  }
+  if (vId === 'cos') {
+    const cycleLatex = ['\\cos x', '-\\sin x', '-\\cos x', '\\sin x']
+    return {
+      latex: '\\cos x',
+      derivLatex: (m: number) => cycleLatex[m % 4],
+      evalDeriv: (m: number, x: number) => Math.cos(x + (m * Math.PI) / 2),
+    }
+  }
+  return {
+    latex: '\\ln(1+x)',
+    derivLatex: (m: number) => {
+      if (m === 0) return '\\ln(1+x)'
+      const sign = (m - 1) % 2 === 0 ? '' : '-'
+      const fact = m === 1 ? '1' : `${factorial(m - 1)}`
+      return `${sign}\\frac{${fact}}{(1+x)^{${m}}}`
+    },
+    evalDeriv: (m: number, x: number) => {
+      if (x <= -0.95) return NaN
+      if (m === 0) return Math.log(1 + x)
+      const sign = (m - 1) % 2 === 0 ? 1 : -1
+      return (sign * factorial(m - 1)) / Math.pow(1 + x, m)
+    },
+  }
+}
+
+export function evalLeibnizMix(
+  uId: LeibnizUId,
+  vId: LeibnizVId,
+  nRaw: number,
+): LeibnizMixResult {
+  const n = Math.max(1, Math.min(10, Math.round(nRaw)))
+  const u = getUDef(uId)
+  const v = getVDef(vId)
+
+  const terms: LeibnizMixTerm[] = []
+  for (let k = 0; k <= n; k++) {
+    const m = n - k
+    const b = binomCoeff(n, k)
+    const alive = k <= u.degree
+    const uTex = u.derivLatex(k)
+    const vTex = v.derivLatex(m)
+    const bPrefix = b === 1 ? '' : `${b}\\cdot `
+    const termLatex = alive ? `${bPrefix}${uTex}\\cdot ${vTex}` : '0'
+    terms.push({
+      k,
+      binomNum: b,
+      uDerivLatex: uTex,
+      vDerivLatex: vTex,
+      termLatex,
+      alive,
+      evalTerm: (x) => (alive ? b * u.evalDeriv(k, x) * v.evalDeriv(m, x) : 0),
+    })
+  }
+
+  const aliveTerms = terms.filter((t) => t.alive)
+  const resultLatex = aliveTerms.map((t) => t.termLatex).join(' + ')
+
+  const maxTreeLevel = Math.min(n, 5)
+  const pascalRows: LeibnizPascalNode[][] = []
+  for (let lvl = 0; lvl <= maxTreeLevel; lvl++) {
+    const row: LeibnizPascalNode[] = []
+    for (let k = 0; k <= lvl; k++) {
+      const m = lvl - k
+      row.push({
+        level: lvl,
+        k,
+        binom: binomCoeff(lvl, k),
+        alive: k <= u.degree,
+        uTag: k === 0 ? 'u' : `u^{(${k})}`,
+        vTag: m === 0 ? 'v' : `v^{(${m})}`,
+      })
+    }
+    pascalRows.push(row)
+  }
+
+  return {
+    uId,
+    vId,
+    n,
+    uLatex: u.latex,
+    vLatex: v.latex,
+    productLatex: `${u.latex}${v.latex}`,
+    resultLatex,
+    degreeU: u.degree,
+    evalU: (k, x) => u.evalDeriv(k, x),
+    evalV: (m, x) => v.evalDeriv(m, x),
+    evalProduct: (x) => u.evalDeriv(0, x) * v.evalDeriv(0, x),
+    evalDn: (x) => terms.reduce((acc, t) => acc + t.evalTerm(x), 0),
+    terms,
+    pascalRows,
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Multivariable Limits, Path Dependence & Differentiability                  */
+/* -------------------------------------------------------------------------- */
+
+export type MultivarLimitPresetId =
+  | 'saddle-ratio'
+  | 'parabola-trap'
+  | 'squeeze-cont'
+  | 'partials-not-diff'
+
+export interface MultivarLimitResult {
+  id: MultivarLimitPresetId
+  label: string
+  latex: string
+  polarLatex: string
+  limitExists: boolean
+  continuousAtOrigin: boolean
+  partialsExistAtOrigin: boolean
+  differentiableAtOrigin: boolean
+  evalAt: (x: number, y: number) => number
+  limitAlongLine: (m: number) => number
+  limitAlongParabola: (k: number) => number
+  lineFormulaLatex: string
+  parabolaFormulaLatex: string
+  verdictLatex: string
+  cue: string
+}
+
+export const MULTIVAR_LIMIT_PRESETS: { id: MultivarLimitPresetId; label: string; latex: string }[] = [
+  { id: 'saddle-ratio', label: 'Line DNE', latex: '\\frac{xy}{x^2+y^2}' },
+  { id: 'parabola-trap', label: 'Parabola Trap', latex: '\\frac{x^2y}{x^4+y^2}' },
+  { id: 'squeeze-cont', label: 'Exists (= 0)', latex: '\\frac{x^2y}{x^2+y^2}' },
+  { id: 'partials-not-diff', label: 'Partials ≠ Diff', latex: '\\frac{xy}{\\sqrt{x^2+y^2}}' },
+]
+
+export function evalMultivarLimitPreset(id: MultivarLimitPresetId): MultivarLimitResult {
+  if (id === 'saddle-ratio') {
+    return {
+      id,
+      label: 'Line DNE',
+      latex: 'f(x,y) = \\frac{xy}{x^2+y^2}',
+      polarLatex: 'f(r,\\theta) = \\cos\\theta\\sin\\theta = \\frac{1}{2}\\sin 2\\theta',
+      limitExists: false,
+      continuousAtOrigin: false,
+      partialsExistAtOrigin: true,
+      differentiableAtOrigin: false,
+      evalAt: (x, y) => {
+        const d = x * x + y * y
+        return d < 1e-10 ? 0 : (x * y) / d
+      },
+      limitAlongLine: (m) => m / (1 + m * m),
+      limitAlongParabola: () => 0,
+      lineFormulaLatex: '\\lim_{x\\to 0} f(x,mx) = \\frac{m}{1+m^2}',
+      parabolaFormulaLatex: '\\lim_{x\\to 0} f(x,kx^2) = 0',
+      verdictLatex: '\\text{DNE: depends on slope } m',
+      cue: 'y = x → 1/2, y = −x → −1/2',
+    }
+  }
+
+  if (id === 'parabola-trap') {
+    return {
+      id,
+      label: 'Parabola Trap',
+      latex: 'f(x,y) = \\frac{x^2y}{x^4+y^2}',
+      polarLatex: 'f(r,\\theta) = \\frac{r\\cos^2\\theta\\sin\\theta}{r^2\\cos^4\\theta+\\sin^2\\theta}',
+      limitExists: false,
+      continuousAtOrigin: false,
+      partialsExistAtOrigin: true,
+      differentiableAtOrigin: false,
+      evalAt: (x, y) => {
+        const d = x * x * x * x + y * y
+        return d < 1e-10 ? 0 : (x * x * y) / d
+      },
+      limitAlongLine: () => 0,
+      limitAlongParabola: (k) => k / (1 + k * k),
+      lineFormulaLatex: '\\lim_{x\\to 0} f(x,mx) = 0 \\;\\;\\forall m',
+      parabolaFormulaLatex: '\\lim_{x\\to 0} f(x,kx^2) = \\frac{k}{1+k^2}',
+      verdictLatex: '\\text{DNE: lines give } 0,\\; y=x^2 \\text{ gives } \\tfrac{1}{2}',
+      cue: 'All straight lines agree (0), parabola breaks it.',
+    }
+  }
+
+  if (id === 'squeeze-cont') {
+    return {
+      id,
+      label: 'Exists (= 0)',
+      latex: 'f(x,y) = \\frac{x^2y}{x^2+y^2}',
+      polarLatex: '|f(r,\\theta)| = |r\\cos^2\\theta\\sin\\theta| \\le r \\to 0',
+      limitExists: true,
+      continuousAtOrigin: true,
+      partialsExistAtOrigin: true,
+      differentiableAtOrigin: false,
+      evalAt: (x, y) => {
+        const d = x * x + y * y
+        return d < 1e-10 ? 0 : (x * x * y) / d
+      },
+      limitAlongLine: () => 0,
+      limitAlongParabola: () => 0,
+      lineFormulaLatex: '\\lim_{x\\to 0} f(x,mx) = 0',
+      parabolaFormulaLatex: '\\lim_{x\\to 0} f(x,kx^2) = 0',
+      verdictLatex: '\\lim_{(x,y)\\to(0,0)} f(x,y) = 0',
+      cue: 'Squeezed uniformly by |f| ≤ r → 0.',
+    }
+  }
+
+  // partials-not-diff
+  return {
+    id,
+    label: 'Partials ≠ Diff',
+    latex: 'f(x,y) = \\frac{xy}{\\sqrt{x^2+y^2}}',
+    polarLatex: '\\frac{f(r,\\theta)-0}{r} = \\cos\\theta\\sin\\theta \\not\\to 0',
+    limitExists: true,
+    continuousAtOrigin: true,
+    partialsExistAtOrigin: true,
+    differentiableAtOrigin: false,
+    evalAt: (x, y) => {
+      const r = Math.hypot(x, y)
+      return r < 1e-10 ? 0 : (x * y) / r
+    },
+    limitAlongLine: () => 0,
+    limitAlongParabola: () => 0,
+    lineFormulaLatex: 'f_x(0,0)=0,\\; f_y(0,0)=0',
+    parabolaFormulaLatex: '\\frac{|f(t,t)-0|}{\\sqrt{2}|t|} = \\frac{1}{2} \\neq 0',
+    verdictLatex: '\\text{Continuous, } f_x=f_y=0,\\text{ NOT differentiable}',
+    cue: 'Axes stay flat on z = 0; diagonal y = x bends away.',
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Global Extrema on Closed Bounded Domains D                                 */
+/* -------------------------------------------------------------------------- */
+
+export type GlobalExtremaDomainId = 'square-quad' | 'disk-quad' | 'triangle-cubic'
+
+export interface ExtremumCandidate {
+  x: number
+  y: number
+  z: number
+  kind: 'interior' | 'boundary' | 'corner'
+  tag: string
+  isMax?: boolean
+  isMin?: boolean
+}
+
+export interface GlobalExtremaResult {
+  id: GlobalExtremaDomainId
+  label: string
+  fnLatex: string
+  domainLatex: string
+  evalAt: (x: number, y: number) => number
+  insideDomain: (x: number, y: number) => boolean
+  boundaryLoop: [number, number][]
+  candidates: ExtremumCandidate[]
+  globalMax: ExtremumCandidate
+  globalMin: ExtremumCandidate
+}
+
+export function evalGlobalExtremaPreset(id: GlobalExtremaDomainId): GlobalExtremaResult {
+  let evalAt: (x: number, y: number) => number
+  let insideDomain: (x: number, y: number) => boolean
+  let boundaryLoop: [number, number][] = []
+  let rawCandidates: Omit<ExtremumCandidate, 'z' | 'isMax' | 'isMin'>[] = []
+  let label = ''
+  let fnLatex = ''
+  let domainLatex = ''
+
+  if (id === 'square-quad') {
+    label = 'Square [0,2]²'
+    fnLatex = 'f(x,y) = x^2 - 2xy + 2y^2 - 2x'
+    domainLatex = 'D = [0,2]\\times[0,2]'
+    evalAt = (x, y) => x * x - 2 * x * y + 2 * y * y - 2 * x
+    insideDomain = (x, y) => x >= -1e-6 && x <= 2.0001 && y >= -1e-6 && y <= 2.0001
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([(i / 20) * 2, 0])
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([2, (i / 20) * 2])
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([2 - (i / 20) * 2, 2])
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([0, 2 - (i / 20) * 2])
+    rawCandidates = [
+      { x: 2, y: 1, kind: 'boundary', tag: 'x=2 edge' },
+      { x: 1, y: 0, kind: 'boundary', tag: 'y=0 edge' },
+      { x: 0, y: 0, kind: 'corner', tag: '(0,0)' },
+      { x: 2, y: 0, kind: 'corner', tag: '(2,0)' },
+      { x: 2, y: 2, kind: 'corner', tag: '(2,2)' },
+      { x: 0, y: 2, kind: 'corner', tag: '(0,2)' },
+    ]
+  } else if (id === 'disk-quad') {
+    label = 'Disk r ≤ 1.5'
+    fnLatex = 'f(x,y) = 0.5(x^2 - y^2) + 0.6x'
+    domainLatex = 'D: x^2+y^2 \\le 2.25'
+    const R = 1.5
+    evalAt = (x, y) => 0.5 * (x * x - y * y) + 0.6 * x
+    insideDomain = (x, y) => x * x + y * y <= R * R + 1e-4
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2
+      boundaryLoop.push([R * Math.cos(a), R * Math.sin(a)])
+    }
+    rawCandidates = [
+      { x: -0.6, y: 0, kind: 'interior', tag: '∇f=0' },
+      { x: 1.5, y: 0, kind: 'boundary', tag: 'θ=0' },
+      { x: -1.5, y: 0, kind: 'boundary', tag: 'θ=π' },
+      { x: -0.3, y: Math.sqrt(R * R - 0.09), kind: 'boundary', tag: '∂D +' },
+      { x: -0.3, y: -Math.sqrt(R * R - 0.09), kind: 'boundary', tag: '∂D −' },
+    ]
+  } else {
+    label = 'Triangle Δ'
+    fnLatex = 'f(x,y) = 4xy(2 - x - y)'
+    domainLatex = 'x\\ge 0,\\; y\\ge 0,\\; x+y\\le 2'
+    evalAt = (x, y) => 4 * x * y * (2 - x - y)
+    insideDomain = (x, y) => x >= -1e-5 && y >= -1e-5 && x + y <= 2.0001
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([(i / 20) * 2, 0])
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([2 - (i / 20) * 2, (i / 20) * 2])
+    for (let i = 0; i <= 20; i++) boundaryLoop.push([0, 2 - (i / 20) * 2])
+    rawCandidates = [
+      { x: 2 / 3, y: 2 / 3, kind: 'interior', tag: '∇f=0' },
+      { x: 0, y: 0, kind: 'corner', tag: '(0,0)' },
+      { x: 2, y: 0, kind: 'corner', tag: '(2,0)' },
+      { x: 0, y: 2, kind: 'corner', tag: '(0,2)' },
+      { x: 1, y: 0, kind: 'boundary', tag: 'y=0' },
+      { x: 0, y: 1, kind: 'boundary', tag: 'x=0' },
+      { x: 1, y: 1, kind: 'boundary', tag: 'x+y=2' },
+    ]
+  }
+
+  const candidates: ExtremumCandidate[] = rawCandidates.map((c) => ({
+    ...c,
+    z: evalAt(c.x, c.y),
+  }))
+
+  let maxIdx = 0
+  let minIdx = 0
+  for (let i = 1; i < candidates.length; i++) {
+    if (candidates[i].z > candidates[maxIdx].z) maxIdx = i
+    if (candidates[i].z < candidates[minIdx].z) minIdx = i
+  }
+  candidates[maxIdx].isMax = true
+  candidates[minIdx].isMin = true
+
+  return {
+    id,
+    label,
+    fnLatex,
+    domainLatex,
+    evalAt,
+    insideDomain,
+    boundaryLoop,
+    candidates,
+    globalMax: candidates[maxIdx],
+    globalMin: candidates[minIdx],
+  }
+}
+
+export function fmtSmallNum(n: number): string {
+  return fmtCoeff(n)
 }

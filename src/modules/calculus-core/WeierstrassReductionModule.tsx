@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { wallisIntegral } from '../../math/hustCalcExtras'
 
@@ -39,7 +40,7 @@ const WrCanvas: React.FC = () => {
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-4 py-3 border-b text-center space-y-1" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center space-y-1" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={'t = \\tan\\!\\frac{x}{2} \\implies \\sin x = \\frac{2t}{1+t^2},\\; \\cos x = \\frac{1-t^2}{1+t^2},\\; dx = \\frac{2\\,dt}{1+t^2}'}
             displayMode
@@ -54,7 +55,7 @@ const WrCanvas: React.FC = () => {
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[320px]">
+        <div className="flex-1 min-h-[240px]">
           <PlotCanvas2D
             key="weierstrass"
             initialScale={75}
@@ -135,14 +136,14 @@ const WrCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 py-3 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
           math={`I_{${n}} = \\int_0^{\\pi/2} \\sin^{${n}} x\\,dx = ${n >= 2 ? `\\frac{${n - 1}}{${n}} I_{${n - 2}}` : n === 0 ? '\\frac{\\pi}{2}' : '1'} \\approx ${val.toFixed(5)}`}
           displayMode
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[320px]">
+      <div className="flex-1 min-h-[240px]">
         <PlotCanvas2D
           key="wallis"
           initialScale={140}
@@ -199,32 +200,24 @@ const WrControls: React.FC = () => {
   const { mode, a, b, n, setMode, setA, setB, setN } = useWrStore()
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
+        <VisualPresetButton
+          compact
+          active={mode === 'weierstrass'}
           onClick={() => setMode('weierstrass')}
-          className="px-2.5 py-2 rounded-md border text-[11px] font-medium cursor-pointer"
-          style={{
-            borderColor: mode === 'weierstrass' ? '#ffffff' : '#1f1f1f',
-            backgroundColor: mode === 'weierstrass' ? '#141414' : '#000000',
-            color: mode === 'weierstrass' ? '#ffffff' : '#a3a3a3',
-          }}
-        >
-          Weierstrass
-        </button>
-        <button
-          type="button"
+          latex={'t=\\tan\\tfrac{x}{2}'}
+          thumbnail={PresetIcons.curveSin('#58C4DD')}
+        />
+        <VisualPresetButton
+          compact
+          active={mode === 'wallis'}
           onClick={() => setMode('wallis')}
-          className="px-2.5 py-2 rounded-md border text-[11px] font-medium cursor-pointer"
-          style={{
-            borderColor: mode === 'wallis' ? '#ffffff' : '#1f1f1f',
-            backgroundColor: mode === 'wallis' ? '#141414' : '#000000',
-            color: mode === 'wallis' ? '#ffffff' : '#a3a3a3',
-          }}
-        >
-          Wallis I_n
-        </button>
+          latex={'I_n'}
+          label="Wallis"
+          thumbnail={PresetIcons.areaFill('#83C167')}
+          accentColor="#83C167"
+        />
       </div>
 
       {mode === 'weierstrass' ? (

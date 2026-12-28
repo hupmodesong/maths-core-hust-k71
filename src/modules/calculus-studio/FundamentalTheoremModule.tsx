@@ -1,9 +1,9 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { compileSafeExpr, exprToLatex, simpsonIntegral, type ScalarFn } from '../../math/calculus'
 import { fmtNum } from '../../math/constants'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { FormulaInputBox } from '../../components/primitives/FormulaInputBox'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
@@ -84,9 +84,42 @@ export const useFtcStore = create<
 
 const FtcCanvas: React.FC = () => {
   const st = useFtcStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
   const f = st.compiledFn
   const areaNow = simpsonIntegral(f, 0, st.xUpper, 120)
   const fNow = f(st.xUpper)
+
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, (now - last) / 1000)
+      last = now
+      const cur = useFtcStore.getState().xUpper
+      const next = cur >= 3.7 ? -1.4 : cur + dt * 0.9 * speed
+      useFtcStore.getState().setVal('xUpper', Number(Math.min(3.8, next).toFixed(2)))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'ftc-x',
+        x: st.xUpper,
+        y: 0,
+        color: 'sky',
+        label: `x=${fmtNum(st.xUpper, 2)}`,
+        axisLock: 'x',
+        onDrag: (wx) => st.setVal('xUpper', Number(Math.max(-1.5, Math.min(3.8, wx)).toFixed(2))),
+      },
+    ],
+    [st.xUpper],
+  )
 
   const bannerTex = `f(t) = ${exprToLatex(st.expr)},\\quad A(x) = \\int_0^x f(t)\\,dt,\\; A'(x) = f(x)`
 
@@ -94,10 +127,26 @@ const FtcCanvas: React.FC = () => {
     <PlotCanvas2D
       initialScale={64}
       initialOffset={[1.4, 0.5]}
+      dragHandles={dragHandles}
+      animation={{
+        playing,
+        onToggle: () => setPlaying((p) => !p),
+        speed,
+        onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+        label: 'Sweep x',
+      }}
+      probeReadout={(wx) => {
+        const y = f(wx)
+        const a = simpsonIntegral(f, 0, wx, 40)
+        return [
+          { label: 'f(t)', value: fmtNum(y, 2), accent: 'sky' },
+          { label: 'A(x)', value: fmtNum(a, 2), accent: 'emerald' },
+        ]
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={bannerTex}
-          explanation="Each step dx adds an amber strip of area f(x)·dx, so the slope of green A(x) equals the height of blue f(x)."
+          explanation="Drag x along the axis: each step dx adds an amber strip of area f(x)·dx, so the slope of green A(x) equals the height of blue f(x)."
         />
       }
       hudItems={[
@@ -109,12 +158,15 @@ const FtcCanvas: React.FC = () => {
         { label: 'Accumulated Area A(x)', style: 'emerald' },
         { label: 'Slice dA = f(x) dx', style: 'amber' },
       ]}
-      draw={({ ctx, width, theme, toScreen, toWorld }) => {
+      draw={({ ctx, width, theme, hoveredTermId, toScreen, toWorld }) => {
         const [xMin] = toWorld(0, 0)
         const [xMax] = toWorld(width, 0)
+        const hlX = hoveredTermId === 'ftc-x'
+        const hlF = hoveredTermId === 'ftc-f'
+        const hlRes = hoveredTermId === 'ftc-res'
 
         ctx.fillStyle = theme.sky
-        ctx.globalAlpha = 0.16
+        ctx.globalAlpha = hlF ? 0.28 : 0.16
         ctx.beginPath()
         const [sx0, sy0] = toScreen(0, 0)
         ctx.moveTo(sx0, sy0)
@@ -130,7 +182,7 @@ const FtcCanvas: React.FC = () => {
         ctx.globalAlpha = 1
 
         ctx.strokeStyle = theme.sky
-        ctx.lineWidth = 2.4
+        ctx.lineWidth = hlF ? 3.5 : 2.4
         ctx.beginPath()
         for (let i = 0; i <= 200; i++) {
           const x = xMin + (i / 200) * (xMax - xMin)
@@ -154,10 +206,10 @@ const FtcCanvas: React.FC = () => {
 
         // Visible differential sliver dA = f(x)·dx
         const [sl1, sl2] = toScreen(st.xUpper, fNow)
-        const sliverW = 7
+        const sliverW = hlX ? 11 : 7
         ctx.save()
         ctx.fillStyle = theme.amber
-        ctx.globalAlpha = 0.28
+        ctx.globalAlpha = hlX || hlRes ? 0.42 : 0.28
         ctx.fillRect(
           sxEnd - sliverW / 2,
           Math.min(syEnd, sl2),
@@ -166,7 +218,7 @@ const FtcCanvas: React.FC = () => {
         )
         ctx.globalAlpha = 1
         ctx.strokeStyle = theme.amber
-        ctx.lineWidth = 2.6
+        ctx.lineWidth = hlX || hlRes ? 3.5 : 2.6
         ctx.beginPath()
         ctx.moveTo(sxEnd, syEnd)
         ctx.lineTo(sl1, sl2)

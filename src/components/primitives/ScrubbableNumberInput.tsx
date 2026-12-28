@@ -58,7 +58,7 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
           setDraft(value.toFixed(precision))
         }
       }}
-      className="w-16 px-1.5 py-0.5 rounded border text-right font-mono-num text-[12px] outline-none bg-black text-white"
+      className="w-14 px-1 py-0.5 rounded border text-right font-mono-num text-[11px] outline-none bg-black text-white"
       style={{ borderColor: '#404040' }}
     />
   ) : (
@@ -67,8 +67,8 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
       onClick={() => setEditing(true)}
       className={
         label
-          ? 'font-mono-num text-[12px] text-white hover:text-[#d4d4d4] cursor-text tabular-nums'
-          : 'w-full px-1.5 py-1 rounded border text-center font-mono-num text-xs bg-black text-white border-[#1f1f1f] hover:border-[#404040] cursor-text transition-colors'
+          ? 'font-mono-num text-[11px] text-white hover:text-[#d4d4d4] cursor-text tabular-nums'
+          : 'w-full px-1 py-0.5 rounded border text-center font-mono-num text-[11px] bg-black text-white border-[#1f1f1f] hover:border-[#404040] cursor-text transition-colors'
       }
     >
       {value.toFixed(precision)}
@@ -78,9 +78,9 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
   // Standalone labeled parameter → clean 3B1B slider + readout
   if (label) {
     return (
-      <div className={`space-y-1.5 ${className}`}>
+      <div className={`space-y-0.5 ${className}`}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] text-[#a3a3a3] truncate">{label}</span>
+          <span className="text-[11px] text-[#a3a3a3] truncate">{label}</span>
           {numberControl}
         </div>
         <input

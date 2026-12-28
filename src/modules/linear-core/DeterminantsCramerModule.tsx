@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { det3x3Cofactors } from '../../math/linearAlgebraCore'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 
 const useDetStore = create<{
@@ -108,7 +109,7 @@ const DeterminantsCanvas: React.FC = () => {
 const DeterminantsControls: React.FC = () => {
   const { m, setCell, preset } = useDetStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
         <div className="font-mono-num text-[10px] text-[#666666]">
           Edit 3×3 Matrix A
@@ -128,28 +129,28 @@ const DeterminantsControls: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-1">
-        <button
-          type="button"
+      <div className="space-y-1.5">
+        <VisualPresetButton
+          compact
           onClick={() => preset([[1, 0, 0], [0, 2, 0], [0, 0, 3]])}
-          className="w-full px-2.5 py-1.5 rounded border border-[#1f1f1f] text-left font-mono-num text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
-        >
-          Diagonal (det = 6)
-        </button>
-        <button
-          type="button"
+          latex={'\\operatorname{diag}(1,2,3)'}
+          label="det = 6"
+          thumbnail={PresetIcons.scale('#83C167')}
+        />
+        <VisualPresetButton
+          compact
           onClick={() => preset([[1, 2, 3], [4, 5, 6], [7, 8, 9]])}
-          className="w-full px-2.5 py-1.5 rounded border border-[#1f1f1f] text-left font-mono-num text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
-        >
-          Singular (det = 0)
-        </button>
-        <button
-          type="button"
+          latex={'\\det A = 0'}
+          label="Singular"
+          thumbnail={PresetIcons.singular('#FC6255')}
+        />
+        <VisualPresetButton
+          compact
           onClick={() => preset([[0, 1, 0], [1, 0, 0], [0, 0, 1]])}
-          className="w-full px-2.5 py-1.5 rounded border border-[#1f1f1f] text-left font-mono-num text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
-        >
-          Reflection (det = −1)
-        </button>
+          latex={'R_1 \\leftrightarrow R_2'}
+          label="det = −1"
+          thumbnail={PresetIcons.swap('#F4D03F')}
+        />
       </div>
     </div>
   )

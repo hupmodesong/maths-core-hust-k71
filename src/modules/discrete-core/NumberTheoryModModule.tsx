@@ -49,7 +49,7 @@ const NumberTheoryCanvas: React.FC = () => {
   const inv = res.gcd === 1 && a > 1 ? ((res.y % a) + a) % a : null
 
   return (
-    <div className="flex-1 flex flex-col justify-center p-6 space-y-5">
+    <div className="flex-1 flex flex-col justify-center p-3.5 space-y-3">
       <div className="text-center">
         <KaTeXBlock
           math={`\\gcd(\\textcolor{#58C4DD}{${a}}, \\textcolor{#F4D03F}{${b}}) = \\textcolor{#83C167}{${res.gcd}} = (${res.x})\\cdot\\textcolor{#58C4DD}{${a}} + (${res.y})\\cdot\\textcolor{#F4D03F}{${b}}`}
@@ -88,7 +88,7 @@ const NumberTheoryCanvas: React.FC = () => {
 const NumberTheoryControls: React.FC = () => {
   const { a, b, setField } = useNtStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Modulus / a" value={a} min={2} max={120} step={1} onChange={(v) => setField({ a: Math.round(v) })} />
       <ScrubbableNumberInput label="Integer b" value={b} min={1} max={120} step={1} onChange={(v) => setField({ b: Math.round(v) })} />
     </div>

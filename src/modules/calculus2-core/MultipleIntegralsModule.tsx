@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useMultIntStore = create<{
+export const useMultIntStore = create<{
   rMax: number
   thetaMaxDeg: number
   setField: (patch: Partial<{ rMax: number; thetaMaxDeg: number }>) => void
@@ -81,7 +81,7 @@ const MultipleIntegralsCanvas: React.FC = () => {
 const MultipleIntegralsControls: React.FC = () => {
   const { rMax, thetaMaxDeg, setField } = useMultIntStore()
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <ScrubbableNumberInput label="Outer radius R" value={rMax} min={0.5} max={3.0} step={0.1} onChange={(v) => setField({ rMax: v })} />
       <ScrubbableNumberInput label="Sweep θ (deg)" value={thetaMaxDeg} min={15} max={360} step={15} onChange={(v) => setField({ thetaMaxDeg: v })} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">

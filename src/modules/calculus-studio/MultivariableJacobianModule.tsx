@@ -69,7 +69,7 @@ const PRESETS: MathPreset<JacState>[] = [
 const initX = compileUV(PRESETS[0].state.xExpr, PRESETS[0].state.k).fn!
 const initY = compileUV(PRESETS[0].state.yExpr, PRESETS[0].state.k).fn!
 
-const useJacStore = create<
+export const useJacStore = create<
   JacState & {
     activePresetId: string
     xFn: UVFn
