@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -15,7 +15,24 @@ export const useOde2Store = create<{
 }))
 
 const SecondOrderOdeCanvas: React.FC = () => {
-  const { zeta, omega0 } = useOde2Store()
+  const { zeta, omega0, setField } = useOde2Store()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useOde2Store.getState().zeta
+      const next = cur + dt * 0.45 * speed
+      setField({ zeta: next > 2.0 ? 0.05 : next })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, setField])
   const regime =
     zeta < 0.999 ? 'Underdamped (Oscillates)' : zeta > 1.001 ? 'Overdamped' : 'Critically Damped'
 
@@ -40,6 +57,14 @@ const SecondOrderOdeCanvas: React.FC = () => {
       <PlotCanvas2D
         initialScale={56}
         initialOffset={[4, 0]}
+        enableHoverProbe
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: 'ζ',
+        }}
         hudItems={[
           { label: 'Regime', value: regime, accent: zeta < 1 ? 'sky' : zeta > 1 ? 'amber' : 'emerald' },
           { label: 'Damping ζ', value: zeta.toFixed(2), accent: 'amber' },

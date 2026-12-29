@@ -5,7 +5,7 @@ import { solveForcedOscillator } from '../../math/multivarOde'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useNhStore = create<{
+export const useNhStore = create<{
   zeta: number
   omega0: number
   omega: number

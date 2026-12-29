@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { complexRootsOfUnity } from '../../math/linearAlgebraCore'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useCxStore = create<{
+export const useCxStore = create<{
   n: number
   r: number
   phiDeg: number
@@ -18,7 +18,24 @@ const useCxStore = create<{
 }))
 
 const ComplexNumbersCanvas: React.FC = () => {
-  const { n, r, phiDeg } = useCxStore()
+  const { n, r, phiDeg, setField } = useCxStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useCxStore.getState().phiDeg
+      const next = cur + dt * 45 * speed
+      setField({ phiDeg: next > 180 ? next - 360 : next })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, setField])
   const phi = (phiDeg * Math.PI) / 180
   const roots = useMemo(() => complexRootsOfUnity(n, r, phi), [n, r, phi])
   const rootMag = Math.pow(r, 1 / n)
@@ -28,6 +45,28 @@ const ComplexNumbersCanvas: React.FC = () => {
       <PlotCanvas2D
         initialScale={105}
         polarGrid
+        enableHoverProbe
+        dragHandles={[
+          {
+            id: 'cx-w',
+            x: r * Math.cos(phi),
+            y: r * Math.sin(phi),
+            color: 'amber',
+            label: 'w',
+            onDrag: (wx, wy) => {
+              const nextR = Math.max(0.2, Math.min(3.5, Math.round(Math.hypot(wx, wy) * 20) / 20))
+              const nextDeg = Math.round((Math.atan2(wy, wx) * 180) / Math.PI)
+              setField({ r: nextR, phiDeg: nextDeg })
+            },
+          },
+        ]}
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: 'φ',
+        }}
         hudItems={[
           { label: 'Target |w| = r', value: r.toFixed(2), accent: 'amber' },
           { label: 'Root radius r^(1/n)', value: rootMag.toFixed(3), accent: 'sky' },

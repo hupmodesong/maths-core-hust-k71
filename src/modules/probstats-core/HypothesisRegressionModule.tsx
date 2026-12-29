@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useHypStore = create<{
+export const useHypStore = create<{
   zStat: number
   alpha: number
   setField: (patch: Partial<{ zStat: number; alpha: number }>) => void

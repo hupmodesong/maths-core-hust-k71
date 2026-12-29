@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 
-const useMleStore = create<{
+export const useMleStore = create<{
   n: number
   k: number
   setField: (patch: Partial<{ n: number; k: number }>) => void

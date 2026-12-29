@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Eye,
+  FilePenLine,
   Lightbulb,
   Pause,
   Play,
@@ -20,8 +22,33 @@ import { getProblemsForModule } from '../../data/practiceProblems'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { getGlossaryMeaning, getModuleIntuition } from '../../data/viTranslations'
 import { useAppStore } from '../../store/useAppStore'
+import { KaTeXBlock } from '../common/KaTeXBlock'
 
-type DockTab = 'story' | 'challenge' | 'glossary'
+type DockTab = 'story' | 'challenge' | 'glossary' | 'notes'
+
+function renderNotesWithLatex(text: string): React.ReactNode {
+  const blocks = text.split(/(\$\$[\s\S]+?\$\$)/g)
+  return blocks.map((blk, bi) => {
+    if (blk.startsWith('$$') && blk.endsWith('$$') && blk.length > 4) {
+      return (
+        <div key={`b-${bi}`} className="my-1 overflow-x-auto">
+          <KaTeXBlock math={blk.slice(2, -2).trim()} displayMode />
+        </div>
+      )
+    }
+    const inlineParts = blk.split(/(\$[^$\n]+?\$)/g)
+    return (
+      <span key={`b-${bi}`} className="whitespace-pre-wrap">
+        {inlineParts.map((part, pi) => {
+          if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+            return <KaTeXBlock key={`i-${pi}`} math={part.slice(1, -1)} />
+          }
+          return <React.Fragment key={`i-${pi}`}>{part}</React.Fragment>
+        })}
+      </span>
+    )
+  })
+}
 
 interface StoryChallengeBarProps {
   module: MathModuleContract
@@ -35,6 +62,8 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
   const setPracticeDrawerOpen = useAppStore((s) => s.setPracticeDrawerOpen)
   const completedChallengeIds = useAppStore((s) => s.completedChallengeIds)
   const markChallengeSolved = useAppStore((s) => s.markChallengeSolved)
+  const studyNotes = useAppStore((s) => s.studyNotes)
+  const setStudyNote = useAppStore((s) => s.setStudyNote)
 
   const pack = useMemo(() => getInteractivePack(module.id), [module.id])
   const moduleProblems = useMemo(() => getProblemsForModule(module.id), [module.id])
@@ -69,6 +98,7 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
   const [tick, setTick] = useState(0)
   const [userInteracted, setUserInteracted] = useState(false)
   const [selectedGlossaryIdx, setSelectedGlossaryIdx] = useState(0)
+  const [previewNotes, setPreviewNotes] = useState(false)
   const applyingRef = useRef(false)
 
   // Reset per module
@@ -253,6 +283,22 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               <span>{pickText(UI_TEXT.glossaryTab, language)}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setTab('notes')}
+            className="h-5.5 px-2 rounded inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+            style={{
+              backgroundColor: tab === 'notes' ? '#191919' : 'transparent',
+              color: tab === 'notes' ? '#ffffff' : '#808080',
+            }}
+          >
+            <FilePenLine className="w-3 h-3 text-[#9a72ac]" />
+            <span>{pickText(UI_TEXT.notesTab, language)}</span>
+            {(studyNotes[module.id] ?? '').trim().length > 0 && (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#9a72ac]" />
+            )}
+          </button>
         </div>
 
         {/* Right Controls */}
@@ -490,6 +536,39 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
           <span className="text-[#d4d4d4] pl-1">
             {getGlossaryMeaning(activeGlossary.term, activeGlossary.plainEnglish, language)}
           </span>
+        </div>
+      )}
+
+      {tab === 'notes' && (
+        <div className="space-y-1.5 pt-0.5">
+          <div className="flex items-center justify-between gap-2 text-[10px] text-[#737373]">
+            <span>{pickText(UI_TEXT.notesSaved, language)}</span>
+            <button
+              type="button"
+              onClick={() => setPreviewNotes((p) => !p)}
+              className="h-5 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[#d4d4d4] hover:text-white cursor-pointer"
+            >
+              <Eye className="w-2.5 h-2.5" />
+              <span>
+                {pickText(previewNotes ? UI_TEXT.writeLabel : UI_TEXT.previewLabel, language)}
+              </span>
+            </button>
+          </div>
+          {previewNotes ? (
+            <div className="min-h-[54px] max-h-[120px] overflow-y-auto px-2.5 py-1.5 rounded border border-[#1f1f1f] bg-[#040404] text-[12px] text-[#e5e5e5] leading-relaxed">
+              {(studyNotes[module.id] ?? '').trim()
+                ? renderNotesWithLatex(studyNotes[module.id])
+                : <span className="text-[#666666]">{pickText(UI_TEXT.notesPlaceholder, language)}</span>}
+            </div>
+          ) : (
+            <textarea
+              rows={2}
+              value={studyNotes[module.id] ?? ''}
+              onChange={(e) => setStudyNote(module.id, e.target.value)}
+              placeholder={pickText(UI_TEXT.notesPlaceholder, language)}
+              className="w-full px-2.5 py-1.5 rounded border border-[#242424] bg-[#040404] text-[12px] text-white placeholder:text-[#666666] outline-none focus:border-[#9a72ac] resize-y"
+            />
+          )}
         </div>
       )}
     </div>

@@ -5,7 +5,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
-const useRecStore = create<{
+export const useRecStore = create<{
   c1: number
   c2: number
   setField: (patch: Partial<{ c1: number; c2: number }>) => void

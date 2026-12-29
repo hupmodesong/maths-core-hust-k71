@@ -6,8 +6,10 @@ import { useAppStore } from '../../store/useAppStore'
 
 export const CommandPalette: React.FC = () => {
   const {
+    language,
     commandPaletteOpen,
     setCommandPaletteOpen,
+    setViewMode,
     selectCourse,
   } = useAppStore()
   const [query, setQuery] = useState('')
@@ -132,6 +134,32 @@ export const CommandPalette: React.FC = () => {
         </div>
 
         <div className="max-h-72 overflow-y-auto divide-y divide-[#161616]">
+          {query.trim() === '' && (
+            <div className="px-3 py-2 flex flex-wrap gap-1.5 bg-[#050505]">
+              {(
+                [
+                  ['overview', language === 'vi' ? 'Trang chủ' : 'Studio Home', '#ffffff'],
+                  ['graph', language === 'vi' ? 'Bản đồ kiến thức' : 'Knowledge Graph', '#58C4DD'],
+                  ['exam', language === 'vi' ? 'Thi thử HUST' : 'Exam Simulator', '#83C167'],
+                  ['sandbox', language === 'vi' ? 'Phòng thí nghiệm' : 'Math Sandbox', '#9A72AC'],
+                ] as const
+              ).map(([mode, label, color]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => {
+                    setViewMode(mode)
+                    setCommandPaletteOpen(false)
+                  }}
+                  className="h-6 px-2 rounded border border-[#242424] bg-black text-[10.5px] font-medium hover:border-[#444444] cursor-pointer inline-flex items-center gap-1.5"
+                  style={{ color }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {results.length === 0 ? (
             <div className="p-4 text-center text-[11.5px] text-[#808080]">
               No matching module found.

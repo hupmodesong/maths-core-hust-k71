@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import {
   MANIM_HEX,
   type FormulaAnatomySpec,
@@ -40,6 +41,9 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
   const hoveredTermId = useAppStore((s) => s.hoveredTermId)
   const setHoveredTermId = useAppStore((s) => s.setHoveredTermId)
   const language = useAppStore((s) => s.language)
+  const masteredFormulaIds = useAppStore((s) => s.masteredFormulaIds)
+  const markFormulaMastered = useAppStore((s) => s.markFormulaMastered)
+  const isMastered = Boolean(masteredFormulaIds[module.id])
 
   const spec = useMemo<FormulaAnatomySpec>(() => {
     return (
@@ -101,6 +105,24 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
             })}
           </div>
         )}
+
+        {/* Formula mastery toggle */}
+        <button
+          type="button"
+          onClick={() => markFormulaMastered(module.id, !isMastered)}
+          title={pickText(isMastered ? UI_TEXT.masteredLabel : UI_TEXT.markMastered, language)}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] cursor-pointer transition-colors shrink-0"
+          style={{
+            borderColor: isMastered ? '#83C16766' : '#242424',
+            backgroundColor: isMastered ? '#83C16718' : '#050505',
+            color: isMastered ? '#83C167' : '#808080',
+          }}
+        >
+          <CheckCircle2 className="w-3 h-3" />
+          <span className="hidden md:inline">
+            {pickText(isMastered ? UI_TEXT.masteredLabel : UI_TEXT.markMastered, language)}
+          </span>
+        </button>
       </div>
 
       {/* Zero-shift floating meaning tooltip */}

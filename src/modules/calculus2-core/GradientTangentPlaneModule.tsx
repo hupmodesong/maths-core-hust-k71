@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -18,7 +18,24 @@ export const useGradStore = create<{
 
 // f(x, y) = 0.5*x^2 + y^2
 const GradientCanvas: React.FC = () => {
-  const { px, py, angleDeg } = useGradStore()
+  const { px, py, angleDeg, setField } = useGradStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useGradStore.getState().angleDeg
+      const next = cur + dt * 45 * speed
+      setField({ angleDeg: next > 180 ? next - 360 : next })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, setField])
   const fx = px
   const fy = 2 * py
   const gradMag = Math.hypot(fx, fy)
@@ -31,6 +48,28 @@ const GradientCanvas: React.FC = () => {
     <div className="flex-1 min-h-[380px]">
       <PlotCanvas2D
         initialScale={68}
+        enableHoverProbe
+        dragHandles={[
+          {
+            id: 'grad-pt',
+            x: px,
+            y: py,
+            color: 'emerald',
+            label: '(x₀,y₀)',
+            onDrag: (wx, wy) =>
+              setField({
+                px: Math.max(-2.5, Math.min(2.5, Math.round(wx * 20) / 20)),
+                py: Math.max(-2.0, Math.min(2.0, Math.round(wy * 20) / 20)),
+              }),
+          },
+        ]}
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: 'θ',
+        }}
         hudItems={[
           { label: '∇f(x,y)', value: `(${fx.toFixed(2)}, ${fy.toFixed(2)})`, accent: 'sky' },
           { label: '||∇f|| (max)', value: gradMag.toFixed(3), accent: 'amber' },

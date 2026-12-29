@@ -4,7 +4,7 @@ import type { MathModuleContract } from '../../types/curriculum'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
-const useBayesStore = create<{
+export const useBayesStore = create<{
   prior: number
   sensitivity: number
   fpr: number

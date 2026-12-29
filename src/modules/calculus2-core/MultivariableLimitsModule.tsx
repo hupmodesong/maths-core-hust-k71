@@ -28,7 +28,7 @@ interface MvLimitState {
   setField: (patch: Partial<MvLimitState>) => void
 }
 
-const useMvLimitStore = create<MvLimitState>((set) => ({
+export const useMvLimitStore = create<MvLimitState>((set) => ({
   presetId: 'saddle-ratio',
   pathKind: 'line',
   slope: 1,

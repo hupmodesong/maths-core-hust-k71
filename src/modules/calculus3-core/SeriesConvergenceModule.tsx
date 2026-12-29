@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -21,7 +21,17 @@ export const useSeriesStore = create<{
 }))
 
 const SeriesCanvas: React.FC = () => {
-  const { id, p, r, N } = useSeriesStore()
+  const { id, p, r, N, setField } = useSeriesStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      const cur = useSeriesStore.getState().N
+      setField({ N: cur >= 40 ? 2 : cur + 1 })
+    }, Math.max(80, Math.round(280 / speed)))
+    return () => window.clearInterval(timer)
+  }, [playing, speed, setField])
   const { terms, partials, status } = useMemo(() => {
     const a: number[] = []
     const s: number[] = []
@@ -52,6 +62,14 @@ const SeriesCanvas: React.FC = () => {
       <PlotCanvas2D
         initialScale={36}
         initialOffset={[12, 1.5]}
+        enableHoverProbe
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: 'N',
+        }}
         hudItems={[
           { label: 'Test verdict', value: status, accent: status === 'Converges' ? 'emerald' : 'rose' },
           { label: `Partial S_${N}`, value: partials[partials.length - 1].toFixed(4), accent: 'sky' },

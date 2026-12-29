@@ -80,7 +80,7 @@ const LH_PRESETS: LhPreset[] = [
   },
 ]
 
-const useLhStore = create<{ id: string; setId: (id: string) => void }>((set) => ({
+export const useLhStore = create<{ id: string; setId: (id: string) => void }>((set) => ({
   id: 'sinc',
   setId: (id) => set({ id }),
 }))

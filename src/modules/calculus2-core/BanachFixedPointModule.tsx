@@ -20,7 +20,7 @@ interface BfpState {
   setField: (patch: Partial<BfpState>) => void
 }
 
-const useBfpStore = create<BfpState>((set) => ({
+export const useBfpStore = create<BfpState>((set) => ({
   presetId: 'cos-fixed',
   x0: 0.1,
   steps: 8,

@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   Bookmark,
+  Check,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Home,
+  Keyboard,
+  Link2,
   PanelLeftOpen,
   Printer,
   Search,
@@ -34,12 +37,24 @@ export const TopCourseBar: React.FC = () => {
     togglePracticeDrawer,
     setMobileControlsOpen,
     setCommandPaletteOpen,
+    setShortcutsModalOpen,
     setViewMode,
     setActiveWorkspaceTab,
     selectCourse,
     addBookmark,
     removeBookmark,
   } = useAppStore()
+  const [copiedLink, setCopiedLink] = useState(false)
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 1800)
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  }
 
   const activeCourse = useMemo(
     () =>
@@ -142,6 +157,28 @@ export const TopCourseBar: React.FC = () => {
             <span className="font-mono-num text-[10.5px] text-[#808080] hidden sm:inline shrink-0">
               {HUST_K71_COURSES.length} · {ALL_MODULES.length} {pickText(UI_TEXT.modulesWord, language)}
             </span>
+          </div>
+        ) : viewMode === 'graph' || viewMode === 'exam' || viewMode === 'sandbox' ? (
+          <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
+            <button
+              type="button"
+              onClick={() => setViewMode('overview')}
+              title={pickText(UI_TEXT.studioHome, language)}
+              aria-label={pickText(UI_TEXT.studioHome, language)}
+              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] text-[#808080] hover:text-white cursor-pointer transition-colors shrink-0"
+            >
+              <Home className="w-3.5 h-3.5" />
+            </button>
+            <h1 className="text-[12.5px] text-white font-semibold truncate">
+              {pickText(
+                viewMode === 'graph'
+                  ? UI_TEXT.knowledgeGraph
+                  : viewMode === 'exam'
+                    ? UI_TEXT.examSimulator
+                    : UI_TEXT.mathSandbox,
+                language,
+              )}
+            </h1>
           </div>
         ) : (
           <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
@@ -354,6 +391,32 @@ export const TopCourseBar: React.FC = () => {
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={handleCopyLink}
+          title={pickText(copiedLink ? UI_TEXT.copiedLink : UI_TEXT.copyLink, language)}
+          aria-label={pickText(UI_TEXT.copyLink, language)}
+          className="hidden sm:flex h-6.5 w-6.5 rounded border items-center justify-center cursor-pointer transition-colors hover:bg-[#141414]"
+          style={{
+            borderColor: copiedLink ? '#83C16766' : '#1f1f1f',
+            color: copiedLink ? '#83C167' : '#a3a3a3',
+            backgroundColor: '#000000',
+          }}
+        >
+          {copiedLink ? <Check className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShortcutsModalOpen(true)}
+          title={`${pickText(UI_TEXT.shortcutsTitle, language)} (?)`}
+          aria-label={pickText(UI_TEXT.shortcutsTitle, language)}
+          className="hidden sm:flex h-6.5 w-6.5 rounded border items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
+          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
+        >
+          <Keyboard className="w-3 h-3" />
+        </button>
 
         <button
           type="button"

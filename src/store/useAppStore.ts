@@ -30,7 +30,7 @@ export type ThemeMode = 'dark'
 export type SidebarGrouping = 'semester' | 'category'
 export type InspectorTab = 'learn' | 'explore'
 export type WorkspaceTab = 'learn' | 'materials'
-export type AppViewMode = 'module' | 'overview'
+export type AppViewMode = 'module' | 'overview' | 'graph' | 'exam' | 'sandbox'
 
 export interface SavedBookmark {
   id: string
@@ -47,6 +47,7 @@ export interface ProgressBackup {
   completedStepIds: Record<string, boolean>
   completedChallengeIds?: Record<string, boolean>
   solvedProblemIds: Record<string, boolean>
+  mistakeProblemIds?: Record<string, boolean>
   masteredFormulaIds: Record<string, boolean>
   studyNotes: Record<string, string>
   bookmarks: SavedBookmark[]
@@ -69,6 +70,7 @@ interface AppState {
   controlsDrawerOpen: boolean
   mobileControlsOpen: boolean
   commandPaletteOpen: boolean
+  shortcutsModalOpen: boolean
   activeWorkspaceTab: WorkspaceTab
   viewMode: AppViewMode
   activeCourseCode: string
@@ -77,6 +79,7 @@ interface AppState {
   completedStepIds: Record<string, boolean>
   completedChallengeIds: Record<string, boolean>
   solvedProblemIds: Record<string, boolean>
+  mistakeProblemIds: Record<string, boolean>
   masteredFormulaIds: Record<string, boolean>
   studyNotes: Record<string, string>
   bookmarks: SavedBookmark[]
@@ -102,6 +105,7 @@ interface AppState {
   setControlsDrawerOpen: (open: boolean) => void
   setMobileControlsOpen: (open: boolean) => void
   setCommandPaletteOpen: (open: boolean) => void
+  setShortcutsModalOpen: (open: boolean) => void
   setActiveWorkspaceTab: (tab: WorkspaceTab) => void
   setViewMode: (mode: AppViewMode) => void
   setHoveredTermId: (termId: string | null) => void
@@ -110,6 +114,8 @@ interface AppState {
   toggleGuidedStep: (stepId: string) => void
   markChallengeSolved: (challengeId: string, solved?: boolean) => void
   markProblemSolved: (problemId: string, solved?: boolean) => void
+  markProblemMistake: (problemId: string, isMistake?: boolean) => void
+  clearMistakes: () => void
   markFormulaMastered: (moduleId: string, mastered?: boolean) => void
   setStudyNote: (moduleId: string, note: string) => void
   addBookmark: (bookmark: Omit<SavedBookmark, 'id' | 'createdAt'>) => void
@@ -140,6 +146,7 @@ export const useAppStore = create<AppState>()(
       controlsDrawerOpen: true,
       mobileControlsOpen: false,
       commandPaletteOpen: false,
+      shortcutsModalOpen: false,
       activeWorkspaceTab: 'learn',
       viewMode: 'overview',
       activeCourseCode: 'MI1111E',
@@ -148,6 +155,7 @@ export const useAppStore = create<AppState>()(
       completedStepIds: {},
       completedChallengeIds: {},
       solvedProblemIds: {},
+      mistakeProblemIds: {},
       masteredFormulaIds: {},
       studyNotes: {},
       bookmarks: [],
@@ -184,6 +192,7 @@ export const useAppStore = create<AppState>()(
       setControlsDrawerOpen: (controlsDrawerOpen) => set({ controlsDrawerOpen }),
       setMobileControlsOpen: (mobileControlsOpen) => set({ mobileControlsOpen }),
       setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
+      setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
       setActiveWorkspaceTab: (activeWorkspaceTab) => set({ activeWorkspaceTab }),
       setViewMode: (viewMode) => set({ viewMode }),
       setHoveredTermId: (hoveredTermId) => set({ hoveredTermId }),
@@ -222,7 +231,18 @@ export const useAppStore = create<AppState>()(
             ...s.solvedProblemIds,
             [problemId]: solved,
           },
+          mistakeProblemIds: solved
+            ? { ...s.mistakeProblemIds, [problemId]: false }
+            : s.mistakeProblemIds,
         })),
+      markProblemMistake: (problemId, isMistake = true) =>
+        set((s) => ({
+          mistakeProblemIds: {
+            ...s.mistakeProblemIds,
+            [problemId]: isMistake,
+          },
+        })),
+      clearMistakes: () => set({ mistakeProblemIds: {} }),
       markFormulaMastered: (moduleId, mastered = true) =>
         set((s) => ({
           masteredFormulaIds: {
@@ -260,6 +280,7 @@ export const useAppStore = create<AppState>()(
           completedStepIds: s.completedStepIds,
           completedChallengeIds: s.completedChallengeIds,
           solvedProblemIds: s.solvedProblemIds,
+          mistakeProblemIds: s.mistakeProblemIds,
           masteredFormulaIds: s.masteredFormulaIds,
           studyNotes: s.studyNotes,
           bookmarks: s.bookmarks,
@@ -288,6 +309,10 @@ export const useAppStore = create<AppState>()(
               parsed.solvedProblemIds && typeof parsed.solvedProblemIds === 'object'
                 ? { ...s.solvedProblemIds, ...parsed.solvedProblemIds }
                 : s.solvedProblemIds,
+            mistakeProblemIds:
+              parsed.mistakeProblemIds && typeof parsed.mistakeProblemIds === 'object'
+                ? { ...s.mistakeProblemIds, ...parsed.mistakeProblemIds }
+                : s.mistakeProblemIds,
             masteredFormulaIds:
               parsed.masteredFormulaIds && typeof parsed.masteredFormulaIds === 'object'
                 ? { ...s.masteredFormulaIds, ...parsed.masteredFormulaIds }
@@ -325,6 +350,7 @@ export const useAppStore = create<AppState>()(
         completedStepIds: s.completedStepIds,
         completedChallengeIds: s.completedChallengeIds,
         solvedProblemIds: s.solvedProblemIds,
+        mistakeProblemIds: s.mistakeProblemIds,
         masteredFormulaIds: s.masteredFormulaIds,
         studyNotes: s.studyNotes,
         bookmarks: s.bookmarks,
@@ -343,17 +369,28 @@ export const useAppStore = create<AppState>()(
       storyBarOpen: persisted.storyBarOpen ?? true,
       courseIntroOpen: persisted.courseIntroOpen ?? true,
       practiceDrawerOpen: false,
+      shortcutsModalOpen: false,
       completedChallengeIds:
         persisted.completedChallengeIds &&
         typeof persisted.completedChallengeIds === 'object'
           ? persisted.completedChallengeIds
           : {},
+      mistakeProblemIds:
+        persisted.mistakeProblemIds &&
+        typeof persisted.mistakeProblemIds === 'object'
+          ? persisted.mistakeProblemIds
+          : {},
       sidebarOpen: isNarrow ? false : (persisted.sidebarOpen ?? currentState.sidebarOpen),
       activeWorkspaceTab: normalizeWorkspaceTab(persisted.activeWorkspaceTab),
       hoveredTermId: null,
-      viewMode: persisted.viewMode === 'module' || persisted.viewMode === 'overview'
-        ? persisted.viewMode
-        : 'overview',
+      viewMode:
+        persisted.viewMode === 'module' ||
+        persisted.viewMode === 'overview' ||
+        persisted.viewMode === 'graph' ||
+        persisted.viewMode === 'exam' ||
+        persisted.viewMode === 'sandbox'
+          ? persisted.viewMode
+          : 'overview',
     }
       },
     },

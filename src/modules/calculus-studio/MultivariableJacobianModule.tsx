@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { compile, type EvalFunction } from 'mathjs'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
@@ -122,6 +122,24 @@ export const useJacStore = create<
 
 const JacCanvas: React.FC = () => {
   const st = useJacStore()
+  const [playing, setPlaying] = React.useState(false)
+  const [speed, setSpeed] = React.useState(1)
+
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useJacStore.getState().k
+      const next = cur + dt * 0.55 * speed
+      useJacStore.getState().setVal('k', next > 1.8 ? 0.2 : Number(next.toFixed(3)))
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
   const mapPt = (u: number, v: number): [number, number] => [st.xFn(u, v), st.yFn(u, v)]
 
   const h = 1e-4
@@ -137,6 +155,14 @@ const JacCanvas: React.FC = () => {
   return (
     <PlotCanvas2D
       initialScale={66}
+      enableHoverProbe
+      animation={{
+        playing,
+        onToggle: () => setPlaying((p) => !p),
+        speed,
+        onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+        label: 'k',
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={bannerTex}

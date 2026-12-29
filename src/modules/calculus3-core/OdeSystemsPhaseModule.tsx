@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import {
@@ -38,7 +38,24 @@ const SEEDS: [number, number][] = [
 ]
 
 const OdeSystemsCanvas: React.FC = () => {
-  const { a, b, c, d } = useSysStore()
+  const { a, b, c, d, setField } = useSysStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useSysStore.getState().a
+      const next = cur + dt * 0.45 * speed
+      setField({ a: next > 1.2 ? -1.4 : next })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, setField])
   const info = useMemo(() => classifyLinearSystem2x2(a, b, c, d), [a, b, c, d])
   const accent =
     info.classification.includes('Stable')
@@ -59,6 +76,14 @@ const OdeSystemsCanvas: React.FC = () => {
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
           initialScale={64}
+          enableHoverProbe
+          animation={{
+            playing,
+            onToggle: () => setPlaying((p) => !p),
+            speed,
+            onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+            label: 'a',
+          }}
           hudItems={[
             { label: 'Trace τ = a+d', value: info.trace.toFixed(2), accent: 'sky' },
             { label: 'Det Δ = ad−bc', value: info.det.toFixed(2), accent: 'amber' },

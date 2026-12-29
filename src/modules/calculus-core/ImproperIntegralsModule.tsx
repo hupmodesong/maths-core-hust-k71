@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { evaluateImproperPIntegral } from '../../math/calculusTechniques'
@@ -6,7 +6,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
-const useImpStore = create<{
+export const useImpStore = create<{
   type: 'type1' | 'type2'
   p: number
   bound: number
@@ -19,7 +19,29 @@ const useImpStore = create<{
 }))
 
 const ImproperIntegralsCanvas: React.FC = () => {
-  const { type, p, bound } = useImpStore()
+  const { type, p, bound, setField } = useImpStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useImpStore.getState()
+      if (cur.type === 'type1') {
+        const next = cur.bound + dt * 3.0 * speed
+        setField({ bound: next > 20 ? 1.5 : next })
+      } else {
+        const next = cur.bound - dt * 0.25 * speed
+        setField({ bound: next < 0.02 ? 0.9 : next })
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, setField])
   const res = useMemo(() => evaluateImproperPIntegral(p, bound, type), [p, bound, type])
   const area = res.partialArea(bound)
 
@@ -28,6 +50,31 @@ const ImproperIntegralsCanvas: React.FC = () => {
       <PlotCanvas2D
         initialScale={52}
         initialOffset={type === 'type1' ? [4, 1.2] : [0.9, 2.2]}
+        enableHoverProbe
+        dragHandles={[
+          {
+            id: 'imp-bound',
+            x: bound,
+            y: 0,
+            color: 'amber',
+            label: type === 'type1' ? 'b' : 'a',
+            axisLock: 'x',
+            onDrag: (wx) => {
+              const clamped =
+                type === 'type1'
+                  ? Math.max(1.2, Math.min(20, Math.round(wx * 10) / 10))
+                  : Math.max(0.02, Math.min(0.95, Math.round(wx * 100) / 100))
+              setField({ bound: clamped })
+            },
+          },
+        ]}
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: type === 'type1' ? 'b→∞' : 'a→0',
+        }}
         hudItems={[
           { label: 'Status', value: res.converges ? 'Converges' : 'Diverges', accent: res.converges ? 'emerald' : 'rose' },
           { label: 'Partial Area', value: area.toFixed(4), accent: 'sky' },

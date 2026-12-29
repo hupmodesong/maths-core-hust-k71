@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import {
@@ -9,7 +9,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
-const useParamStore = create<{
+export const useParamStore = create<{
   preset: ParametricPresetId
   t: number
   k: number
@@ -22,7 +22,25 @@ const useParamStore = create<{
 }))
 
 const ParametricCanvas: React.FC = () => {
-  const { preset, t, k } = useParamStore()
+  const { preset, t, k, setField } = useParamStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useParamStore.getState().t
+      const maxT = useParamStore.getState().preset === 'cycloid' ? Math.PI * 2.2 : Math.PI * 2
+      const next = cur + dt * 1.1 * speed
+      setField({ t: next > maxT ? 0 : next })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, setField])
   const sample = useMemo(() => evalParametricCurve(preset, t, k), [preset, t, k])
   const oscRadius = sample.curvature > 1e-3 ? Math.min(8, 1 / sample.curvature) : 0
 
@@ -30,6 +48,14 @@ const ParametricCanvas: React.FC = () => {
     <div className="flex-1 min-h-[380px]">
       <PlotCanvas2D
         initialScale={72}
+        enableHoverProbe
+        animation={{
+          playing,
+          onToggle: () => setPlaying((p) => !p),
+          speed,
+          onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+          label: 't',
+        }}
         hudItems={[
           { label: 'Speed ||r′||', value: sample.speed.toFixed(3), accent: 'sky' },
           { label: 'Curvature κ', value: sample.curvature.toFixed(3), accent: 'emerald' },

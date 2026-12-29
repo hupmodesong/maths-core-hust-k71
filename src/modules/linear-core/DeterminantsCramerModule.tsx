@@ -6,7 +6,7 @@ import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 
-const useDetStore = create<{
+export const useDetStore = create<{
   m: number[][]
   setCell: (r: number, c: number, v: number) => void
   preset: (m: number[][]) => void

@@ -3,9 +3,11 @@ import {
   ArrowRight,
   Bookmark,
   ClipboardCheck,
+  Compass,
   Download,
   ExternalLink,
   FileText,
+  GitFork,
   MousePointerClick,
   Search,
   Sparkles,
@@ -31,10 +33,13 @@ export const CourseOverviewDashboard: React.FC = () => {
     activeModuleId,
     completedChallengeIds,
     solvedProblemIds,
+    mistakeProblemIds,
     bookmarks,
     selectCourse,
+    setViewMode,
     setActiveWorkspaceTab,
     setCommandPaletteOpen,
+    setShortcutsModalOpen,
     removeBookmark,
     exportProgressJson,
     importProgressJson,
@@ -77,6 +82,10 @@ export const CourseOverviewDashboard: React.FC = () => {
     const problems = Object.values(solvedProblemIds).filter(Boolean).length
     return challenges + problems
   }, [completedChallengeIds, solvedProblemIds])
+  const mistakeCount = useMemo(
+    () => Object.values(mistakeProblemIds).filter(Boolean).length,
+    [mistakeProblemIds],
+  )
 
   const hasUserProgress =
     totalSolved > 0 || activeModuleId !== 'limits-epsilon-delta' || bookmarks.length > 0
@@ -366,6 +375,74 @@ export const CourseOverviewDashboard: React.FC = () => {
             </div>
           </section>
 
+          {/* Interactive Tools Quick-Launch Strip */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {[
+              {
+                mode: 'graph' as const,
+                icon: GitFork,
+                color: '#58C4DD',
+                title: pickText(UI_TEXT.knowledgeGraph, language),
+                desc: pickText(UI_TEXT.knowledgeGraphDesc, language),
+                badge: '19 → 7',
+              },
+              {
+                mode: 'exam' as const,
+                icon: ClipboardCheck,
+                color: '#83C167',
+                title: pickText(UI_TEXT.examSimulator, language),
+                desc: pickText(UI_TEXT.examSimulatorDesc, language),
+                badge:
+                  mistakeCount > 0
+                    ? `${mistakeCount} review`
+                    : `${ALL_PRACTICE_PROBLEMS.length} Qs`,
+              },
+              {
+                mode: 'sandbox' as const,
+                icon: Compass,
+                color: '#9A72AC',
+                title: pickText(UI_TEXT.mathSandbox, language),
+                desc: pickText(UI_TEXT.mathSandboxDesc, language),
+                badge: '4 modes',
+              },
+            ].map(({ mode, icon: Icon, color, title, desc, badge }) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                className="group text-left rounded-lg border border-[#1f1f1f] bg-[#050505] hover:bg-[#0b0b0b] hover:border-[#3a3a3a] p-3.5 space-y-1.5 cursor-pointer transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className="w-7 h-7 rounded-md border flex items-center justify-center"
+                    style={{
+                      borderColor: `${color}44`,
+                      backgroundColor: `${color}14`,
+                      color,
+                    }}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </div>
+                  <span
+                    className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border"
+                    style={{
+                      borderColor: `${color}44`,
+                      color,
+                      backgroundColor: `${color}10`,
+                    }}
+                  >
+                    {badge}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-white">{title}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#737373] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                </div>
+                <p className="text-[11.5px] text-[#8f8f8f] leading-relaxed">{desc}</p>
+              </button>
+            ))}
+          </section>
+
           {/* How the Studio Works */}
           <section className="space-y-3">
             <div className="flex items-center gap-3">
@@ -595,18 +672,19 @@ export const CourseOverviewDashboard: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[#737373]">{pickText(UI_TEXT.shortcutsLabel, language)}:</span>
+              <button
+                type="button"
+                onClick={() => setShortcutsModalOpen(true)}
+                className="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors"
+              >
+                <span>{pickText(UI_TEXT.shortcutsLabel, language)}:</span>
                 <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
                   ⌘K
                 </kbd>
                 <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
-                  ⌘\
+                  ?
                 </kbd>
-                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
-                  Alt+←/→
-                </kbd>
-              </div>
+              </button>
               <a
                 href={GITHUB_URL}
                 target="_blank"

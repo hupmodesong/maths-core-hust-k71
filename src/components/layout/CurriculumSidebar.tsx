@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, Home, PanelLeftClose, Search, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  Compass,
+  GitFork,
+  Home,
+  PanelLeftClose,
+  Search,
+  X,
+} from 'lucide-react'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { getInteractivePack } from '../../data/interactive'
 import { getProblemsForModule } from '../../data/practiceProblems'
@@ -16,6 +26,8 @@ export const CurriculumSidebar: React.FC = () => {
     activeModuleId,
     completedChallengeIds,
     solvedProblemIds,
+    masteredFormulaIds,
+    mistakeProblemIds,
     toggleSidebar,
     setSidebarOpen,
     setViewMode,
@@ -117,23 +129,48 @@ export const CurriculumSidebar: React.FC = () => {
         </button>
       </div>
 
-      {/* All Courses + Inline Filter */}
-      <div className="px-2 py-1.5 border-b space-y-1 shrink-0" style={{ borderColor: '#1a1a1a' }}>
-        <button
-          type="button"
-          onClick={() => {
-            setViewMode('overview')
-            if (window.innerWidth < 1024) setSidebarOpen(false)
-          }}
-          className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-[11.5px] font-medium cursor-pointer transition-colors hover:bg-[#111111]"
-          style={{
-            backgroundColor: viewMode === 'overview' ? '#161616' : 'transparent',
-            color: viewMode === 'overview' ? '#ffffff' : '#a3a3a3',
-          }}
-        >
-          <Home className="w-3 h-3 shrink-0" />
-          <span>{pickText(UI_TEXT.studioHome, language)}</span>
-        </button>
+      {/* Workspace Navigation + Inline Filter */}
+      <div className="px-2 py-1.5 border-b space-y-1.5 shrink-0" style={{ borderColor: '#1a1a1a' }}>
+        <div className="grid grid-cols-2 gap-1">
+          {(
+            [
+              ['overview', Home, pickText(UI_TEXT.studioHome, language), '#ffffff'],
+              ['graph', GitFork, pickText(UI_TEXT.knowledgeGraph, language), '#58C4DD'],
+              ['exam', ClipboardCheck, pickText(UI_TEXT.examSimulator, language), '#83C167'],
+              ['sandbox', Compass, pickText(UI_TEXT.mathSandbox, language), '#9A72AC'],
+            ] as const
+          ).map(([mode, Icon, label, accent]) => {
+            const active = viewMode === mode
+            const mistakeBadge =
+              mode === 'exam'
+                ? Object.values(mistakeProblemIds).filter(Boolean).length
+                : 0
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  setViewMode(mode)
+                  if (window.innerWidth < 1024) setSidebarOpen(false)
+                }}
+                className="flex items-center gap-1 px-1.5 py-1 rounded text-[10.5px] font-medium cursor-pointer transition-colors hover:bg-[#111111] border min-w-0"
+                style={{
+                  backgroundColor: active ? '#141414' : '#050505',
+                  borderColor: active ? `${accent}55` : '#1a1a1a',
+                  color: active ? '#ffffff' : '#a3a3a3',
+                }}
+              >
+                <Icon className="w-3 h-3 shrink-0" style={{ color: active ? accent : '#808080' }} />
+                <span className="truncate flex-1 text-left">{label}</span>
+                {mistakeBadge > 0 && (
+                  <span className="font-mono-num text-[9px] text-[#FC6255] shrink-0">
+                    {mistakeBadge}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
 
         <div
           className="flex items-center gap-1.5 px-2 h-7 rounded border"
@@ -216,7 +253,8 @@ export const CurriculumSidebar: React.FC = () => {
                           const hasSolvedProblem = getProblemsForModule(mod.id).some(
                             (p) => solvedProblemIds[p.id],
                           )
-                          const hasProgress = hasSolvedChallenge || hasSolvedProblem
+                          const isMastered = Boolean(masteredFormulaIds[mod.id])
+                          const hasProgress = hasSolvedChallenge || hasSolvedProblem || isMastered
 
                           return (
                             <React.Fragment key={mod.id}>

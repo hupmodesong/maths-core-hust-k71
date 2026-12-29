@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { compileSafeExpr, exprToLatex, type ScalarFn } from '../../math/calculus'
@@ -123,6 +123,24 @@ export const useContourStore = create<
 
 const ContourCanvas: React.FC = () => {
   const st = useContourStore()
+  const [playing, setPlaying] = React.useState(false)
+  const [speed, setSpeed] = React.useState(1)
+
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    const step = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+      const cur = useContourStore.getState().tFrac
+      const next = cur + dt * 0.35 * speed
+      useContourStore.getState().setTFrac(next > 1 ? 0.05 : next)
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
 
   const integral = useMemo(
     () =>
@@ -144,6 +162,14 @@ const ContourCanvas: React.FC = () => {
   return (
     <PlotCanvas2D
       initialScale={72}
+      enableHoverProbe
+      animation={{
+        playing,
+        onToggle: () => setPlaying((p) => !p),
+        speed,
+        onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
+        label: 't',
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={`\\int_C \\mathbf{F}\\cdot d\\mathbf{r},\\quad \\mathbf{F}=\\left(${exprToLatex(st.pExpr)},\\; ${exprToLatex(st.qExpr)}\\right)`}

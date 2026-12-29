@@ -298,6 +298,21 @@ const GradientDescentCanvas: React.FC = () => {
             <PlotCanvas2D
               initialScale={56}
               hudItems={hudItems}
+              enableHoverProbe
+              dragHandles={[
+                {
+                  id: 'gd-start',
+                  x: st.x0,
+                  y: st.y0,
+                  color: 'amber',
+                  label: 'x₀',
+                  onDrag: (wx, wy) =>
+                    st.setStart(
+                      Math.max(-3, Math.min(3, Number(wx.toFixed(2)))),
+                      Math.max(-3, Math.min(3, Number(wy.toFixed(2)))),
+                    ),
+                },
+              ]}
               onWorldClick={(wx, wy) => st.setStart(Number(wx.toFixed(2)), Number(wy.toFixed(2)))}
               legendItems={[
                 { label: 'GD Path (click to move x₀)', style: 'amber' },

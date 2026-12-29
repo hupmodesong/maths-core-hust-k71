@@ -6,6 +6,24 @@ import { UI_TEXT, pickText } from '../../data/i18n'
 import { getModuleIntuition } from '../../data/viTranslations'
 import { findHitHandle, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { evalHeroCalc, evalHeroDet, evalHeroFourier } from '../../components/layout/HeroMiniLab'
+import {
+  COURSE_PREREQ_EDGES,
+  getDownstreamCourses,
+  getUpstreamCourses,
+} from '../../data/knowledgeGraph'
+import {
+  buildExamSession,
+  formatExamTimer,
+  gradeExamSession,
+} from '../../utils/examEngine'
+import {
+  compileSandboxExpr1D,
+  compileSandboxExpr2D,
+  evalFieldDiagnostics,
+  numericDerivative,
+  simpsonIntegral,
+} from '../../utils/sandboxMath'
+import { buildLocationHash, parseLocationHash } from '../../utils/urlSync'
 import { useAppStore } from '../../store/useAppStore'
 
 describe('Interactive Studio overhaul', () => {
@@ -142,5 +160,114 @@ describe('Interactive Studio overhaul', () => {
     expect(useAppStore.getState().courseIntroOpen).toBe(false)
     st.setCourseIntroOpen(true)
     expect(useAppStore.getState().courseIntroOpen).toBe(true)
+  })
+
+  it('covers 42+ interactive packs and 20+ auto-verified challenges', () => {
+    expect(Object.keys(INTERACTIVE_PACKS).length).toBeGreaterThanOrEqual(42)
+    let totalChallenges = 0
+    for (const pack of Object.values(INTERACTIVE_PACKS)) {
+      totalChallenges += pack.challenges?.length ?? 0
+    }
+    expect(totalChallenges).toBeGreaterThanOrEqual(20)
+  })
+
+  it('validates Knowledge Graph edges and transitive prerequisite queries', () => {
+    const validCodes = new Set(HUST_K71_COURSES.map((c) => c.code))
+    for (const edge of COURSE_PREREQ_EDGES) {
+      expect(validCodes.has(edge.from), `Unknown from ${edge.from}`).toBe(true)
+      expect(validCodes.has(edge.to), `Unknown to ${edge.to}`).toBe(true)
+      expect(edge.from).not.toBe(edge.to)
+      expect(edge.label.en.trim().length).toBeGreaterThan(0)
+      expect(edge.label.vi.trim().length).toBeGreaterThan(0)
+    }
+
+    const up = getUpstreamCourses('MI3552E')
+    expect(up.has('MI3050E')).toBe(true)
+    expect(up.has('MI1111E')).toBe(true)
+    const down = getDownstreamCourses('MI1141E')
+    expect(down.has('MI3050E')).toBe(true)
+    expect(down.has('MI2060E')).toBe(true)
+  })
+
+  it('builds and grades deterministic HUST Exam Simulator sessions', () => {
+    const session = buildExamSession({
+      scope: 'MI1111E',
+      count: 5,
+      mistakeProblemIds: {},
+      seed: 42,
+    })
+    expect(session.length).toBe(5)
+
+    const answers: Record<string, string> = {}
+    session.forEach((p, i) => {
+      if (i < 3) answers[p.id] = p.expectedAnswer
+      else answers[p.id] = 'WRONG_VAL_999'
+    })
+    const graded = gradeExamSession(session, answers)
+    expect(graded.score).toBe(3)
+    expect(graded.total).toBe(5)
+    expect(graded.percent).toBe(60)
+    expect(graded.missedIds.length).toBe(2)
+    expect(formatExamTimer(125)).toBe('02:05')
+    expect(formatExamTimer(-5)).toBe('00:00')
+  })
+
+  it('evaluates Freeform Math Sandbox expressions, derivatives, integrals, and vector fields', () => {
+    const c = compileSandboxExpr1D('sin(x) + x^2', 'x')
+    expect(c.ok).toBe(true)
+    if (c.ok) {
+      expect(c.fn(0)).toBeCloseTo(0, 10)
+      expect(numericDerivative(c.fn, 0)).toBeCloseTo(1, 4)
+      expect(simpsonIntegral(c.fn, 0, Math.PI, 120)).toBeCloseTo(
+        2 + (Math.PI ** 3) / 3,
+        4,
+      )
+    }
+    expect(compileSandboxExpr1D('sin(', 'x').ok).toBe(false)
+
+    const p = compileSandboxExpr2D('-y')
+    const q = compileSandboxExpr2D('x')
+    expect(p.ok && q.ok).toBe(true)
+    if (p.ok && q.ok) {
+      const diag = evalFieldDiagnostics(p.fn, q.fn, 1, 2)
+      expect(diag.p).toBeCloseTo(-2, 8)
+      expect(diag.q).toBeCloseTo(1, 8)
+      expect(diag.div).toBeCloseTo(0, 4)
+      expect(diag.curl).toBeCloseTo(2, 4)
+    }
+  })
+
+  it('round-trips shareable URL hashes and mistake/notes/mastery persistence', () => {
+    expect(buildLocationHash('overview', 'MI1111E', 'limits-epsilon-delta')).toBe('#overview')
+    expect(buildLocationHash('graph', 'MI1111E', 'limits-epsilon-delta')).toBe('#graph')
+    expect(buildLocationHash('exam', 'MI1111E', 'limits-epsilon-delta')).toBe('#exam')
+    expect(buildLocationHash('sandbox', 'MI1111E', 'limits-epsilon-delta')).toBe('#sandbox')
+    expect(buildLocationHash('module', 'MI1141E', 'svd-geometry')).toBe('#MI1141E/svd-geometry')
+
+    expect(parseLocationHash('#graph')?.viewMode).toBe('graph')
+    expect(parseLocationHash('#exam')?.viewMode).toBe('exam')
+    expect(parseLocationHash('#sandbox')?.viewMode).toBe('sandbox')
+    const modRoute = parseLocationHash('#MI1141E/svd-geometry')
+    expect(modRoute?.viewMode).toBe('module')
+    expect(modRoute?.courseCode).toBe('MI1141E')
+    expect(modRoute?.moduleId).toBe('svd-geometry')
+    expect(parseLocationHash('')).toBeNull()
+
+    const st = useAppStore.getState()
+    st.markProblemMistake('prob-test-1', true)
+    st.setStudyNote('svd-geometry', 'Test note $A = U\\Sigma V^T$')
+    st.markFormulaMastered('svd-geometry', true)
+    const json = st.exportProgressJson()
+
+    st.clearMistakes()
+    st.setStudyNote('svd-geometry', '')
+    st.markFormulaMastered('svd-geometry', false)
+    expect(useAppStore.getState().mistakeProblemIds['prob-test-1']).toBeUndefined()
+
+    const restored = st.importProgressJson(json)
+    expect(restored.ok).toBe(true)
+    expect(useAppStore.getState().mistakeProblemIds['prob-test-1']).toBe(true)
+    expect(useAppStore.getState().studyNotes['svd-geometry']).toContain('U\\Sigma V^T')
+    expect(useAppStore.getState().masteredFormulaIds['svd-geometry']).toBe(true)
   })
 })
