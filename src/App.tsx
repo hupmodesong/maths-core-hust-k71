@@ -17,39 +17,68 @@ export const App: React.FC = () => {
     activeCourseCode,
     activeModuleId,
     viewMode,
-    setViewMode,
-    selectCourse,
+    applyRouteSnapshot,
   } = useAppStore()
   const didInitHashRef = useRef(false)
+  const didFirstSyncRef = useRef(false)
+  const fromBrowserNavRef = useRef(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
   }, [])
 
-  // Apply URL hash route on mount and on hashchange
+  // Apply URL hash route on mount and on browser Back/Forward (popstate / hashchange)
   useEffect(() => {
-    const applyHash = () => {
+    const applyHash = (fromBrowser: boolean) => {
       const parsed = parseLocationHash(window.location.hash)
       if (!parsed) return
+      if (fromBrowser) {
+        fromBrowserNavRef.current = true
+      }
       if (parsed.viewMode === 'module' && parsed.courseCode && parsed.moduleId) {
-        selectCourse(parsed.courseCode, parsed.moduleId)
+        applyRouteSnapshot(
+          {
+            viewMode: 'module',
+            courseCode: parsed.courseCode,
+            moduleId: parsed.moduleId,
+            workspaceTab: 'learn',
+          },
+          false,
+        )
       } else {
-        setViewMode(parsed.viewMode)
+        applyRouteSnapshot({ viewMode: parsed.viewMode }, false)
       }
     }
     if (!didInitHashRef.current) {
       didInitHashRef.current = true
-      applyHash()
+      applyHash(false)
     }
-    window.addEventListener('hashchange', applyHash)
-    return () => window.removeEventListener('hashchange', applyHash)
-  }, [selectCourse, setViewMode])
+    const onBrowserNav = () => applyHash(true)
+    window.addEventListener('popstate', onBrowserNav)
+    window.addEventListener('hashchange', onBrowserNav)
+    return () => {
+      window.removeEventListener('popstate', onBrowserNav)
+      window.removeEventListener('hashchange', onBrowserNav)
+    }
+  }, [applyRouteSnapshot])
 
-  // Keep URL hash synchronized with current view/module
+  // Keep URL hash synchronized with pushState so browser Back/Forward steps naturally
   useEffect(() => {
     const nextHash = buildLocationHash(viewMode, activeCourseCode, activeModuleId)
+    if (fromBrowserNavRef.current) {
+      fromBrowserNavRef.current = false
+      didFirstSyncRef.current = true
+      return
+    }
+    if (!didFirstSyncRef.current) {
+      didFirstSyncRef.current = true
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash)
+      }
+      return
+    }
     if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash)
+      window.history.pushState(null, '', nextHash)
     }
   }, [viewMode, activeCourseCode, activeModuleId])
 
@@ -70,17 +99,22 @@ export const App: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <TopCourseBar />
         <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          {viewMode === 'overview' ? (
-            <CourseOverviewDashboard />
-          ) : viewMode === 'graph' ? (
-            <KnowledgeGraphView />
-          ) : viewMode === 'exam' ? (
-            <ExamSimulatorView />
-          ) : viewMode === 'sandbox' ? (
-            <MathSandboxView />
-          ) : (
-            <ConceptLayout module={activeModule} />
-          )}
+          <div
+            key={viewMode}
+            className="flex-1 min-h-0 flex flex-col overflow-hidden anim-view-enter"
+          >
+            {viewMode === 'overview' ? (
+              <CourseOverviewDashboard />
+            ) : viewMode === 'graph' ? (
+              <KnowledgeGraphView />
+            ) : viewMode === 'exam' ? (
+              <ExamSimulatorView />
+            ) : viewMode === 'sandbox' ? (
+              <MathSandboxView />
+            ) : (
+              <ConceptLayout module={activeModule} />
+            )}
+          </div>
         </main>
       </div>
       <CommandPalette />

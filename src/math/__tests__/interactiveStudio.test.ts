@@ -24,6 +24,7 @@ import {
   simpsonIntegral,
 } from '../../utils/sandboxMath'
 import { buildLocationHash, parseLocationHash } from '../../utils/urlSync'
+import { easeInOutCubic, tweenStoreFields, tweenValues } from '../../utils/tween'
 import { useAppStore } from '../../store/useAppStore'
 
 describe('Interactive Studio overhaul', () => {
@@ -269,5 +270,68 @@ describe('Interactive Studio overhaul', () => {
     expect(useAppStore.getState().mistakeProblemIds['prob-test-1']).toBe(true)
     expect(useAppStore.getState().studyNotes['svd-geometry']).toContain('U\\Sigma V^T')
     expect(useAppStore.getState().masteredFormulaIds['svd-geometry']).toBe(true)
+  })
+
+  it('tweens numeric values and store fields synchronously in test mode', () => {
+    expect(easeInOutCubic(0)).toBe(0)
+    expect(easeInOutCubic(0.5)).toBeCloseTo(0.5, 6)
+    expect(easeInOutCubic(1)).toBe(1)
+
+    let latest = { a: 0, b: 0 }
+    let done = false
+    tweenValues({
+      from: { a: 0, b: 10 },
+      to: { a: 5, b: 2 },
+      onUpdate: (v) => {
+        latest = v
+      },
+      onComplete: () => {
+        done = true
+      },
+    })
+    expect(latest.a).toBe(5)
+    expect(latest.b).toBe(2)
+    expect(done).toBe(true)
+
+    let state = { mode: 'a', x: 1, y: 2 }
+    const miniStore = {
+      getState: () => state,
+      setState: (patch: Partial<typeof state>) => {
+        state = { ...state, ...patch }
+      },
+    }
+    tweenStoreFields(miniStore, { mode: 'b', x: 9 })
+    expect(state).toEqual({ mode: 'b', x: 9, y: 2 })
+  })
+
+  it('tracks navigation history and steps back through views and modules', () => {
+    useAppStore.setState({
+      viewMode: 'overview',
+      activeCourseCode: 'MI1111E',
+      activeModuleId: 'limits-epsilon-delta',
+      activeWorkspaceTab: 'learn',
+      navHistory: [],
+    })
+
+    useAppStore.getState().setViewMode('graph')
+    useAppStore.getState().selectCourse('MI1141E', 'svd-geometry')
+    useAppStore.getState().setActiveWorkspaceTab('materials')
+
+    expect(useAppStore.getState().navHistory.length).toBe(3)
+
+    useAppStore.getState().goBack()
+    expect(useAppStore.getState().activeWorkspaceTab).toBe('learn')
+    expect(useAppStore.getState().activeModuleId).toBe('svd-geometry')
+
+    useAppStore.getState().goBack()
+    expect(useAppStore.getState().viewMode).toBe('graph')
+
+    useAppStore.getState().goBack()
+    expect(useAppStore.getState().viewMode).toBe('overview')
+
+    // Empty history on non-overview falls back cleanly to Studio Home
+    useAppStore.setState({ viewMode: 'sandbox', navHistory: [] })
+    useAppStore.getState().goBack()
+    expect(useAppStore.getState().viewMode).toBe('overview')
   })
 })

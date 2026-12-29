@@ -81,14 +81,14 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-16 px-4 backdrop-blur-sm"
+      className="no-print fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-16 px-4 backdrop-blur-sm anim-backdrop-enter"
       style={{ backgroundColor: 'var(--bg-overlay)' }}
       onClick={() => setCommandPaletteOpen(false)}
     >
       <div
         role="dialog"
         aria-label="Search math modules"
-        className="w-full max-w-lg rounded-lg border shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-lg border shadow-2xl overflow-hidden anim-modal-enter"
         style={{
           backgroundColor: '#000000',
           borderColor: '#2a2a2a',

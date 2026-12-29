@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import { Line } from '@react-three/drei'
 import type { MathModuleContract } from '../../types/curriculum'
@@ -140,8 +141,39 @@ const PartialDerivativesCanvas: React.FC = () => {
 
 const PartialDerivativesControls: React.FC = () => {
   const { preset, x0, y0, showPlane, setField } = usePdStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      usePdStore.getState().setField({
+        x0: Number((1.25 * Math.cos(t * 0.7)).toFixed(2)),
+        y0: Number((1.25 * Math.sin(t * 0.7)).toFixed(2)),
+      })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   return (
     <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause point orbit' : 'Animate point orbit'}</span>
+      </button>
       <div className="space-y-1.5">
         <div className="font-mono-num text-[10px] text-[#737373]">Surface f(x, y)</div>
         {(Object.keys(PRESET_META) as SurfacePresetId[]).map((k) => (
@@ -163,8 +195,8 @@ const PartialDerivativesControls: React.FC = () => {
         ))}
       </div>
 
-      <ScrubbableNumberInput label="Point x₀" value={x0} min={-2.2} max={2.2} step={0.1} onChange={(v) => setField({ x0: v })} />
-      <ScrubbableNumberInput label="Point y₀" value={y0} min={-2.2} max={2.2} step={0.1} onChange={(v) => setField({ y0: v })} />
+      <ScrubbableNumberInput label="Point x₀" value={x0} min={-2.2} max={2.2} step={0.1} onChange={(v) => { setPlaying(false); setField({ x0: v }) }} />
+      <ScrubbableNumberInput label="Point y₀" value={y0} min={-2.2} max={2.2} step={0.1} onChange={(v) => { setPlaying(false); setField({ y0: v }) }} />
 
       <label className="flex items-center gap-2 text-[12px] text-[#a3a3a3] cursor-pointer">
         <input

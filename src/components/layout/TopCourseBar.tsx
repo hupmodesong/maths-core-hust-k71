@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
   Bookmark,
   Check,
   ChevronLeft,
@@ -41,6 +42,7 @@ export const TopCourseBar: React.FC = () => {
     setViewMode,
     setActiveWorkspaceTab,
     selectCourse,
+    goBack,
     addBookmark,
     removeBookmark,
   } = useAppStore()
@@ -95,14 +97,18 @@ export const TopCourseBar: React.FC = () => {
     return { solved, total: pool.length }
   }, [activeModule.id, courseModules, solvedProblemIds])
 
+  const prevModule = globalIdx > 0 ? ALL_MODULES[globalIdx - 1] : null
+  const nextModule =
+    globalIdx < ALL_MODULES.length - 1 ? ALL_MODULES[globalIdx + 1] : null
+
   const goPrev = () => {
-    const prev = ALL_MODULES[(globalIdx - 1 + ALL_MODULES.length) % ALL_MODULES.length]
-    selectCourse(prev.courseCode, prev.id)
+    if (!prevModule) return
+    selectCourse(prevModule.courseCode, prevModule.id)
   }
 
   const goNext = () => {
-    const next = ALL_MODULES[(globalIdx + 1) % ALL_MODULES.length]
-    selectCourse(next.courseCode, next.id)
+    if (!nextModule) return
+    selectCourse(nextModule.courseCode, nextModule.id)
   }
 
   useEffect(() => {
@@ -162,6 +168,16 @@ export const TopCourseBar: React.FC = () => {
           <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
             <button
               type="button"
+              onClick={goBack}
+              title={pickText(UI_TEXT.backLabel, language)}
+              aria-label={pickText(UI_TEXT.backLabel, language)}
+              className="h-6.5 px-2 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:border-[#3a3a3a] hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>{pickText(UI_TEXT.backLabel, language)}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode('overview')}
               title={pickText(UI_TEXT.studioHome, language)}
               aria-label={pickText(UI_TEXT.studioHome, language)}
@@ -182,6 +198,16 @@ export const TopCourseBar: React.FC = () => {
           </div>
         ) : (
           <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
+            <button
+              type="button"
+              onClick={goBack}
+              title={pickText(UI_TEXT.backLabel, language)}
+              aria-label={pickText(UI_TEXT.backLabel, language)}
+              className="h-6.5 px-2 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:border-[#3a3a3a] hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span className="hidden sm:inline">{pickText(UI_TEXT.backLabel, language)}</span>
+            </button>
             <button
               type="button"
               onClick={() => setViewMode('overview')}
@@ -369,25 +395,37 @@ export const TopCourseBar: React.FC = () => {
 
         <div
           className="flex items-center h-6.5 rounded border overflow-hidden"
-          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
+          style={{ borderColor: '#242424', backgroundColor: '#060606' }}
         >
           <button
             type="button"
             onClick={goPrev}
-            title="Previous lesson (Alt+←)"
-            aria-label="Previous lesson"
-            className="h-full px-1.5 text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors border-r"
-            style={{ borderColor: '#1f1f1f' }}
+            disabled={!prevModule}
+            title={
+              prevModule
+                ? `${pickText(UI_TEXT.prevLesson, language)}: ${prevModule.courseCode} · ${prevModule.title} (Alt+←)`
+                : pickText(UI_TEXT.prevLesson, language)
+            }
+            aria-label={pickText(UI_TEXT.prevLesson, language)}
+            className="h-full px-1.5 md:px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors border-r"
+            style={{ borderColor: '#242424' }}
           >
             <ChevronLeft className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">{pickText(UI_TEXT.backLabel, language)}</span>
           </button>
           <button
             type="button"
             onClick={goNext}
-            title="Next lesson (Alt+→)"
-            aria-label="Next lesson"
-            className="h-full px-1.5 text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
+            disabled={!nextModule}
+            title={
+              nextModule
+                ? `${pickText(UI_TEXT.nextLesson, language)}: ${nextModule.courseCode} · ${nextModule.title} (Alt+→)`
+                : pickText(UI_TEXT.nextLesson, language)
+            }
+            aria-label={pickText(UI_TEXT.nextLesson, language)}
+            className="h-full px-1.5 md:px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
+            <span className="hidden md:inline">{pickText(UI_TEXT.nextLabel, language)}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

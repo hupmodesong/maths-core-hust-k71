@@ -82,12 +82,12 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
   return (
     <div className="fixed inset-0 z-50 flex justify-end no-print">
       <div
-        className="absolute inset-0 backdrop-blur-[2px]"
+        className="absolute inset-0 backdrop-blur-[2px] anim-backdrop-enter"
         style={{ backgroundColor: 'rgba(0, 0, 0, 0.72)' }}
         onClick={() => setPracticeDrawerOpen(false)}
       />
 
-      <aside className="relative z-10 w-full max-w-[440px] h-full border-l border-[#242424] bg-[#040404] flex flex-col shadow-2xl">
+      <aside className="relative z-10 w-full max-w-[440px] h-full border-l border-[#242424] bg-[#040404] flex flex-col shadow-2xl anim-drawer-right">
         {/* Header */}
         <div className="px-4 py-2.5 border-b border-[#1a1a1a] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
@@ -305,7 +305,9 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
               {/* Feedback */}
               {feedback && (
                 <div
-                  className="rounded border px-3 py-2 text-[11.5px] leading-snug"
+                  className={`rounded border px-3 py-2 text-[11.5px] leading-snug anim-panel-reveal ${
+                    feedback.correct ? 'anim-solve-pulse' : ''
+                  }`}
                   style={{
                     borderColor: feedback.correct ? '#83c16766' : '#fc625566',
                     backgroundColor: feedback.correct ? '#83c16714' : '#fc625514',

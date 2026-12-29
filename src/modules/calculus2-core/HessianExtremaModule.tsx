@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import { Line } from '@react-three/drei'
 import type { MathModuleContract } from '../../types/curriculum'
@@ -156,8 +157,39 @@ const HessianCanvas: React.FC = () => {
 
 const HessianControls: React.FC = () => {
   const { mode, domainId, a, b, c, setField } = useHessianStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing || mode !== 'local') return
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      useHessianStore.getState().setField({ b: Number((1.1 * Math.sin(t * 0.85)).toFixed(2)) })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing, mode])
+
   return (
     <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => {
+          if (!playing && mode !== 'local') setField({ mode: 'local' })
+          setPlaying((p) => !p)
+        }}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause cross-term b' : 'Animate cross-term b'}</span>
+      </button>
       <div className="grid grid-cols-2 gap-1">
         <VisualPresetButton
           compact
@@ -214,9 +246,9 @@ const HessianControls: React.FC = () => {
               accentColor="#F4D03F"
             />
           </div>
-          <ScrubbableNumberInput label="a (x²)" value={a} min={-1} max={1} step={0.1} onChange={(v) => setField({ a: v })} />
-          <ScrubbableNumberInput label="b (xy)" value={b} min={-1} max={1} step={0.1} onChange={(v) => setField({ b: v })} />
-          <ScrubbableNumberInput label="c (y²)" value={c} min={-1} max={1} step={0.1} onChange={(v) => setField({ c: v })} />
+          <ScrubbableNumberInput label="a (x²)" value={a} min={-1} max={1} step={0.1} onChange={(v) => { setPlaying(false); setField({ a: v }) }} />
+          <ScrubbableNumberInput label="b (xy)" value={b} min={-1} max={1} step={0.1} onChange={(v) => { setPlaying(false); setField({ b: v }) }} />
+          <ScrubbableNumberInput label="c (y²)" value={c} min={-1} max={1} step={0.1} onChange={(v) => { setPlaying(false); setField({ c: v }) }} />
         </>
       ) : (
         <div className="space-y-1.5">

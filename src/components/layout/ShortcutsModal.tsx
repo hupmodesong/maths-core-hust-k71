@@ -41,14 +41,14 @@ export const ShortcutsModal: React.FC = () => {
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm anim-backdrop-enter"
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.78)' }}
       onClick={() => setShortcutsModalOpen(false)}
     >
       <div
         role="dialog"
         aria-label={pickText(UI_TEXT.shortcutsTitle, language)}
-        className="w-full max-w-md rounded-lg border border-[#2a2a2a] bg-[#050505] shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-lg border border-[#2a2a2a] bg-[#050505] shadow-2xl overflow-hidden anim-modal-enter"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 py-3 border-b border-[#1a1a1a] flex items-center justify-between">

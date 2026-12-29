@@ -214,6 +214,8 @@ export const KnowledgeGraphView: React.FC = () => {
                   stroke={stroke}
                   strokeWidth={width}
                   strokeOpacity={opacity}
+                  strokeDasharray={isDirectIn || isDirectOut ? '6 4' : undefined}
+                  className={isDirectIn || isDirectOut ? 'anim-dash-flow' : undefined}
                   style={{ transition: 'stroke-opacity 150ms ease, stroke 150ms ease' }}
                 />
               )

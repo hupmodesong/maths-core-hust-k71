@@ -22,6 +22,7 @@ import { getProblemsForModule } from '../../data/practiceProblems'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { getGlossaryMeaning, getModuleIntuition } from '../../data/viTranslations'
 import { useAppStore } from '../../store/useAppStore'
+import { cancelAllTweens, isTweenActive } from '../../utils/tween'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 
 type DockTab = 'story' | 'challenge' | 'glossary' | 'notes'
@@ -99,10 +100,13 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
   const [userInteracted, setUserInteracted] = useState(false)
   const [selectedGlossaryIdx, setSelectedGlossaryIdx] = useState(0)
   const [previewNotes, setPreviewNotes] = useState(false)
+  const [justSolved, setJustSolved] = useState(false)
   const applyingRef = useRef(false)
+  const prevPassedRef = useRef(false)
 
-  // Reset per module
+  // Reset per module & cancel any active morph tween
   useEffect(() => {
+    cancelAllTweens()
     setTab('story')
     setStepIdx(0)
     setAutoPlaying(false)
@@ -110,14 +114,19 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
     setShowHint(false)
     setUserInteracted(false)
     setSelectedGlossaryIdx(0)
+    setJustSolved(false)
+    prevPassedRef.current = false
     setTick((n) => n + 1)
+    return () => {
+      cancelAllTweens()
+    }
   }, [module.id])
 
   // Subscribe to module Zustand store for live narration & auto-verified challenges
   useEffect(() => {
     if (!pack?.subscribe) return
     return pack.subscribe(() => {
-      if (!applyingRef.current) {
+      if (!applyingRef.current && !isTweenActive()) {
         setUserInteracted(true)
       }
       setTick((n) => n + 1)
@@ -171,14 +180,20 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChallenge, tick])
 
-  // Persist solved status automatically when a visual challenge passes
+  // Persist solved status automatically when a visual challenge passes & pulse celebration
   useEffect(() => {
-    if (
-      tab === 'challenge' &&
-      activeChallenge &&
-      challengeCheck?.passed &&
-      !completedChallengeIds[activeChallenge.id]
-    ) {
+    const passed = Boolean(challengeCheck?.passed)
+    if (tab === 'challenge' && activeChallenge && passed && !prevPassedRef.current) {
+      setJustSolved(true)
+      const t = window.setTimeout(() => setJustSolved(false), 750)
+      if (!completedChallengeIds[activeChallenge.id]) {
+        markChallengeSolved(activeChallenge.id, true)
+      }
+      prevPassedRef.current = passed
+      return () => window.clearTimeout(t)
+    }
+    prevPassedRef.current = passed
+    if (tab === 'challenge' && activeChallenge && passed && !completedChallengeIds[activeChallenge.id]) {
       markChallengeSolved(activeChallenge.id, true)
     }
   }, [tab, activeChallenge, challengeCheck?.passed, completedChallengeIds, markChallengeSolved])
@@ -220,7 +235,13 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
   const activeGlossary = module.glossary[selectedGlossaryIdx] ?? module.glossary[0]
 
   return (
-    <div className="shrink-0 border-t border-[#1a1a1a] bg-[#050505] px-3 py-1.5 space-y-1">
+    <div className="relative shrink-0 border-t border-[#1a1a1a] bg-[#050505] px-3 py-1.5 space-y-1">
+      {autoPlaying && tab === 'story' && storySteps.length > 1 && (
+        <div
+          key={`ap-${stepIdx}`}
+          className="absolute top-0 left-0 right-0 h-[2px] bg-[#58c4dd] anim-autoplay-bar pointer-events-none"
+        />
+      )}
       {/* Slim Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 min-w-0">
@@ -308,19 +329,20 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               <button
                 type="button"
                 onClick={() => goToStep(stepIdx - 1)}
-                aria-label={pickText(UI_TEXT.prev, language)}
-                className="h-5 w-5 rounded border border-[#222222] flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
+                aria-label={pickText(UI_TEXT.backLabel, language)}
+                className="h-6 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[10.5px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-3 h-3" />
+                <span>{pickText(UI_TEXT.backLabel, language)}</span>
               </button>
-              <div className="flex items-center gap-0.5">
+              <div className="hidden sm:flex items-center gap-0.5">
                 {storySteps.map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => goToStep(idx)}
                     title={pickText(s.title, language)}
-                    className="h-5 min-w-[20px] px-1 rounded font-mono-num text-[10px] cursor-pointer transition-colors"
+                    className="h-6 min-w-[22px] px-1 rounded font-mono-num text-[10px] cursor-pointer transition-colors"
                     style={{
                       backgroundColor: idx === stepIdx && !userInteracted ? '#ffffff' : '#111111',
                       color: idx === stepIdx && !userInteracted ? '#000000' : '#a3a3a3',
@@ -334,19 +356,20 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               <button
                 type="button"
                 onClick={() => goToStep(stepIdx + 1)}
-                aria-label={pickText(UI_TEXT.next, language)}
-                className="h-5 w-5 rounded border border-[#222222] flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
+                aria-label={pickText(UI_TEXT.nextLabel, language)}
+                className="h-6 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[10.5px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
               >
+                <span>{pickText(UI_TEXT.nextLabel, language)}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
               <button
                 type="button"
                 onClick={() => setAutoPlaying((p) => !p)}
-                className="h-5 px-1.5 rounded border border-[#222222] inline-flex items-center gap-1 text-[10px] cursor-pointer hover:bg-[#141414]"
+                className="h-6 px-2 rounded border border-[#242424] inline-flex items-center gap-1 text-[10.5px] cursor-pointer hover:bg-[#141414] transition-colors"
                 style={{ color: autoPlaying ? '#58c4dd' : '#a3a3a3' }}
               >
                 {autoPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
-                <span className="hidden sm:inline">{pickText(autoPlaying ? UI_TEXT.pause : UI_TEXT.autoPlay, language)}</span>
+                <span className="hidden md:inline">{pickText(autoPlaying ? UI_TEXT.pause : UI_TEXT.autoPlay, language)}</span>
               </button>
             </div>
           )}
@@ -397,7 +420,10 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
 
       {/* Slim Body Row */}
       {tab === 'story' && (
-        <div className="text-[11.5px] leading-snug text-[#d4d4d4] flex items-start gap-2 min-h-[1.6rem]">
+        <div
+          key={userInteracted ? 'live' : activeStep.id}
+          className="text-[11.5px] leading-snug text-[#d4d4d4] flex items-start gap-2 min-h-[1.6rem] anim-panel-reveal"
+        >
           {userInteracted && liveNarration ? (
             <>
               <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#58c4dd1a] text-[#58c4dd] font-mono-num text-[9.5px] mt-0.5">
@@ -423,7 +449,9 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] leading-snug">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <span
-                className="shrink-0 px-1.5 py-0.5 rounded font-mono-num text-[9.5px] border"
+                className={`shrink-0 px-1.5 py-0.5 rounded font-mono-num text-[9.5px] border ${
+                  justSolved ? 'anim-solve-pulse' : ''
+                }`}
                 style={{
                   borderColor: challengeCheck.passed ? '#83c16766' : '#f4d03f66',
                   backgroundColor: challengeCheck.passed ? '#83c1671a' : '#f4d03f14',

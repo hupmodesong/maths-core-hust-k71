@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
@@ -129,14 +130,44 @@ const LagrangeCanvas: React.FC = () => {
 
 const LagrangeControls: React.FC = () => {
   const { thetaDeg, radius, setField } = useLagStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const cur = useLagStore.getState().thetaDeg
+      useLagStore.getState().setField({ thetaDeg: (cur + dt * 42) % 360 })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   return (
     <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause orbit θ' : 'Animate orbit θ'}</span>
+      </button>
       <div className="text-[12px] text-[#a3a3a3]">
         Maximize <strong className="text-white">f(x,y) = xy</strong> on the circle{' '}
         <strong className="text-white">x² + y² = r²</strong>.
       </div>
-      <ScrubbableNumberInput label="Angle θ (deg)" value={thetaDeg} min={0} max={360} step={1} onChange={(v) => setField({ thetaDeg: v })} />
-      <ScrubbableNumberInput label="Circle radius r" value={radius} min={0.8} max={2.6} step={0.1} onChange={(v) => setField({ radius: v })} />
+      <ScrubbableNumberInput label="Angle θ (deg)" value={thetaDeg} min={0} max={360} step={1} onChange={(v) => { setPlaying(false); setField({ thetaDeg: v }) }} />
+      <ScrubbableNumberInput label="Circle radius r" value={radius} min={0.8} max={2.6} step={0.1} onChange={(v) => { setPlaying(false); setField({ radius: v }) }} />
     </div>
   )
 }

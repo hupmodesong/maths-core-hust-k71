@@ -243,4 +243,13 @@ export const UI_TEXT = {
   shortcutsTitle: { en: 'Keyboard shortcuts', vi: 'Phím tắt bàn phím' },
   canvasTipsTitle: { en: 'Canvas interactions', vi: 'Thao tác trên đồ thị' },
   closeLabel: { en: 'Close', vi: 'Đóng' },
+  backLabel: { en: 'Back', vi: 'Quay lại' },
+  nextLabel: { en: 'Next', vi: 'Tiếp theo' },
+  prevLesson: { en: 'Previous lesson', vi: 'Bài trước' },
+  nextLesson: { en: 'Next lesson', vi: 'Bài tiếp theo' },
+  nextCourseTag: { en: 'Next course', vi: 'Môn tiếp' },
+  prevCourseTag: { en: 'Prev course', vi: 'Môn trước' },
+  animateLabel: { en: 'Animate', vi: 'Chạy thử' },
+  pauseAnimateLabel: { en: 'Pause', vi: 'Tạm dừng' },
+  backToHome: { en: 'Back to Home', vi: 'Về trang chủ' },
 } as const satisfies Record<string, BilingualText>

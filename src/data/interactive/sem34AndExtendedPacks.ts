@@ -1,4 +1,5 @@
 import type { ModuleInteractivePack } from '../../types/curriculum'
+import { tweenStoreFields, tweenValues } from '../../utils/tween'
 import { useLhStore } from '../../modules/calculus-core/LHopitalModule'
 import { useImpStore } from '../../modules/calculus-core/ImproperIntegralsModule'
 import { useParamStore } from '../../modules/calculus-core/ParametricPolarCurvatureModule'
@@ -67,7 +68,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'For 1/xᵖ on [1, ∞), exponents p > 1 decay fast enough that the infinite area stays finite.',
           vi: 'Với 1/xᵖ trên [1, ∞), mũ p > 1 giảm đủ nhanh để tổng diện tích vô hạn vẫn hữu hạn.',
         },
-        applyState: () => useImpStore.getState().setField({ type: 'type1', p: 2.0, bound: 10 }),
+        applyState: () => tweenStoreFields(useImpStore, { type: 'type1', p: 2.0, bound: 10 }, { key: 'improper-integrals' }),
       },
       {
         id: 'imp-2',
@@ -76,7 +77,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'At p = 1, the antiderivative ln(b) grows slowly forever — the integral diverges.',
           vi: 'Tại p = 1, nguyên hàm ln(b) tăng chậm nhưng mãi mãi không bị chặn — tích phân phân kỳ.',
         },
-        applyState: () => useImpStore.getState().setField({ type: 'type1', p: 1.0, bound: 14 }),
+        applyState: () => tweenStoreFields(useImpStore, { type: 'type1', p: 1.0, bound: 14 }, { key: 'improper-integrals' }),
       },
       {
         id: 'imp-3',
@@ -85,7 +86,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Near x = 0 on (0, 1], the condition flips: 1/xᵖ converges only when p < 1.',
           vi: 'Gần x = 0 trên (0, 1], điều kiện đảo ngược: 1/xᵖ chỉ hội tụ khi p < 1.',
         },
-        applyState: () => useImpStore.getState().setField({ type: 'type2', p: 0.5, bound: 0.05 }),
+        applyState: () => tweenStoreFields(useImpStore, { type: 'type2', p: 0.5, bound: 0.05 }, { key: 'improper-integrals' }),
       },
     ],
     challenges: [
@@ -101,7 +102,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Tăng p lớn hơn 1 và kéo điểm vàng b sang phải trên trục x.',
         },
         setup: () => useImpStore.getState().setField({ type: 'type1', p: 0.8, bound: 4 }),
-        solve: () => useImpStore.getState().setField({ type: 'type1', p: 2.0, bound: 12 }),
+        solve: () => tweenStoreFields(useImpStore, { type: 'type1', p: 2.0, bound: 12 }, { key: 'improper-integrals' }),
         check: () => {
           const { type, p, bound } = useImpStore.getState()
           const passed = type === 'type1' && p >= 1.8 && bound >= 10
@@ -128,7 +129,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Gần gốc 0, số mũ nhỏ hơn khiến đồ thị phình chậm đủ để khả tích.',
         },
         setup: () => useImpStore.getState().setField({ type: 'type2', p: 1.4, bound: 0.2 }),
-        solve: () => useImpStore.getState().setField({ type: 'type2', p: 0.5, bound: 0.1 }),
+        solve: () => tweenStoreFields(useImpStore, { type: 'type2', p: 0.5, bound: 0.1 }, { key: 'improper-integrals' }),
         check: () => {
           const { type, p } = useImpStore.getState()
           const passed = type === 'type2' && p <= 0.6
@@ -274,7 +275,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'All n-th roots share radius r^(1/n) and sit spaced by 360°/n around the origin.',
           vi: 'Tất cả n căn có cùng bán kính r^(1/n) và cách đều nhau góc 360°/n quanh gốc tọa độ.',
         },
-        applyState: () => useCxStore.getState().setField({ n: 6, r: 1.5, phiDeg: 0 }),
+        applyState: () => tweenStoreFields(useCxStore, { n: 6, r: 1.5, phiDeg: 0 }, { key: 'complex-roots-unity' }),
       },
       {
         id: 'cx-2',
@@ -283,7 +284,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Drag the amber dot w around the circle — every root rotates by φ/n.',
           vi: 'Kéo điểm vàng w quanh đường tròn — mỗi căn sẽ xoay một góc bằng φ/n.',
         },
-        applyState: () => useCxStore.getState().setField({ n: 5, r: 1.8, phiDeg: 90 }),
+        applyState: () => tweenStoreFields(useCxStore, { n: 5, r: 1.8, phiDeg: 90 }, { key: 'complex-roots-unity' }),
       },
     ],
     challenges: [
@@ -299,7 +300,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Chỉnh n = 8 rồi kéo điểm vàng w sao cho r ≈ 1.0.',
         },
         setup: () => useCxStore.getState().setField({ n: 4, r: 2.0, phiDeg: 30 }),
-        solve: () => useCxStore.getState().setField({ n: 8, r: 1.0, phiDeg: 0 }),
+        solve: () => tweenStoreFields(useCxStore, { n: 8, r: 1.0, phiDeg: 0 }, { key: 'complex-roots-unity' }),
         check: () => {
           const { n, r } = useCxStore.getState()
           const passed = n === 8 && Math.abs(r - 1) <= 0.1
@@ -388,7 +389,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Match driving frequency ω to natural frequency ω₀ with small damping ζ to trigger resonance amplification.',
           vi: 'Đưa tần số kích thích ω trùng với ω₀ khi cản ζ nhỏ để quan sát biên độ cộng hưởng vọt lên.',
         },
-        applyState: () => useNhStore.getState().setField({ omega: 2.0, omega0: 2.0, zeta: 0.08 }),
+        applyState: () => tweenStoreFields(useNhStore, { omega: 2.0, omega0: 2.0, zeta: 0.08 }, { key: 'ode-nonhomogeneous' }),
       },
     ],
     challenges: [
@@ -404,7 +405,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Chỉnh ω bằng ω₀ (vd: 2.0) và giảm ζ xuống dưới 0.15.',
         },
         setup: () => useNhStore.getState().setField({ omega: 0.8, omega0: 2.0, zeta: 0.4 }),
-        solve: () => useNhStore.getState().setField({ omega: 2.0, omega0: 2.0, zeta: 0.08 }),
+        solve: () => tweenStoreFields(useNhStore, { omega: 2.0, omega0: 2.0, zeta: 0.08 }, { key: 'ode-nonhomogeneous' }),
         check: () => {
           const { omega, omega0, zeta } = useNhStore.getState()
           const freqOk = Math.abs(omega - omega0) <= 0.1
@@ -486,8 +487,15 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
         },
         solve: () => {
           const st = useGdStore.getState()
-          st.setAlpha(0.3)
-          st.setMomentum(0.7)
+          tweenValues({
+            from: { alpha: st.alpha, momentum: st.momentum },
+            to: { alpha: 0.3, momentum: 0.7 },
+            key: 'gradient-descent',
+            onUpdate: (v) => {
+              useGdStore.getState().setAlpha(v.alpha)
+              useGdStore.getState().setMomentum(v.momentum)
+            },
+          })
         },
         check: () => {
           const { alpha, momentum } = useGdStore.getState()
@@ -556,7 +564,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Even a 92% accurate test gives mostly false positives when the disease is very rare.',
           vi: 'Ngay cả xét nghiệm chính xác 92% vẫn cho đa số dương tính giả khi bệnh rất hiếm gặp.',
         },
-        applyState: () => useBayesStore.getState().setField({ prior: 0.01, sensitivity: 0.92, fpr: 0.08 }),
+        applyState: () => tweenStoreFields(useBayesStore, { prior: 0.01, sensitivity: 0.92, fpr: 0.08 }, { key: 'bayes-theorem' }),
       },
       {
         id: 'bay-2',
@@ -565,7 +573,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Raise the prior to 30% and watch true positives dominate the posterior.',
           vi: 'Tăng xác suất nền lên 30% để thấy dương tính thật áp đảo hậu nghiệm.',
         },
-        applyState: () => useBayesStore.getState().setField({ prior: 0.3, sensitivity: 0.92, fpr: 0.08 }),
+        applyState: () => tweenStoreFields(useBayesStore, { prior: 0.3, sensitivity: 0.92, fpr: 0.08 }, { key: 'bayes-theorem' }),
       },
     ],
     challenges: [
@@ -581,7 +589,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Giảm tỉ lệ dương tính giả (FPR) xuống dưới 0.02 hoặc tăng xác suất nền prior.',
         },
         setup: () => useBayesStore.getState().setField({ prior: 0.05, sensitivity: 0.9, fpr: 0.1 }),
-        solve: () => useBayesStore.getState().setField({ prior: 0.25, sensitivity: 0.96, fpr: 0.02 }),
+        solve: () => tweenStoreFields(useBayesStore, { prior: 0.25, sensitivity: 0.96, fpr: 0.02 }, { key: 'bayes-theorem' }),
         check: () => {
           const { prior, sensitivity, fpr } = useBayesStore.getState()
           const post = (prior * sensitivity) / (prior * sensitivity + (1 - prior) * fpr || 1)
@@ -617,7 +625,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'The binomial likelihood peaks sharply at the sample proportion p̂ = k/n.',
           vi: 'Hàm hợp lý nhị thức đạt cực đại đúng tại tỉ lệ mẫu p̂ = k/n.',
         },
-        applyState: () => useMleStore.getState().setField({ n: 20, k: 13 }),
+        applyState: () => tweenStoreFields(useMleStore, { n: 20, k: 13 }, { key: 'mle-confidence' }),
       },
       {
         id: 'mle-2',
@@ -626,7 +634,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Quadrupling n cuts the standard error in half, tightening the log-likelihood peak.',
           vi: 'Tăng gấp bốn lần n giúp giảm một nửa sai số chuẩn, làm đỉnh hợp lý nhọn hơn rõ rệt.',
         },
-        applyState: () => useMleStore.getState().setField({ n: 80, k: 52 }),
+        applyState: () => tweenStoreFields(useMleStore, { n: 80, k: 52 }, { key: 'mle-confidence' }),
       },
     ],
     challenges: [
@@ -642,7 +650,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Thử tăng n vượt quá 90 khi k xấp xỉ n/2.',
         },
         setup: () => useMleStore.getState().setField({ n: 20, k: 10 }),
-        solve: () => useMleStore.getState().setField({ n: 100, k: 50 }),
+        solve: () => tweenStoreFields(useMleStore, { n: 100, k: 50 }, { key: 'mle-confidence' }),
         check: () => {
           const { n, k } = useMleStore.getState()
           const pHat = Math.min(n, Math.max(0, k)) / n
@@ -680,7 +688,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Any observed z landing inside the shaded outer tails triggers rejection of H₀ at level α.',
           vi: 'Mọi giá trị z rơi vào vùng đuôi tô màu đều dẫn đến bác bỏ H₀ ở mức ý nghĩa α.',
         },
-        applyState: () => useHypStore.getState().setField({ zStat: 2.3, alpha: 0.05 }),
+        applyState: () => tweenStoreFields(useHypStore, { zStat: 2.3, alpha: 0.05 }, { key: 'hypothesis-regression' }),
       },
     ],
     challenges: [
@@ -696,7 +704,7 @@ export const SEM34_AND_EXTENDED_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Giảm α xuống 0.01 rồi tăng |zStat| lên từ 2.7 trở lên.',
         },
         setup: () => useHypStore.getState().setField({ zStat: 1.5, alpha: 0.05 }),
-        solve: () => useHypStore.getState().setField({ zStat: 2.8, alpha: 0.01 }),
+        solve: () => tweenStoreFields(useHypStore, { zStat: 2.8, alpha: 0.01 }, { key: 'hypothesis-regression' }),
         check: () => {
           const { zStat, alpha } = useHypStore.getState()
           const passed = alpha <= 0.0101 && Math.abs(zStat) >= 2.58
@@ -729,7 +737,7 @@ export const SUPPLEMENTAL_CHALLENGES = {
       vi: 'Xoay vector vàng u vuông góc với vector gradient xanh ∇f.',
     },
     setup: () => useGradStore.getState().setField({ px: 1.0, py: 0.5, angleDeg: 45 }),
-    solve: () => useGradStore.getState().setField({ px: 1.0, py: 0.5, angleDeg: -45 }),
+    solve: () => tweenStoreFields(useGradStore, { px: 1.0, py: 0.5, angleDeg: -45 }, { key: 'gradient-tangent-plane' }),
     check: () => {
       const { px, py, angleDeg } = useGradStore.getState()
       const rad = (angleDeg * Math.PI) / 180
@@ -757,7 +765,7 @@ export const SUPPLEMENTAL_CHALLENGES = {
       vi: 'Kéo ζ về đúng 1.00.',
     },
     setup: () => useOde2Store.getState().setField({ zeta: 0.25 }),
-    solve: () => useOde2Store.getState().setField({ zeta: 1.0 }),
+    solve: () => tweenStoreFields(useOde2Store, { zeta: 1.0 }, { key: 'second-order-ode' }),
     check: () => {
       const { zeta } = useOde2Store.getState()
       const passed = Math.abs(zeta - 1) <= 0.06
@@ -783,7 +791,7 @@ export const SUPPLEMENTAL_CHALLENGES = {
       vi: 'Chọn p-Series, tăng p lên từ 2 và tăng N lên từ 30.',
     },
     setup: () => useSeriesStore.getState().setField({ id: 'pseries', p: 0.8, N: 12 }),
-    solve: () => useSeriesStore.getState().setField({ id: 'pseries', p: 2.0, N: 32 }),
+    solve: () => tweenStoreFields(useSeriesStore, { id: 'pseries', p: 2.0, N: 32 }, { key: 'series-convergence' }),
     check: () => {
       const { id, p, N } = useSeriesStore.getState()
       const passed = id === 'pseries' && p >= 2.0 && N >= 30
@@ -809,7 +817,7 @@ export const SUPPLEMENTAL_CHALLENGES = {
       vi: 'Cho a và d trái dấu khi b, c nhỏ, hoặc chọn mẫu Saddle Point.',
     },
     setup: () => useSysStore.getState().setField({ a: -0.4, b: -1.2, c: 1.2, d: -0.4 }),
-    solve: () => useSysStore.getState().setField({ a: 0.8, b: 0.4, c: 0.4, d: -0.8 }),
+    solve: () => tweenStoreFields(useSysStore, { a: 0.8, b: 0.4, c: 0.4, d: -0.8 }, { key: 'ode-systems-phase' }),
     check: () => {
       const { a, b, c, d } = useSysStore.getState()
       const det = a * d - b * c

@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { MANIM_HEX, type MathModuleContract } from '../../types/curriculum'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { getInteractivePack } from '../../data/interactive'
 import { getProblemsForModule } from '../../data/practiceProblems'
 import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
-import { getModulesForCourse } from '../../modules/registry'
+import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 import { ModuleErrorBoundary } from '../common/ModuleErrorBoundary'
@@ -33,6 +33,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
     solvedProblemIds,
     toggleCourseIntro,
     setMobileControlsOpen,
+    selectCourse,
   } = useAppStore()
 
   const [openRef, setOpenRef] = useState<RefPanelMode>('none')
@@ -50,6 +51,10 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
   const course = HUST_K71_COURSES.find((c) => c.code === module.courseCode)
   const courseMods = getModulesForCourse(module.courseCode)
   const modIdx = Math.max(0, courseMods.findIndex((m) => m.id === module.id))
+  const globalIdx = Math.max(0, ALL_MODULES.findIndex((m) => m.id === module.id))
+  const prevMod = globalIdx > 0 ? ALL_MODULES[globalIdx - 1] : null
+  const nextMod = globalIdx < ALL_MODULES.length - 1 ? ALL_MODULES[globalIdx + 1] : null
+  const courseProgressPct = courseMods.length > 0 ? ((modIdx + 1) / courseMods.length) * 100 : 0
   const courseSolvedCount = courseMods.reduce((sum, m) => {
     const ch =
       getInteractivePack(m.id)?.challenges?.filter((c) => completedChallengeIds[c.id])
@@ -102,10 +107,11 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
   }
 
   return (
-    <div
-      ref={scrollRef}
-      className="flex-1 min-h-0 flex flex-col overflow-y-auto bg-black"
-    >
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-black">
+      <div
+        ref={scrollRef}
+        className="flex-1 min-h-0 flex flex-col overflow-y-auto bg-black"
+      >
       {/* Collapsible Course Intro bar */}
       {course &&
         (courseIntroOpen ? (
@@ -183,7 +189,10 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
       <FormulaAnatomyBar module={module} />
 
       {/* Seamless edge-to-edge hairline-divided stage filling the viewport */}
-      <section className="flex-1 min-h-[430px] flex flex-col lg:flex-row border-b border-[#1a1a1a]">
+      <section
+        key={module.id}
+        className="flex-1 min-h-[430px] flex flex-col lg:flex-row border-b border-[#1a1a1a] anim-lesson-enter"
+      >
         {/* Interactive canvas pane + bottom Story/Challenge dock */}
         <div
           className="relative flex-1 min-w-0 min-h-[420px] lg:min-h-0 flex flex-col overflow-hidden bg-black"
@@ -294,7 +303,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
         {/* Expanded compact 2-column reference panel */}
         {openRef !== 'none' && (
           <div
-            className={`px-3 sm:px-4 py-3 border-t border-[#1a1a1a] grid gap-4 pb-8 ${
+            className={`px-3 sm:px-4 py-3 border-t border-[#1a1a1a] grid gap-4 pb-8 anim-panel-reveal ${
               openRef === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 max-w-4xl'
             }`}
           >
@@ -382,16 +391,97 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
         )}
       </div>
 
+      </div>
+
+      {/* Pinned Lesson Footer Bar (always visible) */}
+      <nav
+        aria-label="Lesson navigation"
+        className="no-print shrink-0 border-t border-[#1a1a1a] bg-[#050505] px-2.5 sm:px-3.5 py-1.5 flex items-center justify-between gap-2"
+      >
+        {/* Previous Lesson */}
+        <button
+          type="button"
+          disabled={!prevMod}
+          onClick={() => {
+            if (prevMod) selectCourse(prevMod.courseCode, prevMod.id)
+          }}
+          className="h-8 px-2.5 rounded border border-[#242424] bg-black hover:bg-[#111111] hover:border-[#3a3a3a] disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-2 min-w-0 max-w-[40%] cursor-pointer transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#58C4DD] shrink-0" />
+          <div className="min-w-0 text-left flex items-center gap-1.5">
+            <span className="text-[11px] font-medium text-white shrink-0">
+              {pickText(UI_TEXT.backLabel, language)}
+            </span>
+            {prevMod && (
+              <>
+                {prevMod.courseCode !== module.courseCode && (
+                  <span className="hidden md:inline font-mono-num text-[9.5px] px-1.5 py-0.5 rounded border border-[#58C4DD44] bg-[#58C4DD12] text-[#58C4DD] shrink-0">
+                    {prevMod.courseCode}
+                  </span>
+                )}
+                <span className="hidden sm:inline text-[11px] text-[#8f8f8f] truncate">
+                  {prevMod.title}
+                </span>
+              </>
+            )}
+          </div>
+        </button>
+
+        {/* Center Position & Course Progress */}
+        <div className="flex flex-col items-center gap-1 shrink-0 px-1">
+          <span className="font-mono-num text-[10px] text-[#a3a3a3]">
+            {pickText(UI_TEXT.lessonOf, language)
+              .replace('{i}', String(modIdx + 1))
+              .replace('{n}', String(courseMods.length))}
+          </span>
+          <div className="w-16 sm:w-28 h-1 rounded-full bg-[#1a1a1a] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#58C4DD] transition-all duration-300"
+              style={{ width: `${courseProgressPct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Next Lesson */}
+        <button
+          type="button"
+          disabled={!nextMod}
+          onClick={() => {
+            if (nextMod) selectCourse(nextMod.courseCode, nextMod.id)
+          }}
+          className="h-8 px-2.5 rounded border border-[#242424] bg-black hover:bg-[#111111] hover:border-[#3a3a3a] disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center justify-end gap-2 min-w-0 max-w-[40%] cursor-pointer transition-colors"
+        >
+          <div className="min-w-0 text-right flex items-center gap-1.5">
+            {nextMod && (
+              <>
+                <span className="hidden sm:inline text-[11px] text-[#8f8f8f] truncate">
+                  {nextMod.title}
+                </span>
+                {nextMod.courseCode !== module.courseCode && (
+                  <span className="hidden md:inline font-mono-num text-[9.5px] px-1.5 py-0.5 rounded border border-[#83C16744] bg-[#83C16712] text-[#83C167] shrink-0">
+                    {nextMod.courseCode}
+                  </span>
+                )}
+              </>
+            )}
+            <span className="text-[11px] font-medium text-white shrink-0">
+              {pickText(UI_TEXT.nextLabel, language)}
+            </span>
+          </div>
+          <ArrowRight className="w-3.5 h-3.5 text-[#83C167] shrink-0" />
+        </button>
+      </nav>
+
       {/* Mobile controls bottom sheet */}
       {mobileControlsOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex items-end no-print">
           <div
-            className="absolute inset-0 backdrop-blur-[2px]"
+            className="absolute inset-0 backdrop-blur-[2px] anim-backdrop-enter"
             style={{ backgroundColor: 'rgba(0, 0, 0, 0.82)' }}
             onClick={() => setMobileControlsOpen(false)}
           />
           <div
-            className="relative z-10 w-full max-h-[75vh] rounded-t-xl border-t p-3 overflow-y-auto shadow-2xl"
+            className="relative z-10 w-full max-h-[75vh] rounded-t-xl border-t p-3 overflow-y-auto shadow-2xl anim-sheet-up"
             style={{ backgroundColor: '#060606', borderColor: '#2e2e2e' }}
           >
             <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-[#1a1a1a]">

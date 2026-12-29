@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -80,10 +81,41 @@ const MultipleIntegralsCanvas: React.FC = () => {
 
 const MultipleIntegralsControls: React.FC = () => {
   const { rMax, thetaMaxDeg, setField } = useMultIntStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const cur = useMultIntStore.getState().thetaMaxDeg
+      const next = cur + dt * 55
+      useMultIntStore.getState().setField({ thetaMaxDeg: next > 360 ? 15 : next })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   return (
     <div className="space-y-2.5">
-      <ScrubbableNumberInput label="Outer radius R" value={rMax} min={0.5} max={3.0} step={0.1} onChange={(v) => setField({ rMax: v })} />
-      <ScrubbableNumberInput label="Sweep θ (deg)" value={thetaMaxDeg} min={15} max={360} step={15} onChange={(v) => setField({ thetaMaxDeg: v })} />
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause θ sweep' : 'Animate θ sweep'}</span>
+      </button>
+      <ScrubbableNumberInput label="Outer radius R" value={rMax} min={0.5} max={3.0} step={0.1} onChange={(v) => { setPlaying(false); setField({ rMax: v }) }} />
+      <ScrubbableNumberInput label="Sweep θ (deg)" value={thetaMaxDeg} min={15} max={360} step={15} onChange={(v) => { setPlaying(false); setField({ thetaMaxDeg: v }) }} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">
         Notice how outer polar wedges are much larger than inner wedges—that extra area factor is exactly the Jacobian <strong className="text-[#83C167]">r</strong> in <strong className="text-white">dA = r dr dθ</strong>.
       </p>

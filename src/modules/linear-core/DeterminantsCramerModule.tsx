@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { det3x3Cofactors } from '../../math/linearAlgebraCore'
@@ -108,8 +109,37 @@ const DeterminantsCanvas: React.FC = () => {
 
 const DeterminantsControls: React.FC = () => {
   const { m, setCell, preset } = useDetStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      useDetStore.getState().setCell(0, 1, Number((2.2 * Math.sin(t * 0.9)).toFixed(2)))
+      useDetStore.getState().setCell(1, 0, Number((1.6 * Math.cos(t * 0.7)).toFixed(2)))
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   return (
     <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause shear sweep' : 'Animate shear sweep'}</span>
+      </button>
       <div className="space-y-1.5">
         <div className="font-mono-num text-[10px] text-[#666666]">
           Edit 3×3 Matrix A
@@ -121,7 +151,10 @@ const DeterminantsControls: React.FC = () => {
                 key={`${r}-${c}`}
                 type="number"
                 value={val}
-                onChange={(e) => setCell(r, c, parseFloat(e.target.value))}
+                onChange={(e) => {
+                  setPlaying(false)
+                  setCell(r, c, parseFloat(e.target.value))
+                }}
                 className="h-9 rounded border border-[#262626] bg-black text-white text-center font-mono-num text-xs outline-none focus:border-white"
               />
             )),

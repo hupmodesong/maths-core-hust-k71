@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -157,9 +158,39 @@ const PcdCanvas: React.FC = () => {
 
 const PcdControls: React.FC = () => {
   const { preset, bx, by, setPreset, setField } = usePcdStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      usePcdStore.getState().setField({
+        bx: Number((0.4 + 1.5 * Math.cos(t * 0.7)).toFixed(2)),
+        by: Number((1.35 * Math.sin(t * 0.9)).toFixed(2)),
+      })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
 
   return (
     <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause endpoint B' : 'Animate endpoint B'}</span>
+      </button>
       <div className="space-y-1.5">
         <div className="text-[11.5px] text-[#737373]">
           Vector field F = (P, Q)
@@ -182,8 +213,8 @@ const PcdControls: React.FC = () => {
       </div>
 
       <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
-        <ScrubbableNumberInput label="Endpoint Bₓ" value={bx} onChange={(v) => setField({ bx: v })} step={0.1} min={-2.0} max={2.5} precision={1} />
-        <ScrubbableNumberInput label="Endpoint Bᵧ" value={by} onChange={(v) => setField({ by: v })} step={0.1} min={-2.0} max={2.0} precision={1} />
+        <ScrubbableNumberInput label="Endpoint Bₓ" value={bx} onChange={(v) => { setPlaying(false); setField({ bx: v }) }} step={0.1} min={-2.0} max={2.5} precision={1} />
+        <ScrubbableNumberInput label="Endpoint Bᵧ" value={by} onChange={(v) => { setPlaying(false); setField({ by: v }) }} step={0.1} min={-2.0} max={2.0} precision={1} />
       </div>
     </div>
   )

@@ -258,3 +258,160 @@ input[type='range']:hover::-moz-range-thumb {
     page-break-inside: avoid;
   }
 }
+
+/* Crisp 3Blue1Brown Editorial Motion System */
+@keyframes animViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes animLessonEnter {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes animDrawerRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes animSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes animModalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes animBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes animPanelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes animSolvePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(131, 193, 103, 0.55);
+  }
+  55% {
+    box-shadow: 0 0 0 7px rgba(131, 193, 103, 0.08);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(131, 193, 103, 0);
+  }
+}
+
+@keyframes animAutoplayBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes animDashFlow {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.anim-view-enter {
+  animation: animViewEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-lesson-enter {
+  animation: animLessonEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-drawer-right {
+  animation: animDrawerRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-sheet-up {
+  animation: animSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-modal-enter {
+  animation: animModalEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-backdrop-enter {
+  animation: animBackdropEnter 160ms ease-out both;
+}
+
+.anim-panel-reveal {
+  animation: animPanelReveal 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-solve-pulse {
+  animation: animSolvePulse 650ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.anim-autoplay-bar {
+  transform-origin: left center;
+  animation: animAutoplayBar 4500ms linear forwards;
+}
+
+.anim-dash-flow {
+  animation: animDashFlow 950ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -32,6 +32,44 @@ export type InspectorTab = 'learn' | 'explore'
 export type WorkspaceTab = 'learn' | 'materials'
 export type AppViewMode = 'module' | 'overview' | 'graph' | 'exam' | 'sandbox'
 
+export interface NavSnapshot {
+  viewMode: AppViewMode
+  courseCode: string
+  moduleId: string
+  workspaceTab: WorkspaceTab
+}
+
+const MAX_NAV_HISTORY = 40
+
+function snapshotFromState(s: {
+  viewMode: AppViewMode
+  activeCourseCode: string
+  activeModuleId: string
+  activeWorkspaceTab: WorkspaceTab
+}): NavSnapshot {
+  return {
+    viewMode: s.viewMode,
+    courseCode: s.activeCourseCode,
+    moduleId: s.activeModuleId,
+    workspaceTab: s.activeWorkspaceTab,
+  }
+}
+
+function sameSnapshot(a: NavSnapshot, b: NavSnapshot): boolean {
+  return (
+    a.viewMode === b.viewMode &&
+    a.courseCode === b.courseCode &&
+    a.moduleId === b.moduleId &&
+    a.workspaceTab === b.workspaceTab
+  )
+}
+
+function pushNavSnapshot(history: NavSnapshot[], prev: NavSnapshot, next: NavSnapshot): NavSnapshot[] {
+  if (sameSnapshot(prev, next)) return history
+  const trimmed = history.length >= MAX_NAV_HISTORY ? history.slice(history.length - MAX_NAV_HISTORY + 1) : history
+  return [...trimmed, prev]
+}
+
 export interface SavedBookmark {
   id: string
   courseCode: string
@@ -75,6 +113,7 @@ interface AppState {
   viewMode: AppViewMode
   activeCourseCode: string
   activeModuleId: string
+  navHistory: NavSnapshot[]
   hoveredTermId: string | null
   completedStepIds: Record<string, boolean>
   completedChallengeIds: Record<string, boolean>
@@ -108,6 +147,8 @@ interface AppState {
   setShortcutsModalOpen: (open: boolean) => void
   setActiveWorkspaceTab: (tab: WorkspaceTab) => void
   setViewMode: (mode: AppViewMode) => void
+  applyRouteSnapshot: (snap: Partial<NavSnapshot>, recordHistory?: boolean) => void
+  goBack: () => void
   setHoveredTermId: (termId: string | null) => void
   selectCourse: (courseCode: string, defaultModuleId: string) => void
   selectModule: (moduleId: string) => void
@@ -151,6 +192,7 @@ export const useAppStore = create<AppState>()(
       viewMode: 'overview',
       activeCourseCode: 'MI1111E',
       activeModuleId: 'limits-epsilon-delta',
+      navHistory: [],
       hoveredTermId: null,
       completedStepIds: {},
       completedChallengeIds: {},
@@ -193,23 +235,99 @@ export const useAppStore = create<AppState>()(
       setMobileControlsOpen: (mobileControlsOpen) => set({ mobileControlsOpen }),
       setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
       setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
-      setActiveWorkspaceTab: (activeWorkspaceTab) => set({ activeWorkspaceTab }),
-      setViewMode: (viewMode) => set({ viewMode }),
+      setActiveWorkspaceTab: (activeWorkspaceTab) =>
+        set((s) => {
+          const prev = snapshotFromState(s)
+          const next = { ...prev, workspaceTab: activeWorkspaceTab }
+          return {
+            activeWorkspaceTab,
+            navHistory: pushNavSnapshot(s.navHistory, prev, next),
+          }
+        }),
+      setViewMode: (viewMode) =>
+        set((s) => {
+          const prev = snapshotFromState(s)
+          const next = { ...prev, viewMode }
+          return {
+            viewMode,
+            navHistory: pushNavSnapshot(s.navHistory, prev, next),
+          }
+        }),
+      applyRouteSnapshot: (snap, recordHistory = false) =>
+        set((s) => {
+          const prev = snapshotFromState(s)
+          const next: NavSnapshot = {
+            viewMode: snap.viewMode ?? s.viewMode,
+            courseCode: snap.courseCode ?? s.activeCourseCode,
+            moduleId: snap.moduleId ?? s.activeModuleId,
+            workspaceTab: snap.workspaceTab ?? s.activeWorkspaceTab,
+          }
+          return {
+            viewMode: next.viewMode,
+            activeCourseCode: next.courseCode,
+            activeModuleId: next.moduleId,
+            activeWorkspaceTab: next.workspaceTab,
+            hoveredTermId: null,
+            navHistory: recordHistory ? pushNavSnapshot(s.navHistory, prev, next) : s.navHistory,
+          }
+        }),
+      goBack: () =>
+        set((s) => {
+          if (s.navHistory.length > 0) {
+            const nextHistory = s.navHistory.slice(0, -1)
+            const target = s.navHistory[s.navHistory.length - 1]
+            return {
+              viewMode: target.viewMode,
+              activeCourseCode: target.courseCode,
+              activeModuleId: target.moduleId,
+              activeWorkspaceTab: target.workspaceTab,
+              hoveredTermId: null,
+              navHistory: nextHistory,
+            }
+          }
+          if (s.viewMode !== 'overview') {
+            return {
+              viewMode: 'overview',
+              hoveredTermId: null,
+            }
+          }
+          return s
+        }),
       setHoveredTermId: (hoveredTermId) => set({ hoveredTermId }),
       selectCourse: (activeCourseCode, activeModuleId) =>
-        set({
-          activeCourseCode,
-          activeModuleId,
-          hoveredTermId: null,
-          viewMode: 'module',
-          activeWorkspaceTab: 'learn',
+        set((s) => {
+          const prev = snapshotFromState(s)
+          const next: NavSnapshot = {
+            viewMode: 'module',
+            courseCode: activeCourseCode,
+            moduleId: activeModuleId,
+            workspaceTab: 'learn',
+          }
+          return {
+            activeCourseCode,
+            activeModuleId,
+            hoveredTermId: null,
+            viewMode: 'module',
+            activeWorkspaceTab: 'learn',
+            navHistory: pushNavSnapshot(s.navHistory, prev, next),
+          }
         }),
       selectModule: (activeModuleId) =>
-        set({
-          activeModuleId,
-          hoveredTermId: null,
-          viewMode: 'module',
-          activeWorkspaceTab: 'learn',
+        set((s) => {
+          const prev = snapshotFromState(s)
+          const next: NavSnapshot = {
+            viewMode: 'module',
+            courseCode: s.activeCourseCode,
+            moduleId: activeModuleId,
+            workspaceTab: 'learn',
+          }
+          return {
+            activeModuleId,
+            hoveredTermId: null,
+            viewMode: 'module',
+            activeWorkspaceTab: 'learn',
+            navHistory: pushNavSnapshot(s.navHistory, prev, next),
+          }
         }),
       toggleGuidedStep: (stepId) =>
         set((s) => ({

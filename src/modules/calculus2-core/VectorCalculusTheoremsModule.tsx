@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -70,8 +71,36 @@ const VectorTheoremsCanvas: React.FC = () => {
 
 const VectorTheoremsControls: React.FC = () => {
   const { mode, radius, setField } = useVecStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      useVecStore.getState().setField({ radius: Number((1.575 + 0.925 * Math.sin(t * 0.85)).toFixed(2)) })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   return (
     <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause radius R' : 'Animate radius R'}</span>
+      </button>
       <div className="grid grid-cols-2 gap-1">
         {(['curl', 'div'] as const).map((m) => (
           <button
@@ -89,7 +118,7 @@ const VectorTheoremsControls: React.FC = () => {
           </button>
         ))}
       </div>
-      <ScrubbableNumberInput label="Disk radius R" value={radius} min={0.6} max={2.6} step={0.1} onChange={(v) => setField({ radius: v })} />
+      <ScrubbableNumberInput label="Disk radius R" value={radius} min={0.6} max={2.6} step={0.1} onChange={(v) => { setPlaying(false); setField({ radius: v }) }} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">
         {mode === 'curl'
           ? 'Field F = (−y, x): macroscopic swirl around the boundary equals the sum of all microscopic curls inside.'

@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
@@ -83,10 +84,38 @@ const LaplaceCanvas: React.FC = () => {
 
 const LaplaceControls: React.FC = () => {
   const { a, w, setField } = useLapStore()
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!playing) return
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      useLapStore.getState().setField({ a: Number((0.575 + 0.925 * Math.sin(t * 0.75)).toFixed(2)) })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   return (
     <div className="space-y-2.5">
-      <ScrubbableNumberInput label="Decay rate a" value={a} min={-0.6} max={2.0} step={0.1} onChange={(v) => setField({ a: v })} />
-      <ScrubbableNumberInput label="Frequency ω" value={w} min={0.5} max={4.5} step={0.1} onChange={(v) => setField({ w: v })} />
+      <button
+        type="button"
+        onClick={() => setPlaying((p) => !p)}
+        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        style={{
+          borderColor: playing ? '#58C4DD66' : '#262626',
+          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
+          color: playing ? '#58C4DD' : '#d4d4d4',
+        }}
+      >
+        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+        <span>{playing ? 'Pause pole sweep' : 'Animate pole sweep'}</span>
+      </button>
+      <ScrubbableNumberInput label="Decay rate a" value={a} min={-0.6} max={2.0} step={0.1} onChange={(v) => { setPlaying(false); setField({ a: v }) }} />
+      <ScrubbableNumberInput label="Frequency ω" value={w} min={0.5} max={4.5} step={0.1} onChange={(v) => { setPlaying(false); setField({ w: v }) }} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">
         Left plot shows poles in the complex <strong>s-plane</strong>; right plot shows the matching time-domain waveform <strong>f(t)</strong>.
       </p>

@@ -1,6 +1,7 @@
 import type { ModuleInteractivePack } from '../../types/curriculum'
 import { determinant, rref } from '../../math/linearAlgebra'
 import { svd2x2 } from '../../math/linearAlgebraCore'
+import { tweenStoreFields, tweenValues } from '../../utils/tween'
 import { useLinearTransformStore } from '../../modules/linear-transform/store'
 import { useEigenQuadStore } from '../../modules/eigen-quadratic/store'
 import { useSvdStore } from '../../modules/linear-core/SvdGeometryModule'
@@ -10,6 +11,20 @@ import { useLsqStore } from '../../modules/linear-core/SubspacesLeastSquaresModu
 import { useSdStore } from '../../modules/linear-transform/SpanDotDualityModule'
 import { useCbStore } from '../../modules/linear-transform/ChangeOfBasisModule'
 import { useGsStore } from '../../modules/linear-transform/GramSchmidtModule'
+
+function tweenMatrix2(
+  from: number[][],
+  to: number[][],
+  key: string,
+  apply: (m: number[][]) => void,
+) {
+  tweenValues({
+    from: { a: from[0][0], b: from[0][1], c: from[1][0], d: from[1][1] },
+    to: { a: to[0][0], b: to[0][1], c: to[1][0], d: to[1][1] },
+    key,
+    onUpdate: (v) => apply([[v.a, v.b], [v.c, v.d]]),
+  })
+}
 
 export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
   'lin-transform': {
@@ -42,8 +57,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
         applyState: () => {
           const st = useLinearTransformStore.getState()
           st.setDim(2)
-          st.setMatrix2([[1.5, 0.5], [0, 1.2]])
           st.setT(1)
+          tweenMatrix2(st.matrix2, [[1.5, 0.5], [0, 1.2]], 'lin-transform', (m) =>
+            useLinearTransformStore.getState().setMatrix2(m),
+          )
         },
       },
       {
@@ -57,8 +74,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
         applyState: () => {
           const st = useLinearTransformStore.getState()
           st.setDim(2)
-          st.setMatrix2([[0.71, -0.71], [0.71, 0.71]])
           st.setT(1)
+          tweenMatrix2(st.matrix2, [[0.71, -0.71], [0.71, 0.71]], 'lin-transform', (m) =>
+            useLinearTransformStore.getState().setMatrix2(m),
+          )
         },
       },
       {
@@ -71,8 +90,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
         applyState: () => {
           const st = useLinearTransformStore.getState()
           st.setDim(2)
-          st.setMatrix2([[1, 2], [0.5, 1]])
           st.setT(1)
+          tweenMatrix2(st.matrix2, [[1, 2], [0.5, 1]], 'lin-transform', (m) =>
+            useLinearTransformStore.getState().setMatrix2(m),
+          )
         },
       },
     ],
@@ -109,8 +130,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
         solve: () => {
           const st = useLinearTransformStore.getState()
           st.setDim(2)
-          st.setMatrix2([[1, 2], [0.5, 1]])
           st.setT(1)
+          tweenMatrix2(st.matrix2, [[1, 2], [0.5, 1]], 'lin-transform', (m) =>
+            useLinearTransformStore.getState().setMatrix2(m),
+          )
         },
       },
     ],
@@ -150,7 +173,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Both eigenvalues are positive, so every direction curves upward into an elliptic bowl.',
           vi: 'Cả hai trị riêng đều dương nên mặt cong uốn lên theo mọi hướng tạo thành cái bát elip.',
         },
-        applyState: () => useEigenQuadStore.getState().setMatrix([[2, 0], [0, 1]]),
+        applyState: () =>
+          tweenMatrix2(useEigenQuadStore.getState().matrix, [[2, 0], [0, 1]], 'eigen-quadratic', (m) =>
+            useEigenQuadStore.getState().setMatrix(m),
+          ),
       },
       {
         id: 'eq-st-2',
@@ -160,7 +186,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Adding b ≠ 0 tilts the ellipse, yet for a symmetric matrix the eigenvectors remain 90° apart.',
           vi: 'Khi b ≠ 0, các đường mức elip bị xoay nghiêng, nhưng hai vector riêng vẫn vuông góc 90°.',
         },
-        applyState: () => useEigenQuadStore.getState().setMatrix([[1.5, 0.8], [0.8, 1.5]]),
+        applyState: () =>
+          tweenMatrix2(useEigenQuadStore.getState().matrix, [[1.5, 0.8], [0.8, 1.5]], 'eigen-quadratic', (m) =>
+            useEigenQuadStore.getState().setMatrix(m),
+          ),
       },
       {
         id: 'eq-st-3',
@@ -169,7 +198,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Opposite signs (λ₁ > 0, λ₂ < 0) curve up along one axis and down along the perpendicular axis.',
           vi: 'Hai trị riêng trái dấu khiến mặt cong đi lên theo một trục và cắm xuống theo trục vuông góc.',
         },
-        applyState: () => useEigenQuadStore.getState().setMatrix([[1.2, 0.5], [0.5, -1.2]]),
+        applyState: () =>
+          tweenMatrix2(useEigenQuadStore.getState().matrix, [[1.2, 0.5], [0.5, -1.2]], 'eigen-quadratic', (m) =>
+            useEigenQuadStore.getState().setMatrix(m),
+          ),
       },
     ],
     challenges: [
@@ -198,7 +230,10 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
               : { en: `det(A_sym) = ${det.toFixed(2)} — push below 0.`, vi: `det(A_sym) = ${det.toFixed(2)} — kéo xuống dưới 0.` },
           }
         },
-        solve: () => useEigenQuadStore.getState().setMatrix([[1.2, 0.5], [0.5, -1.2]]),
+        solve: () =>
+          tweenMatrix2(useEigenQuadStore.getState().matrix, [[1.2, 0.5], [0.5, -1.2]], 'eigen-quadratic', (m) =>
+            useEigenQuadStore.getState().setMatrix(m),
+          ),
       },
     ],
   },
@@ -342,7 +377,7 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'With shear ≠ 0 and λ₁ = λ₂, the matrix cannot diagonalize — Aᵏ grows with an extra k·λᵏ⁻¹ term!',
           vi: 'Khi shear ≠ 0 và λ₁ = λ₂, ma trận không chéo hóa được — Aᵏ mọc thêm số hạng k·λᵏ⁻¹!',
         },
-        applyState: () => useJchStore.getState().setField({ l1: 0.9, l2: 0.9, shear: 0.6, k: 6 }),
+        applyState: () => tweenStoreFields(useJchStore, { l1: 0.9, l2: 0.9, shear: 0.6, k: 6 }, { key: 'jordan-cayley-hamilton' }),
       },
       {
         id: 'jch-st-2',
@@ -351,7 +386,7 @@ export const LINEAR_ALGEBRA_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Setting shear = 0 removes the coupling so Aᵏ simply raises each diagonal entry to the k-th power.',
           vi: 'Đặt shear = 0 xóa phần trượt giúp Aᵏ chỉ đơn thuần nâng lũy thừa trên đường chéo.',
         },
-        applyState: () => useJchStore.getState().setField({ shear: 0 }),
+        applyState: () => tweenStoreFields(useJchStore, { shear: 0 }, { key: 'jordan-cayley-hamilton' }),
       },
     ],
   },

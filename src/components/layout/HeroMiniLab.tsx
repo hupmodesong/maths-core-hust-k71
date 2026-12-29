@@ -3,6 +3,7 @@ import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
+import { prefersReducedMotion } from '../../utils/tween'
 
 type MiniLabTab = 'calc' | 'linalg' | 'fourier'
 
@@ -49,23 +50,44 @@ export const HeroMiniLab: React.FC = () => {
 
   // Fourier state
   const [harmonics, setHarmonics] = useState<number>(DEFAULT_HARMONICS)
-  const [playingFourier, setPlayingFourier] = useState(false)
+  const [isPlaying, setIsPlaying] = useState<boolean>(() => !prefersReducedMotion())
 
   const svgRef = useRef<SVGSVGElement | null>(null)
 
+  // Gentle auto-animation across all 3 tabs (pauses immediately on drag/click)
   useEffect(() => {
-    if (!playingFourier || tab !== 'fourier') return
-    const timer = window.setInterval(() => {
-      setHarmonics((prev) => (prev >= 15 ? 1 : prev + 1))
-    }, 520)
-    return () => window.clearInterval(timer)
-  }, [playingFourier, tab])
+    if (!isPlaying) return
+    if (tab === 'fourier') {
+      const timer = window.setInterval(() => {
+        setHarmonics((prev) => (prev >= 15 ? 1 : prev + 1))
+      }, 520)
+      return () => window.clearInterval(timer)
+    }
+    let rafId = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = (now - start) / 1000
+      if (tab === 'calc') {
+        setX0(0.5 + 1.85 * Math.sin(t * 0.65))
+      } else if (tab === 'linalg') {
+        setBasis({
+          ix: 1.25 + 0.45 * Math.cos(t * 0.7),
+          iy: 0.45 * Math.sin(t * 0.7),
+          jx: -0.45 * Math.sin(t * 0.55) - 0.15,
+          jy: 1.15 + 0.25 * Math.cos(t * 0.55),
+        })
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [isPlaying, tab])
 
   const resetCurrent = () => {
+    setIsPlaying(false)
     if (tab === 'calc') setX0(DEFAULT_X0)
     else if (tab === 'linalg') setBasis(DEFAULT_BASIS)
     else {
-      setPlayingFourier(false)
       setHarmonics(DEFAULT_HARMONICS)
     }
   }
@@ -126,6 +148,7 @@ export const HeroMiniLab: React.FC = () => {
       const dx = sx - calcMap.toX(x0)
       const dy = sy - calcMap.toY(val.y)
       if (Math.hypot(dx, dy) <= 24 || Math.abs(dx) <= 18) {
+        setIsPlaying(false)
         setDraggingHandle('x0')
         e.currentTarget.setPointerCapture(e.pointerId)
         setX0(clamp(calcMap.fromX(sx), -2.0, 3.0))
@@ -137,6 +160,7 @@ export const HeroMiniLab: React.FC = () => {
       const dI = Math.hypot(sx - laMap.toX(basis.ix), sy - laMap.toY(basis.iy))
       const dJ = Math.hypot(sx - laMap.toX(basis.jx), sy - laMap.toY(basis.jy))
       if (dI <= 26 || dJ <= 26) {
+        setIsPlaying(false)
         const picked = dI <= dJ ? 'i' : 'j'
         setDraggingHandle(picked)
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -277,15 +301,34 @@ export const HeroMiniLab: React.FC = () => {
             )
           })}
         </div>
-        <button
-          type="button"
-          onClick={resetCurrent}
-          title={pickText(UI_TEXT.reset, language)}
-          aria-label={pickText(UI_TEXT.reset, language)}
-          className="h-6 w-6 rounded flex items-center justify-center text-[#737373] hover:text-white hover:bg-[#141414] cursor-pointer shrink-0"
-        >
-          <RotateCcw className="w-3 h-3" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsPlaying((p) => !p)}
+            title={pickText(isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel, language)}
+            aria-label={pickText(isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel, language)}
+            className="h-6 px-1.5 rounded border inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+            style={{
+              borderColor: isPlaying ? '#58C4DD55' : '#242424',
+              backgroundColor: isPlaying ? '#58C4DD14' : '#0a0a0a',
+              color: isPlaying ? '#58C4DD' : '#a3a3a3',
+            }}
+          >
+            {isPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+            <span className="hidden sm:inline">
+              {pickText(isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel, language)}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={resetCurrent}
+            title={pickText(UI_TEXT.reset, language)}
+            aria-label={pickText(UI_TEXT.reset, language)}
+            className="h-6 w-6 rounded flex items-center justify-center text-[#737373] hover:text-white hover:bg-[#141414] cursor-pointer shrink-0"
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
+        </div>
       </div>
 
       {/* Interactive SVG Canvas */}
@@ -629,11 +672,11 @@ export const HeroMiniLab: React.FC = () => {
         <div className="px-3 py-1.5 border-t border-[#161616] bg-[#070707] flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setPlayingFourier((p) => !p)}
-            aria-label={playingFourier ? pickText(UI_TEXT.pause, language) : pickText(UI_TEXT.play, language)}
+            onClick={() => setIsPlaying((p) => !p)}
+            aria-label={isPlaying ? pickText(UI_TEXT.pause, language) : pickText(UI_TEXT.play, language)}
             className="h-6 w-6 rounded border border-[#262626] bg-black flex items-center justify-center text-[#d4d4d4] hover:text-white cursor-pointer shrink-0"
           >
-            {playingFourier ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
           </button>
           <span className="text-[11px] text-[#a3a3a3] shrink-0">
             {pickText(UI_TEXT.miniLabHarmonics, language)}
@@ -645,7 +688,7 @@ export const HeroMiniLab: React.FC = () => {
             step={1}
             value={harmonics}
             onChange={(e) => {
-              setPlayingFourier(false)
+              setIsPlaying(false)
               setHarmonics(Number(e.target.value))
             }}
             className="flex-1 accent-[#9A72AC] cursor-pointer h-1"

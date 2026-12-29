@@ -2,6 +2,7 @@ import type { ModuleInteractivePack } from '../../types/curriculum'
 import { centralDerivative, simpsonIntegral } from '../../math/calculus'
 import { evalSequencePreset } from '../../math/hustCalcExtras'
 import { evalTaylorPoly, evalTaylorTarget } from '../../math/calculusTechniques'
+import { tweenStoreFields, tweenValues } from '../../utils/tween'
 import { useLimStore } from '../../modules/calculus-studio/LimitsEpsilonDeltaModule'
 import { useDerivStore } from '../../modules/calculus-studio/DerivativeGeometryModule'
 import { useFtcStore } from '../../modules/calculus-studio/FundamentalTheoremModule'
@@ -60,10 +61,18 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           const st = useLimStore.getState()
           st.setExpr('p*x^2')
           st.setAutoL(true)
-          st.setVal('c', 1.0)
-          st.setVal('p', 0.8)
-          st.setVal('eps', 0.4)
-          st.setVal('delta', 0.65)
+          tweenValues({
+            from: { c: st.c, p: st.p, eps: st.eps, delta: st.delta },
+            to: { c: 1.0, p: 0.8, eps: 0.4, delta: 0.65 },
+            key: 'limits-epsilon-delta',
+            onUpdate: (v) => {
+              const cur = useLimStore.getState()
+              cur.setVal('c', v.c)
+              cur.setVal('p', v.p)
+              cur.setVal('eps', v.eps)
+              cur.setVal('delta', v.delta)
+            },
+          })
         },
       },
       {
@@ -76,8 +85,16 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
         },
         applyState: () => {
           const st = useLimStore.getState()
-          st.setVal('eps', 0.4)
-          st.setVal('delta', 0.22)
+          tweenValues({
+            from: { eps: st.eps, delta: st.delta },
+            to: { eps: 0.4, delta: 0.22 },
+            key: 'limits-epsilon-delta',
+            onUpdate: (v) => {
+              const cur = useLimStore.getState()
+              cur.setVal('eps', v.eps)
+              cur.setVal('delta', v.delta)
+            },
+          })
         },
       },
       {
@@ -150,8 +167,17 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           }
         },
         solve: () => {
-          useLimStore.getState().setVal('eps', 0.24)
-          useLimStore.getState().setVal('delta', 0.12)
+          const st = useLimStore.getState()
+          tweenValues({
+            from: { eps: st.eps, delta: st.delta },
+            to: { eps: 0.24, delta: 0.12 },
+            key: 'limits-epsilon-delta',
+            onUpdate: (v) => {
+              const cur = useLimStore.getState()
+              cur.setVal('eps', v.eps)
+              cur.setVal('delta', v.delta)
+            },
+          })
         },
       },
     ],
@@ -185,7 +211,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: '(-1)ⁿ / n jumps above and below 0, yet the jumps shrink until all terms stay inside ±ε.',
           vi: '(-1)ⁿ / n nhảy qua lại quanh 0, nhưng biên độ thu nhỏ dần cho đến khi nằm gọn trong ±ε.',
         },
-        applyState: () => useSeqStore.getState().setField({ presetId: 'alt-harmonic', nMax: 24, eps: 0.15 }),
+        applyState: () => tweenStoreFields(useSeqStore, { presetId: 'alt-harmonic', nMax: 24, eps: 0.15 }, { key: 'sequences-cauchy-bw' }),
       },
       {
         id: 'seq-st-2',
@@ -194,7 +220,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: '(1 + 1/n)ⁿ climbs steadily and stays bounded above — guaranteed to converge by Monotone Convergence.',
           vi: '(1 + 1/n)ⁿ tăng dần và bị chặn trên — chắc chắn hội tụ theo định lý Weierstrass về dãy đơn điệu.',
         },
-        applyState: () => useSeqStore.getState().setField({ presetId: 'euler-e', nMax: 28, eps: 0.15 }),
+        applyState: () => tweenStoreFields(useSeqStore, { presetId: 'euler-e', nMax: 28, eps: 0.15 }, { key: 'sequences-cauchy-bw' }),
       },
       {
         id: 'seq-st-3',
@@ -203,7 +229,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'sin(n) stays trapped inside [−1, 1], yet never settles down — it only has convergent subsequences (Bolzano–Weierstrass).',
           vi: 'sin(n) nằm gọn trong [−1, 1] nhưng không bao giờ ổn định — chỉ có các dãy con hội tụ (Bolzano–Weierstrass).',
         },
-        applyState: () => useSeqStore.getState().setField({ presetId: 'sin-bounded', nMax: 28, eps: 0.2 }),
+        applyState: () => tweenStoreFields(useSeqStore, { presetId: 'sin-bounded', nMax: 28, eps: 0.2 }, { key: 'sequences-cauchy-bw' }),
       },
     ],
     challenges: [
@@ -231,7 +257,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
               : { en: `nMax = ${nMax} — keep stepping forward.`, vi: `nMax = ${nMax} — hãy tăng thêm.` },
           }
         },
-        solve: () => useSeqStore.getState().setField({ presetId: 'alt-harmonic', nMax: 20, eps: 0.08 }),
+        solve: () => tweenStoreFields(useSeqStore, { presetId: 'alt-harmonic', nMax: 20, eps: 0.08 }, { key: 'sequences-cauchy-bw' }),
       },
     ],
   },
@@ -266,8 +292,16 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
         applyState: () => {
           const st = useDerivStore.getState()
           st.setTab('zoom')
-          st.setVal('x0', 1.0)
-          st.setVal('dx', 1.0)
+          tweenValues({
+            from: { x0: st.x0, dx: st.dx },
+            to: { x0: 1.0, dx: 1.0 },
+            key: 'derivative-geometry',
+            onUpdate: (v) => {
+              const cur = useDerivStore.getState()
+              cur.setVal('x0', v.x0)
+              cur.setVal('dx', v.dx)
+            },
+          })
         },
       },
       {
@@ -278,7 +312,15 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'At h = 0.04, rise/run almost perfectly equals the green derivative curve f\'(x₀).',
           vi: 'Tại h = 0.04, tỉ số Δf/h gần như trùng khít giá trị của đường đạo hàm xanh f\'(x₀).',
         },
-        applyState: () => useDerivStore.getState().setVal('dx', 0.04),
+        applyState: () => {
+          const st = useDerivStore.getState()
+          tweenValues({
+            from: { dx: st.dx },
+            to: { dx: 0.04 },
+            key: 'derivative-geometry',
+            onUpdate: (v) => useDerivStore.getState().setVal('dx', v.dx),
+          })
+        },
       },
       {
         id: 'der-st-3',
@@ -323,8 +365,14 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           }
         },
         solve: () => {
-          useDerivStore.getState().setTab('zoom')
-          useDerivStore.getState().setVal('dx', 0.03)
+          const st = useDerivStore.getState()
+          st.setTab('zoom')
+          tweenValues({
+            from: { dx: st.dx },
+            to: { dx: 0.03 },
+            key: 'derivative-geometry',
+            onUpdate: (v) => useDerivStore.getState().setVal('dx', v.dx),
+          })
         },
       },
     ],
@@ -350,7 +398,13 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'While blue f(t) stays above the axis, every step dx adds positive amber area, so green A(x) climbs.',
           vi: 'Khi đường xanh f(t) nằm trên trục hoành, mỗi bước dx cộng thêm diện tích dương nên A(x) đi lên.',
         },
-        applyState: () => useFtcStore.getState().setVal('xUpper', 0.8),
+        applyState: () =>
+          tweenValues({
+            from: { xUpper: useFtcStore.getState().xUpper },
+            to: { xUpper: 0.8 },
+            key: 'fundamental-theorem',
+            onUpdate: (v) => useFtcStore.getState().setVal('xUpper', v.xUpper),
+          }),
       },
       {
         id: 'ftc-st-2',
@@ -360,7 +414,13 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Near x ≈ 1.31 where cos(1.2x) crosses zero, the tangent slope on A(x) flattens to 0 — a local maximum!',
           vi: 'Gần x ≈ 1.31 khi cos(1.2x) cắt trục hoành, tiếp tuyến của A(x) nằm ngang — đạt cực đại địa phương!',
         },
-        applyState: () => useFtcStore.getState().setVal('xUpper', 1.31),
+        applyState: () =>
+          tweenValues({
+            from: { xUpper: useFtcStore.getState().xUpper },
+            to: { xUpper: 1.31 },
+            key: 'fundamental-theorem',
+            onUpdate: (v) => useFtcStore.getState().setVal('xUpper', v.xUpper),
+          }),
       },
       {
         id: 'ftc-st-3',
@@ -370,7 +430,13 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Past the root, f(x) is negative so green A(x) bends downward with negative slope f(x).',
           vi: 'Qua nghiệm, f(x) âm nên đường A(x) đi xuống với độ dốc âm đúng bằng f(x).',
         },
-        applyState: () => useFtcStore.getState().setVal('xUpper', 2.4),
+        applyState: () =>
+          tweenValues({
+            from: { xUpper: useFtcStore.getState().xUpper },
+            to: { xUpper: 2.4 },
+            key: 'fundamental-theorem',
+            onUpdate: (v) => useFtcStore.getState().setVal('xUpper', v.xUpper),
+          }),
       },
     ],
     challenges: [
@@ -398,7 +464,15 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
               : { en: `Current slope f(x) = ${st.compiledFn(st.xUpper).toFixed(2)}`, vi: `Độ dốc hiện tại f(x) = ${st.compiledFn(st.xUpper).toFixed(2)}` },
           }
         },
-        solve: () => useFtcStore.getState().setVal('xUpper', Number((Math.PI / (2 * useFtcStore.getState().q)).toFixed(2))),
+        solve: () => {
+          const targetX = Number((Math.PI / (2 * useFtcStore.getState().q)).toFixed(2))
+          tweenValues({
+            from: { xUpper: useFtcStore.getState().xUpper },
+            to: { xUpper: targetX },
+            key: 'fundamental-theorem',
+            onUpdate: (v) => useFtcStore.getState().setVal('xUpper', v.xUpper),
+          })
+        },
       },
     ],
   },
@@ -421,7 +495,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'At N = 1, T₁(x) = x only matches slope at 0 — it peels away fast as |x| grows.',
           vi: 'Ở N = 1, T₁(x) = x chỉ khớp độ dốc tại 0 nên tách khỏi sin(x) rất nhanh khi |x| tăng.',
         },
-        applyState: () => useTaylorStore.getState().setField({ target: 'sin', degree: 1, probeX: 2.0 }),
+        applyState: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 1, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
       {
         id: 'tay-st-2',
@@ -430,7 +504,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'Adding the cubic term bends T₃(x) back toward sin(x), cutting the error drastically.',
           vi: 'Thêm số hạng bậc 3 giúp T₃(x) uốn cong theo sin(x), giảm sai số rõ rệt.',
         },
-        applyState: () => useTaylorStore.getState().setField({ target: 'sin', degree: 3, probeX: 2.0 }),
+        applyState: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 3, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
       {
         id: 'tay-st-3',
@@ -439,7 +513,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           en: 'By N = 9, the polynomial hugs the entire wave across [−4, 4] almost invisibly.',
           vi: 'Tới bậc N = 9, đa thức ôm sát toàn bộ sóng sin trên [−4, 4] gần như không thấy sai lệch.',
         },
-        applyState: () => useTaylorStore.getState().setField({ target: 'sin', degree: 9, probeX: 2.0 }),
+        applyState: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 9, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
     ],
     challenges: [
@@ -467,7 +541,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
               : { en: `Error = ${err.toFixed(4)} — increase N.`, vi: `Sai số = ${err.toFixed(4)} — hãy tăng N.` },
           }
         },
-        solve: () => useTaylorStore.getState().setField({ target: 'sin', degree: 7, probeX: 2.0 }),
+        solve: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 7, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
     ],
   },
@@ -493,8 +567,15 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           const st = useMvtStore.getState()
           st.setTab('mvt')
           st.setMvtPreset('cubic')
-          st.setA(-1)
-          st.setB(2)
+          tweenValues({
+            from: { a: st.a, b: st.b },
+            to: { a: -1, b: 2 },
+            key: 'mvt-curve-sketching',
+            onUpdate: (v) => {
+              useMvtStore.getState().setA(v.a)
+              useMvtStore.getState().setB(v.b)
+            },
+          })
         },
       },
       {
@@ -508,8 +589,15 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           const st = useMvtStore.getState()
           st.setTab('mvt')
           st.setMvtPreset('sin')
-          st.setA(0)
-          st.setB(3.14)
+          tweenValues({
+            from: { a: st.a, b: st.b },
+            to: { a: 0, b: 3.14 },
+            key: 'mvt-curve-sketching',
+            onUpdate: (v) => {
+              useMvtStore.getState().setA(v.a)
+              useMvtStore.getState().setB(v.b)
+            },
+          })
         },
       },
     ],
