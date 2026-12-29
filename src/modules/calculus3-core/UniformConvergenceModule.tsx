@@ -49,7 +49,6 @@ const UcCanvas: React.FC = () => {
 
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key={presetId}
           initialScale={220}
           initialOffset={[0.5, 0.35]}
           animation={{

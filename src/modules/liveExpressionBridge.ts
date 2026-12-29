@@ -101,7 +101,9 @@ export function getLiveExpressionConfig(
         ? 'r_{\\text{out}}(\\theta)'
         : primaryInput.key === 'xt'
           ? 'x(t)'
-          : 'f(x)'
+          : mode.varName === 'y'
+            ? 'f(y)'
+            : 'f(x)'
 
     return {
       label: `Test Your Own ${primaryInput.label}`,
@@ -118,11 +120,17 @@ export function getLiveExpressionConfig(
                 { label: 'p*cos(t)', expr: 'p*cos(t)' },
                 { label: 'p*cos(2*t)', expr: 'p*cos(2*t)' },
               ]
-            : [
-                { label: 'p*x - q*x^2', expr: 'p*x - q*x^2' },
-                { label: 'p*sin(q*x) + 1.5', expr: 'p*sin(q*x) + 1.5' },
-                { label: 'p*exp(-q*x^2)', expr: 'p*exp(-q*x^2)' },
-              ],
+            : mode.varName === 'y'
+              ? [
+                  { label: 'p*sqrt(max(0, y))', expr: 'p*sqrt(max(0, y))' },
+                  { label: 'p*y - q*y^2', expr: 'p*y - q*y^2' },
+                  { label: 'p*sin(q*y) + 1.5', expr: 'p*sin(q*y) + 1.5' },
+                ]
+              : [
+                  { label: 'p*x - q*x^2', expr: 'p*x - q*x^2' },
+                  { label: 'p*sin(q*x) + 1.5', expr: 'p*sin(q*x) + 1.5' },
+                  { label: 'p*exp(-q*x^2)', expr: 'p*exp(-q*x^2)' },
+                ],
       getCurrentExpr: () => {
         const st = useCalcStudioStore.getState()
         const m = getActiveMode()

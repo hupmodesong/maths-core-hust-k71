@@ -63,6 +63,39 @@ export const CalculusStudioControls: React.FC = () => {
         ))}
       </div>
 
+      {/* Axis of revolution toggle (Surface Area) */}
+      {mode.hasAxisToggle && (
+        <div
+          className="rounded border p-1.5 flex items-center justify-between gap-2"
+          style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-grid)' }}
+        >
+          <span className="text-[10.5px] pl-1" style={{ color: 'var(--fg-secondary)' }}>
+            Axis
+          </span>
+          <div className="grid grid-cols-2 gap-1 flex-1 max-w-[140px]">
+            {(['Ox', 'Oy'] as const).map((ax) => (
+              <button
+                key={ax}
+                type="button"
+                onClick={() => st.setAxis(ax)}
+                className="py-1 rounded text-[11px] cursor-pointer transition-colors"
+                style={
+                  activeAxis === ax
+                    ? {
+                        backgroundColor: ax === 'Ox' ? 'var(--hl-sky)' : 'var(--hl-emerald)',
+                        color: 'var(--hl-on-accent)',
+                        fontWeight: 600,
+                      }
+                    : { color: 'var(--fg-secondary)', backgroundColor: 'var(--bg-panel)' }
+                }
+              >
+                <KaTeXBlock math={ax} throttleMs={0} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Compact Preset Dropdown */}
       <div
         className="rounded border p-2 flex items-center justify-between gap-2"
@@ -123,6 +156,7 @@ export const CalculusStudioControls: React.FC = () => {
           {
             id: 'calc-slice',
             label: `Slice ${mode.varName}₀`,
+            latexLabel: mode.varName === 'theta' ? '\\theta_0' : `${mode.varName}_0`,
             value: st.sliceFrac,
             min: 0.02,
             max: 0.98,
@@ -130,11 +164,29 @@ export const CalculusStudioControls: React.FC = () => {
             accent: 'amber',
             onChange: st.setSliceFrac,
           },
+          ...((mode.id === 'vol_disk_ox' || mode.id === 'vol_washer_ox') &&
+          st.constructionStage === 'stack'
+            ? [
+                {
+                  id: 'calc-stack-n',
+                  label: mode.id === 'vol_washer_ox' ? 'Washers N' : 'Disks N',
+                  latexLabel: 'N',
+                  value: st.stackN,
+                  min: 4,
+                  max: 40,
+                  step: 1,
+                  precision: 0,
+                  accent: 'amber' as const,
+                  onChange: st.setStackN,
+                },
+              ]
+            : []),
           ...(mode.tab === 'arc'
             ? [
                 {
                   id: 'calc-chords',
                   label: 'Chords N',
+                  latexLabel: 'N',
                   value: st.chordsN,
                   min: 2,
                   max: 60,
@@ -150,12 +202,16 @@ export const CalculusStudioControls: React.FC = () => {
                 {
                   id: 'calc-sweep',
                   label: 'Sweep φ (°)',
+                  latexLabel: '\\varphi\\,(^\\circ)',
                   value: st.sweepDeg,
-                  min: 30,
+                  min: 0,
                   max: 360,
                   step: 5,
                   precision: 0,
-                  onChange: st.setSweepDeg,
+                  onChange: (deg: number) => {
+                    st.setPlayingSweep(false)
+                    st.setSweepDeg(deg)
+                  },
                 },
               ]
             : []),

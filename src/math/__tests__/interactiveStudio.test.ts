@@ -363,4 +363,17 @@ describe('Interactive Studio overhaul', () => {
     ch2.solve?.()
     expect(ch2.check().passed).toBe(true)
   })
+
+  it('includes calculus-studio Ox/Oy volume story pack and auto-verified challenges', () => {
+    const cs = INTERACTIVE_PACKS['calculus-studio']
+    expect(cs).toBeDefined()
+    expect(cs.storySteps?.length ?? 0).toBeGreaterThanOrEqual(4)
+    expect(cs.challenges?.length).toBeGreaterThanOrEqual(2)
+    for (const ch of cs.challenges ?? []) {
+      ch.setup?.()
+      expect(ch.check().passed).toBe(false)
+      ch.solve?.()
+      expect(ch.check().passed).toBe(true)
+    }
+  })
 })

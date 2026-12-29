@@ -105,7 +105,6 @@ const MvtCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
-            key={`mvt-${mvtPreset}`}
             initialScale={64}
             initialOffset={[0.5, 0]}
             dragHandles={mvtHandles}
@@ -202,7 +201,6 @@ const MvtCanvas: React.FC = () => {
       </div>
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key="asymptotes"
           initialScale={38}
           initialOffset={[1, 2]}
           legendItems={[

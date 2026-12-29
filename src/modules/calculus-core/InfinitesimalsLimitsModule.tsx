@@ -63,7 +63,6 @@ const InfCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
-            key={`table-${pairId}`}
             initialScale={120}
             initialOffset={[0.3, 0.25]}
             legendItems={[
@@ -141,7 +140,6 @@ const InfCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
-            key="hust-inf-zero"
             initialScale={42}
             initialOffset={[5, 3]}
             legendItems={[
@@ -209,7 +207,6 @@ const InfCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
-            key="one-pow-inf"
             initialScale={18}
             initialOffset={[10, 12]}
             legendItems={[
@@ -275,7 +272,6 @@ const InfCanvas: React.FC = () => {
       </div>
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key="trap"
           initialScale={130}
           initialOffset={[0, -0.1]}
           legendItems={[

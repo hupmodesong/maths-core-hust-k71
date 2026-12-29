@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { compileSafeExpr, type ScalarFn } from '../../math/calculus'
 import { CALC_MODES, type CalcMainTab, type CalcSubMode } from './modes'
 
+export type ConstructionStage = 'strip' | 'revolve' | 'stack'
+
 interface CalcStudioStore {
   mainTab: CalcMainTab
   subModeId: string
@@ -17,6 +19,10 @@ interface CalcStudioStore {
   sliceFrac: number
   chordsN: number
   sweepDeg: number
+  constructionStage: ConstructionStage
+  stackN: number
+  playingSweep: boolean
+  showCrossSection: boolean
   unrollFrac: number
   playingUnroll: boolean
   showCodeModal: boolean
@@ -30,6 +36,10 @@ interface CalcStudioStore {
   setSliceFrac: (f: number) => void
   setChordsN: (n: number) => void
   setSweepDeg: (deg: number) => void
+  setConstructionStage: (stage: ConstructionStage) => void
+  setStackN: (n: number) => void
+  setPlayingSweep: (p: boolean) => void
+  setShowCrossSection: (show: boolean) => void
   setUnrollFrac: (f: number) => void
   setPlayingUnroll: (p: boolean) => void
   setShowCodeModal: (open: boolean) => void
@@ -56,7 +66,7 @@ function compileAll(
   return { compiled, error }
 }
 
-const initialMode = CALC_MODES.find((m) => m.id === 'vol_shell_oy') ?? CALC_MODES[0]
+const initialMode = CALC_MODES.find((m) => m.id === 'vol_disk_ox') ?? CALC_MODES[0]
 const initialPreset = initialMode.presets[0]
 const initialCompiled = compileAll(
   initialMode,
@@ -68,7 +78,7 @@ const initialCompiled = compileAll(
 export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
   mainTab: initialMode.tab,
   subModeId: initialMode.id,
-  axis: initialMode.defaultAxis ?? 'Oy',
+  axis: initialMode.defaultAxis ?? 'Ox',
   rawExprs: { ...initialPreset.exprs },
   compiledExprs: initialCompiled.compiled,
   syntaxError: initialCompiled.error,
@@ -80,6 +90,10 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
   sliceFrac: 0.55,
   chordsN: 10,
   sweepDeg: 270,
+  constructionStage: 'revolve',
+  stackN: 12,
+  playingSweep: false,
+  showCrossSection: true,
   unrollFrac: 0.0,
   playingUnroll: false,
   showCodeModal: false,
@@ -89,7 +103,7 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
     if (!first) return
     const pr = first.presets[0]
     const comp = compileAll(first, pr.exprs, pr.p, pr.q)
-    set({
+    set((cur) => ({
       mainTab: tab,
       subModeId: first.id,
       axis: first.defaultAxis ?? 'Ox',
@@ -101,9 +115,12 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
       p: pr.p,
       q: pr.q,
       presetIdx: 0,
+      constructionStage: 'revolve',
+      sweepDeg: cur.sweepDeg === 0 ? 270 : cur.sweepDeg,
+      playingSweep: false,
       unrollFrac: 0,
       playingUnroll: false,
-    })
+    }))
   },
 
   setSubMode: (modeId) => {
@@ -111,7 +128,7 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
     if (!mode) return
     const pr = mode.presets[0]
     const comp = compileAll(mode, pr.exprs, pr.p, pr.q)
-    set({
+    set((cur) => ({
       mainTab: mode.tab,
       subModeId: mode.id,
       axis: mode.defaultAxis ?? 'Ox',
@@ -123,9 +140,12 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
       p: pr.p,
       q: pr.q,
       presetIdx: 0,
+      constructionStage: 'revolve',
+      sweepDeg: cur.sweepDeg === 0 ? 270 : cur.sweepDeg,
+      playingSweep: false,
       unrollFrac: 0,
       playingUnroll: false,
-    })
+    }))
   },
 
   setAxis: (axis) => set({ axis }),
@@ -160,7 +180,28 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
 
   setSliceFrac: (sliceFrac) => set({ sliceFrac }),
   setChordsN: (chordsN) => set({ chordsN }),
-  setSweepDeg: (sweepDeg) => set({ sweepDeg }),
+  setSweepDeg: (sweepDeg) => set({ sweepDeg: Math.max(0, Math.min(360, sweepDeg)) }),
+  setConstructionStage: (stage) => {
+    const cur = get()
+    if (stage === 'strip') {
+      set({ constructionStage: 'strip', playingSweep: false, sweepDeg: 0 })
+    } else if (stage === 'revolve') {
+      set({
+        constructionStage: 'revolve',
+        sweepDeg: cur.sweepDeg < 15 || cur.sweepDeg >= 355 ? 15 : cur.sweepDeg,
+        playingSweep: true,
+      })
+    } else {
+      set({
+        constructionStage: 'stack',
+        playingSweep: false,
+        sweepDeg: cur.sweepDeg < 180 ? 300 : cur.sweepDeg,
+      })
+    }
+  },
+  setStackN: (stackN) => set({ stackN: Math.max(4, Math.min(40, Math.round(stackN))) }),
+  setPlayingSweep: (playingSweep) => set({ playingSweep }),
+  setShowCrossSection: (showCrossSection) => set({ showCrossSection }),
   setUnrollFrac: (unrollFrac) => set({ unrollFrac }),
   setPlayingUnroll: (playingUnroll) => set({ playingUnroll }),
   setShowCodeModal: (showCodeModal) => set({ showCodeModal }),

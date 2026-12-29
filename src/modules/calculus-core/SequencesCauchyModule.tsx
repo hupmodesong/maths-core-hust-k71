@@ -53,9 +53,8 @@ const SeqCanvas: React.FC = () => {
 
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key={presetId}
           initialScale={presetId === 'alt-harmonic' ? 120 : presetId === 'sin-bounded' ? 68 : 72}
-          initialOffset={[nMax * 0.48, yCenter]}
+          initialOffset={[12, yCenter]}
           animation={{
             playing,
             onToggle: () => setPlaying((p) => !p),

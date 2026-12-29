@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react'
-import { Html } from '@react-three/drei'
+import { Html, Line } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
+import { ChevronDown, ChevronUp, Pause, Play } from 'lucide-react'
 import * as THREE from 'three'
 import {
   centralDerivative,
@@ -10,21 +11,29 @@ import {
   simpsonIntegral,
 } from '../../math/calculus'
 import { fmtNum } from '../../math/constants'
+import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { CALC_MODES } from './modes'
-import { useCalcStudioStore } from './store'
+import { useCalcStudioStore, type ConstructionStage } from './store'
 
-export function evaluateCalcTotal(): {
+export interface CalcEvaluationResult {
   total: number
+  riemannApprox?: number
+  sliceArea?: number
+  sliceR?: number
+  sliceInnerR?: number
+  sliceDsFactor?: number
   chordApprox?: number
   sliceCoord: number
   shellMetrics?: ReturnType<typeof computeCylindricalShellMetrics>
-} {
+}
+
+export function evaluateCalcTotal(): CalcEvaluationResult {
   const st = useCalcStudioStore.getState()
   const mode = CALC_MODES.find((m) => m.id === st.subModeId) ?? CALC_MODES[0]
-  const { compiledExprs: E, a, b, sliceFrac, chordsN } = st
+  const { compiledExprs: E, a, b, sliceFrac, chordsN, stackN } = st
   const u0 = a + sliceFrac * (b - a)
   const f = E.f ?? (() => 0)
   const g = E.g ?? (() => 0)
@@ -58,22 +67,60 @@ export function evaluateCalcTotal(): {
     return { total, chordApprox: chord.totalLength, sliceCoord: u0 }
   }
   if (mode.id === 'vol_disk_ox') {
-    return { total: Math.PI * simpsonIntegral((x) => f(x) ** 2, a, b), sliceCoord: u0 }
-  }
-  if (mode.id === 'vol_washer_ox') {
+    const total = Math.PI * simpsonIntegral((x) => f(x) ** 2, a, b)
+    const N = Math.max(1, Math.round(stackN))
+    const dx = (b - a) / N
+    let riemannApprox = 0
+    for (let i = 0; i < N; i++) {
+      const xm = a + (i + 0.5) * dx
+      const rv = f(xm)
+      if (Number.isFinite(rv)) riemannApprox += Math.PI * rv * rv * Math.abs(dx)
+    }
+    const rawR = f(u0)
+    const sliceR = Number.isFinite(rawR) ? Math.abs(rawR) : 0
     return {
-      total: Math.PI * simpsonIntegral((x) => Math.max(0, f(x) ** 2 - g(x) ** 2), a, b),
+      total,
+      riemannApprox,
+      sliceR,
+      sliceInnerR: 0,
+      sliceArea: Math.PI * sliceR * sliceR,
       sliceCoord: u0,
     }
   }
-  if (mode.id === 'vol_shell_oy') {
+  if (mode.id === 'vol_washer_ox') {
+    const total = Math.PI * simpsonIntegral((x) => Math.max(0, f(x) ** 2 - g(x) ** 2), a, b)
+    const N = Math.max(1, Math.round(stackN))
+    const dx = (b - a) / N
+    let riemannApprox = 0
+    for (let i = 0; i < N; i++) {
+      const xm = a + (i + 0.5) * dx
+      const ro = f(xm)
+      const ri = g(xm)
+      if (Number.isFinite(ro) && Number.isFinite(ri)) {
+        riemannApprox += Math.PI * Math.max(0, ro * ro - ri * ri) * Math.abs(dx)
+      }
+    }
+    const rawOuter = f(u0)
+    const rawInner = g(u0)
+    const sliceR = Number.isFinite(rawOuter) ? Math.abs(rawOuter) : 0
+    const sliceInnerR = Math.min(sliceR, Number.isFinite(rawInner) ? Math.abs(rawInner) : 0)
+    return {
+      total,
+      riemannApprox,
+      sliceR,
+      sliceInnerR,
+      sliceArea: Math.PI * Math.max(0, sliceR * sliceR - sliceInnerR * sliceInnerR),
+      sliceCoord: u0,
+    }
+  }
+  if (mode.id === 'vol_shell_oy' || mode.id === 'vol_shell_ox') {
     const total = 2 * Math.PI * simpsonIntegral((u) => Math.abs(u) * Math.abs(f(u) - g(u)), a, b)
     const h = Math.abs(f(u0) - g(u0))
-    const dx = Math.abs(b - a) / 24
+    const du = Math.abs(b - a) / 24
     return {
       total,
       sliceCoord: u0,
-      shellMetrics: computeCylindricalShellMetrics(Math.abs(u0), h, dx),
+      shellMetrics: computeCylindricalShellMetrics(Math.abs(u0), h, du),
     }
   }
   // surf_fx
@@ -81,7 +128,529 @@ export function evaluateCalcTotal(): {
     activeAxis === 'Ox'
       ? 2 * Math.PI * simpsonIntegral((x) => Math.abs(f(x)) * Math.hypot(1, centralDerivative(f, x)), a, b)
       : 2 * Math.PI * simpsonIntegral((x) => Math.abs(x) * Math.hypot(1, centralDerivative(f, x)), a, b)
-  return { total, sliceCoord: u0 }
+  const sliceR = activeAxis === 'Ox' ? Math.abs(f(u0)) : Math.abs(u0)
+  const sliceDsFactor = Math.hypot(1, centralDerivative(f, u0))
+  return {
+    total,
+    sliceR: Number.isFinite(sliceR) ? sliceR : 0,
+    sliceDsFactor: Number.isFinite(sliceDsFactor) ? sliceDsFactor : 1,
+    sliceCoord: u0,
+  }
+}
+
+/** Appends a closed swept disk or hollow washer centered on Ox into arrays. */
+function appendAnnularSlab(
+  positions: number[],
+  indices: number[],
+  xStart: number,
+  xEnd: number,
+  rInnerRaw: number,
+  rOuterRaw: number,
+  phiMax: number,
+  phiSteps: number,
+) {
+  const rOuter = Math.max(0.02, Math.min(6, rOuterRaw))
+  const rInner = Math.max(0, Math.min(rOuter - 0.005, rInnerRaw))
+  const hasHole = rInner > 0.008
+
+  // Stage 1: flat 2D strip in the xy-plane before revolution
+  if (phiMax <= 0.04) {
+    const base = positions.length / 3
+    const z = 0.025
+    positions.push(
+      xStart, rInner, z,
+      xEnd, rInner, z,
+      xEnd, rOuter, z,
+      xStart, rOuter, z,
+    )
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    return
+  }
+
+  const pushQuad = (
+    p0: [number, number, number],
+    p1: [number, number, number],
+    p2: [number, number, number],
+    p3: [number, number, number],
+  ) => {
+    const base = positions.length / 3
+    positions.push(...p0, ...p1, ...p2, ...p3)
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+  }
+
+  const cylPt = (x: number, r: number, phi: number): [number, number, number] => [
+    x,
+    r * Math.cos(phi),
+    r * Math.sin(phi),
+  ]
+
+  const outerAStart = positions.length / 3
+  for (let j = 0; j <= phiSteps; j++) {
+    const phi = (j / phiSteps) * phiMax
+    const c = Math.cos(phi)
+    const s = Math.sin(phi)
+    positions.push(xStart, rOuter * c, rOuter * s, xEnd, rOuter * c, rOuter * s)
+  }
+  for (let j = 0; j < phiSteps; j++) {
+    const b0 = outerAStart + j * 2
+    const b1 = b0 + 1
+    const b2 = b0 + 2
+    const b3 = b0 + 3
+    indices.push(b0, b2, b3, b0, b3, b1)
+  }
+
+  if (hasHole) {
+    const innerStart = positions.length / 3
+    for (let j = 0; j <= phiSteps; j++) {
+      const phi = (j / phiSteps) * phiMax
+      const c = Math.cos(phi)
+      const s = Math.sin(phi)
+      positions.push(xStart, rInner * c, rInner * s, xEnd, rInner * c, rInner * s)
+    }
+    for (let j = 0; j < phiSteps; j++) {
+      const b0 = innerStart + j * 2
+      const b1 = b0 + 1
+      const b2 = b0 + 2
+      const b3 = b0 + 3
+      indices.push(b0, b3, b2, b0, b1, b3)
+    }
+  }
+
+  // Front (xEnd) and back (xStart) circular/annular faces
+  const backStart = positions.length / 3
+  for (let j = 0; j <= phiSteps; j++) {
+    const phi = (j / phiSteps) * phiMax
+    const c = Math.cos(phi)
+    const s = Math.sin(phi)
+    positions.push(xStart, rInner * c, rInner * s, xStart, rOuter * c, rOuter * s)
+  }
+  for (let j = 0; j < phiSteps; j++) {
+    const i0 = backStart + j * 2
+    indices.push(i0, i0 + 1, i0 + 3, i0, i0 + 3, i0 + 2)
+  }
+
+  const frontStart = positions.length / 3
+  for (let j = 0; j <= phiSteps; j++) {
+    const phi = (j / phiSteps) * phiMax
+    const c = Math.cos(phi)
+    const s = Math.sin(phi)
+    positions.push(xEnd, rInner * c, rInner * s, xEnd, rOuter * c, rOuter * s)
+  }
+  for (let j = 0; j < phiSteps; j++) {
+    const i0 = frontStart + j * 2
+    indices.push(i0, i0 + 3, i0 + 1, i0, i0 + 2, i0 + 3)
+  }
+
+  // Radial cut caps when sweep < 360°
+  if (phiMax < Math.PI * 1.99) {
+    pushQuad(
+      cylPt(xStart, rInner, 0),
+      cylPt(xEnd, rInner, 0),
+      cylPt(xEnd, rOuter, 0),
+      cylPt(xStart, rOuter, 0),
+    )
+    pushQuad(
+      cylPt(xStart, rInner, phiMax),
+      cylPt(xStart, rOuter, phiMax),
+      cylPt(xEnd, rOuter, phiMax),
+      cylPt(xEnd, rInner, phiMax),
+    )
+  }
+}
+
+function buildAnnularSlabGeometry(
+  xStart: number,
+  xEnd: number,
+  rInner: number,
+  rOuter: number,
+  phiMax: number,
+  phiSteps = 32,
+): { geo: THREE.BufferGeometry; edgeGeo: THREE.EdgesGeometry } {
+  const geo = new THREE.BufferGeometry()
+  const positions: number[] = []
+  const indices: number[] = []
+  appendAnnularSlab(positions, indices, xStart, xEnd, rInner, rOuter, phiMax, phiSteps)
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  // EdgesGeometry(24°) draws crisp rim/cut-face silhouettes without noisy cap diagonals
+  return { geo, edgeGeo: new THREE.EdgesGeometry(geo, 24) }
+}
+
+const RotationAxisIndicator3D: React.FC<{ axis: 'Ox' | 'Oy'; anchor: number }> = ({
+  axis,
+  anchor,
+}) => {
+  const color = axis === 'Ox' ? '#58c4dd' : '#83c167'
+  const pos = Math.max(2.5, Math.min(3.8, anchor + 0.38))
+
+  const { arcPts, arrowHeadPts } = useMemo(() => {
+    const r = 0.36
+    const pts: [number, number, number][] = []
+    const steps = 28
+    const startAng = 0.2
+    const endAng = 0.2 + Math.PI * 1.48
+    for (let i = 0; i <= steps; i++) {
+      const th = startAng + (i / steps) * (endAng - startAng)
+      if (axis === 'Ox') {
+        pts.push([pos, r * Math.cos(th), r * Math.sin(th)])
+      } else {
+        pts.push([r * Math.cos(th), pos, r * Math.sin(th)])
+      }
+    }
+    const tip = pts[pts.length - 1]
+    const prev = pts[pts.length - 2]
+    const tx = tip[0] - prev[0]
+    const ty = tip[1] - prev[1]
+    const tz = tip[2] - prev[2]
+    const tLen = Math.hypot(tx, ty, tz) || 1
+    const ux = tx / tLen
+    const uy = ty / tLen
+    const uz = tz / tLen
+    const backLen = 0.14
+    const head: [number, number, number][] =
+      axis === 'Ox'
+        ? [
+            [tip[0] - ux * backLen + 0.08, tip[1] - uy * backLen, tip[2] - uz * backLen],
+            tip,
+            [tip[0] - ux * backLen - 0.08, tip[1] - uy * backLen, tip[2] - uz * backLen],
+          ]
+        : [
+            [tip[0] - ux * backLen, tip[1] - uy * backLen + 0.08, tip[2] - uz * backLen],
+            tip,
+            [tip[0] - ux * backLen, tip[1] - uy * backLen - 0.08, tip[2] - uz * backLen],
+          ]
+    return { arcPts: pts, arrowHeadPts: head }
+  }, [axis, pos])
+
+  const lineStart: [number, number, number] = axis === 'Ox' ? [-4.2, 0, 0] : [0, -3.2, 0]
+  const lineEnd: [number, number, number] = axis === 'Ox' ? [Math.max(4.4, pos + 0.6), 0, 0] : [0, Math.max(3.8, pos + 0.6), 0]
+  const badgePos: [number, number, number] =
+    axis === 'Ox' ? [pos, 0.58, 0] : [0.58, pos, 0]
+
+  return (
+    <group>
+      <Line points={[lineStart, lineEnd]} color={color} lineWidth={2.4} />
+      <Line points={arcPts} color={color} lineWidth={1.8} />
+      <Line points={arrowHeadPts} color={color} lineWidth={1.8} />
+      <Html position={badgePos} center>
+        <div
+          className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.88)',
+            borderColor: color,
+            color,
+          }}
+        >
+          <KaTeXBlock math={axis === 'Ox' ? 'Ox' : 'Oy'} throttleMs={0} />
+        </div>
+      </Html>
+    </group>
+  )
+}
+
+const GeneratingRegion3D: React.FC = () => {
+  const { subModeId, compiledExprs, a, b, sliceFrac } = useCalcStudioStore()
+  const isShellOx = subModeId === 'vol_shell_ox'
+  const hasG = subModeId === 'vol_washer_ox' || subModeId === 'vol_shell_oy' || subModeId === 'vol_shell_ox'
+  const isDiskOrWasher = subModeId === 'vol_disk_ox' || subModeId === 'vol_washer_ox'
+
+  const { fPts, gPts, fillGeo } = useMemo(() => {
+    const f = compiledExprs.f ?? (() => 0)
+    const g = compiledExprs.g ?? (() => 0)
+    const steps = 64
+    const fArr: [number, number, number][] = []
+    const gArr: [number, number, number][] = []
+    const positions: number[] = []
+    const indices: number[] = []
+
+    const clamp = (v: number) => (Number.isFinite(v) ? Math.max(-6, Math.min(6, v)) : 0)
+
+    for (let i = 0; i <= steps; i++) {
+      const u = a + (i / steps) * (b - a)
+      const fv = clamp(f(u))
+      const gv = hasG ? clamp(g(u)) : 0
+      if (isShellOx) {
+        fArr.push([fv, u, 0.015])
+        gArr.push([gv, u, 0.015])
+        positions.push(gv, u, 0.01, fv, u, 0.01)
+      } else {
+        fArr.push([u, fv, 0.015])
+        gArr.push([u, gv, 0.015])
+        positions.push(u, gv, 0.01, u, fv, 0.01)
+      }
+    }
+    for (let i = 0; i < steps; i++) {
+      const b0 = i * 2
+      indices.push(b0, b0 + 1, b0 + 3, b0, b0 + 3, b0 + 2)
+    }
+
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+
+    return { fPts: fArr, gPts: gArr, fillGeo: geo }
+  }, [compiledExprs, a, b, hasG, isShellOx])
+
+  useEffect(() => {
+    return () => {
+      fillGeo.dispose()
+    }
+  }, [fillGeo])
+
+  const u0 = a + sliceFrac * (b - a)
+  const f0 = compiledExprs.f ? compiledExprs.f(u0) : 0
+  const g0 = hasG && compiledExprs.g ? compiledExprs.g(u0) : 0
+  const safeF0 = Number.isFinite(f0) ? Math.max(-6, Math.min(6, f0)) : 0
+  const safeG0 = Number.isFinite(g0) ? Math.max(-6, Math.min(6, g0)) : 0
+
+  return (
+    <group>
+      <mesh geometry={fillGeo}>
+        <meshBasicMaterial color="#58c4dd" transparent opacity={0.14} side={THREE.DoubleSide} />
+      </mesh>
+      <Line points={fPts} color="#58c4dd" lineWidth={2.2} />
+      {hasG && <Line points={gPts} color="#83c167" lineWidth={1.8} />}
+      {isDiskOrWasher && (
+        <group>
+          <Line
+            points={[
+              [u0, 0, 0.035],
+              [u0, safeF0, 0.035],
+            ]}
+            color="#58c4dd"
+            lineWidth={2.6}
+          />
+          {subModeId === 'vol_washer_ox' && Math.abs(safeG0) > 0.02 && (
+            <Line
+              points={[
+                [u0, 0, 0.045],
+                [u0, safeG0, 0.045],
+              ]}
+              color="#83c167"
+              lineWidth={2.8}
+            />
+          )}
+        </group>
+      )}
+    </group>
+  )
+}
+
+const DiskWasherSlice3D: React.FC = () => {
+  const { subModeId, compiledExprs, a, b, sliceFrac, sweepDeg, constructionStage, stackN } =
+    useCalcStudioStore()
+  const isWasher = subModeId === 'vol_washer_ox'
+  const f = compiledExprs.f ?? (() => 0)
+  const g = compiledExprs.g ?? (() => 0)
+
+  const span = b - a
+  const N = Math.max(4, Math.round(stackN))
+  const inStack = constructionStage === 'stack'
+  const dx = inStack ? span / N : Math.max(0.08, Math.abs(span) / 18) * (span >= 0 ? 1 : -1)
+
+  let xStart: number
+  let xEnd: number
+  if (inStack) {
+    const idx = Math.max(0, Math.min(N - 1, Math.floor(sliceFrac * N)))
+    xStart = a + idx * dx
+    xEnd = xStart + dx
+  } else {
+    const u0 = a + sliceFrac * span
+    xStart = u0 - dx * 0.5
+    xEnd = u0 + dx * 0.5
+  }
+  const xMid = 0.5 * (xStart + xEnd)
+  const rawOuter = f(xMid)
+  const rawInner = isWasher ? g(xMid) : 0
+  const rOuter = Number.isFinite(rawOuter) ? Math.abs(rawOuter) : 0
+  const rInner = isWasher && Number.isFinite(rawInner) ? Math.min(rOuter, Math.abs(rawInner)) : 0
+  const phiMax = constructionStage === 'strip' ? 0 : (Math.max(0, sweepDeg) * Math.PI) / 180
+
+  const { geo, edgeGeo } = useMemo(() => {
+    const lo = Math.min(xStart, xEnd)
+    const hi = Math.max(xStart, xEnd)
+    return buildAnnularSlabGeometry(lo, hi, rInner, Math.max(0.02, rOuter), phiMax, 40)
+  }, [xStart, xEnd, rInner, rOuter, phiMax])
+
+  useEffect(() => {
+    return () => {
+      geo.dispose()
+      edgeGeo.dispose()
+    }
+  }, [geo, edgeGeo])
+
+  const badgeTex = isWasher
+    ? `R=${fmtNum(rOuter, 2)},\\; r=${fmtNum(rInner, 2)}`
+    : `R=${fmtNum(rOuter, 2)}`
+
+  return (
+    <group>
+      <mesh geometry={geo}>
+        <meshBasicMaterial color="#f4d03f" transparent opacity={0.44} side={THREE.DoubleSide} />
+      </mesh>
+      <lineSegments geometry={edgeGeo}>
+        <lineBasicMaterial color="#f4d03f" />
+      </lineSegments>
+      {rOuter > 0.05 && (
+        <Html position={[xMid, Math.min(5.2, rOuter) + 0.42, 0]} center>
+          <div
+            className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none shadow-sm"
+            style={{
+              backgroundColor: 'rgba(0, 0, 0, 0.9)',
+              borderColor: '#f4d03f',
+              color: '#f4d03f',
+            }}
+          >
+            <KaTeXBlock math={badgeTex} throttleMs={0} />
+          </div>
+        </Html>
+      )}
+    </group>
+  )
+}
+
+const RiemannDiskStack3D: React.FC = () => {
+  const { subModeId, compiledExprs, a, b, sliceFrac, sweepDeg, stackN } = useCalcStudioStore()
+  const isWasher = subModeId === 'vol_washer_ox'
+
+  const { geo, edgeGeo } = useMemo(() => {
+    const f = compiledExprs.f ?? (() => 0)
+    const g = compiledExprs.g ?? (() => 0)
+    const N = Math.max(4, Math.min(40, Math.round(stackN)))
+    const span = b - a
+    const dx = span / N
+    const activeIdx = Math.max(0, Math.min(N - 1, Math.floor(sliceFrac * N)))
+    const phiMax = (Math.max(15, sweepDeg) * Math.PI) / 180
+    const phiSteps = N > 22 ? 16 : 22
+
+    const positions: number[] = []
+    const indices: number[] = []
+    for (let i = 0; i < N; i++) {
+      if (i === activeIdx) continue
+      const x0 = a + i * dx
+      const x1 = x0 + dx
+      const xm = 0.5 * (x0 + x1)
+      const rawOuter = f(xm)
+      const rOuter = Number.isFinite(rawOuter) ? Math.abs(rawOuter) : 0
+      if (rOuter < 0.015) continue
+      const rawInner = isWasher ? g(xm) : 0
+      const rInner = isWasher && Number.isFinite(rawInner) ? Math.min(rOuter, Math.abs(rawInner)) : 0
+      const lo = Math.min(x0, x1)
+      const hi = Math.max(x0, x1)
+      // Tiny gap so individual Riemann disks stay readable
+      const pad = Math.min(0.012, (hi - lo) * 0.08)
+      appendAnnularSlab(positions, indices, lo + pad, hi - pad, rInner, rOuter, phiMax, phiSteps)
+    }
+
+    const buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    buffer.setIndex(indices)
+    buffer.computeVertexNormals()
+    return { geo: buffer, edgeGeo: new THREE.EdgesGeometry(buffer, 24) }
+  }, [compiledExprs, a, b, sliceFrac, sweepDeg, stackN, isWasher])
+
+  useEffect(() => {
+    return () => {
+      geo.dispose()
+      edgeGeo.dispose()
+    }
+  }, [geo, edgeGeo])
+
+  return (
+    <group>
+      <mesh geometry={geo}>
+        <meshBasicMaterial color="#58c4dd" transparent opacity={0.26} side={THREE.DoubleSide} />
+      </mesh>
+      <lineSegments geometry={edgeGeo}>
+        <lineBasicMaterial color="#58c4dd" transparent opacity={0.62} />
+      </lineSegments>
+    </group>
+  )
+}
+
+const FrustumRibbon3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
+  const { compiledExprs, a, b, sliceFrac, sweepDeg } = useCalcStudioStore()
+
+  const { geo, edgeGeo } = useMemo(() => {
+    const buffer = new THREE.BufferGeometry()
+    const positions: number[] = []
+    const indices: number[] = []
+    const f = compiledExprs.f ?? (() => 0)
+    const u0 = a + sliceFrac * (b - a)
+    const du = Math.max(0.06, Math.abs(b - a) / 22)
+    const uStart = Math.max(Math.min(a, b), u0 - du * 0.5)
+    const uEnd = Math.min(Math.max(a, b), u0 + du * 0.5)
+    const phiMax = (Math.max(5, sweepDeg) * Math.PI) / 180
+    const phiSteps = 36
+
+    const yStart = Number.isFinite(f(uStart)) ? Math.max(-6, Math.min(6, f(uStart))) : 0
+    const yEnd = Number.isFinite(f(uEnd)) ? Math.max(-6, Math.min(6, f(uEnd))) : 0
+
+    for (let j = 0; j <= phiSteps; j++) {
+      const phi = (j / phiSteps) * phiMax
+      const c = Math.cos(phi)
+      const s = Math.sin(phi)
+      if (axis === 'Ox') {
+        positions.push(uStart, yStart * c, yStart * s, uEnd, yEnd * c, yEnd * s)
+      } else {
+        positions.push(uStart * c, yStart, uStart * s, uEnd * c, yEnd, uEnd * s)
+      }
+    }
+    for (let j = 0; j < phiSteps; j++) {
+      const b0 = j * 2
+      indices.push(b0, b0 + 2, b0 + 3, b0, b0 + 3, b0 + 1)
+    }
+    buffer.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    buffer.setIndex(indices)
+    buffer.computeVertexNormals()
+    return { geo: buffer, edgeGeo: new THREE.EdgesGeometry(buffer, 24) }
+  }, [compiledExprs, a, b, sliceFrac, sweepDeg, axis])
+
+  const { badgePos, rhoVal } = useMemo(() => {
+    const f = compiledExprs.f ?? (() => 0)
+    const u0 = a + sliceFrac * (b - a)
+    const rho = axis === 'Ox' ? Math.abs(f(u0)) : Math.abs(u0)
+    const bp: [number, number, number] =
+      axis === 'Ox'
+        ? [u0, Math.min(5.2, Math.abs(f(u0))) + 0.42, 0]
+        : [u0, Math.min(5.2, f(u0)) + 0.42, 0]
+    return {
+      badgePos: bp,
+      rhoVal: Number.isFinite(rho) ? rho : 0,
+    }
+  }, [compiledExprs, a, b, sliceFrac, axis])
+
+  useEffect(() => {
+    return () => {
+      geo.dispose()
+      edgeGeo.dispose()
+    }
+  }, [geo, edgeGeo])
+
+  return (
+    <group>
+      <mesh geometry={geo}>
+        <meshBasicMaterial color="#f4d03f" transparent opacity={0.56} side={THREE.DoubleSide} />
+      </mesh>
+      <lineSegments geometry={edgeGeo}>
+        <lineBasicMaterial color="#f4d03f" />
+      </lineSegments>
+      <Html position={badgePos} center>
+        <div
+          className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.9)',
+            borderColor: '#f4d03f',
+            color: '#f4d03f',
+          }}
+        >
+          <KaTeXBlock math={`\\rho = ${fmtNum(rhoVal, 2)}`} throttleMs={0} />
+        </div>
+      </Html>
+    </group>
+  )
 }
 
 const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number; axis: 'Ox' | 'Oy' }> = ({
@@ -106,7 +675,7 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
     }
   })
 
-  const { geo, wireGeo } = useMemo(() => {
+  const { geo, edgeGeo } = useMemo(() => {
     const segU = 48
     const safeR = Math.max(0.15, r)
     const safeH = Math.max(0.08, h)
@@ -155,35 +724,40 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
     geometry.setIndex(indices)
     geometry.computeVertexNormals()
-    const wire = new THREE.WireframeGeometry(geometry)
-    return { geo: geometry, wireGeo: wire }
+    const edges = new THREE.EdgesGeometry(geometry, 24)
+    return { geo: geometry, edgeGeo: edges }
   }, [r, h, baseY, dr, unrollFrac, axis])
 
   useEffect(() => {
     return () => {
       geo.dispose()
-      wireGeo.dispose()
+      edgeGeo.dispose()
     }
-  }, [geo, wireGeo])
+  }, [geo, edgeGeo])
 
   const amber = '#f4d03f'
-  const badgeBg = 'rgba(0,0,0,0.92)'
+  const diffVar = axis === 'Ox' ? 'dy' : 'dx'
+  const badgePos: [number, number, number] =
+    axis === 'Ox' ? [baseY + h * 0.5, r + 0.45, 0] : [0, baseY + h + 0.38, 0]
+  const badgeLatex =
+    unrollFrac > 0.85
+      ? `2\\pi r\\,(${fmtNum(2 * Math.PI * r, 2)}) \\times h\\,(${fmtNum(h, 2)}) \\times ${diffVar}`
+      : `r=${fmtNum(r, 2)},\\; h=${fmtNum(h, 2)}`
+
   return (
     <group position={[0, 0, unrollFrac * 2.2]}>
       <mesh geometry={geo}>
-        <meshBasicMaterial color={amber} transparent opacity={0.48} side={THREE.DoubleSide} />
+        <meshBasicMaterial color={amber} transparent opacity={0.44} side={THREE.DoubleSide} />
       </mesh>
-      <lineSegments geometry={wireGeo}>
+      <lineSegments geometry={edgeGeo}>
         <lineBasicMaterial color={amber} />
       </lineSegments>
-      <Html position={[0, baseY + h + 0.35, 0]} center>
+      <Html position={badgePos} center>
         <div
-          className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] whitespace-nowrap pointer-events-none shadow-sm"
-          style={{ backgroundColor: badgeBg, borderColor: amber, color: amber }}
+          className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none shadow-sm"
+          style={{ backgroundColor: 'rgba(0,0,0,0.92)', borderColor: amber, color: amber }}
         >
-          {unrollFrac > 0.85
-            ? `Unrolled Slab: 2πr(${fmtNum(2 * Math.PI * r, 2)}) × h(${fmtNum(h, 2)}) × dx`
-            : `Shell r=${fmtNum(r, 2)}, h=${fmtNum(h, 2)}`}
+          <KaTeXBlock math={badgeLatex} throttleMs={0} />
         </div>
       </Html>
     </group>
@@ -191,18 +765,32 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
 }
 
 const RevolutionSolidMesh: React.FC = () => {
-  const { subModeId, axis, compiledExprs, a, b, sweepDeg, sliceFrac } = useCalcStudioStore()
-  const isLight = false
+  const { subModeId, axis, compiledExprs, a, b, sweepDeg, sliceFrac, constructionStage } =
+    useCalcStudioStore()
   const mode = CALC_MODES.find((m) => m.id === subModeId) ?? CALC_MODES[0]
   const activeAxis = mode.hasAxisToggle ? axis : (mode.defaultAxis ?? 'Ox')
+  const isShellOx = subModeId === 'vol_shell_ox'
+  const isDiskOrWasher = subModeId === 'vol_disk_ox' || subModeId === 'vol_washer_ox'
+  const inStack = isDiskOrWasher && constructionStage === 'stack'
 
-  const buildRevolutionGeo = (
-    fn: (u: number) => number,
-    isInner: boolean,
-  ) => {
+  // Animate 0° → 360° revolution sweep when playingSweep is active
+  useFrame((_, delta) => {
+    const st = useCalcStudioStore.getState()
+    if (st.playingSweep) {
+      const next = st.sweepDeg + delta * 95
+      if (next >= 360) {
+        st.setSweepDeg(360)
+        st.setPlayingSweep(false)
+      } else {
+        st.setSweepDeg(next)
+      }
+    }
+  })
+
+  const buildRevolutionGeo = (fn: (u: number) => number, isInner: boolean) => {
     const uSteps = 40
     const phiSteps = 32
-    const phiMax = (sweepDeg * Math.PI) / 180
+    const phiMax = (Math.max(0, sweepDeg) * Math.PI) / 180
     const geo = new THREE.BufferGeometry()
     const verts: number[] = []
     const colors: number[] = []
@@ -214,15 +802,28 @@ const RevolutionSolidMesh: React.FC = () => {
       const sy = Number.isFinite(raw) ? Math.max(-6, Math.min(6, raw)) : 0
       for (let j = 0; j <= phiSteps; j++) {
         const phi = (j / phiSteps) * phiMax
-        const vx = activeAxis === 'Ox' ? u : u * Math.cos(phi)
-        const vy = activeAxis === 'Ox' ? sy * Math.cos(phi) : sy
-        const vz = activeAxis === 'Ox' ? sy * Math.sin(phi) : u * Math.sin(phi)
+        let vx: number
+        let vy: number
+        let vz: number
+        if (isShellOx) {
+          vx = sy
+          vy = u * Math.cos(phi)
+          vz = u * Math.sin(phi)
+        } else if (activeAxis === 'Ox') {
+          vx = u
+          vy = sy * Math.cos(phi)
+          vz = sy * Math.sin(phi)
+        } else {
+          vx = u * Math.cos(phi)
+          vy = sy
+          vz = u * Math.sin(phi)
+        }
         verts.push(vx, vy, vz)
         const t = i / uSteps
         if (isInner) {
-          colors.push(isLight ? 0.05 : 0.06, isLight ? 0.58 : 0.65 + 0.15 * t, isLight ? 0.4 : 0.5)
+          colors.push(0.06, 0.65 + 0.15 * t, 0.5)
         } else {
-          colors.push(isLight ? 0.12 : 0.18 + 0.1 * t, isLight ? 0.55 : 0.55 + 0.2 * t, isLight ? 0.8 : 0.85)
+          colors.push(0.18 + 0.1 * t, 0.55 + 0.2 * t, 0.85)
         }
       }
     }
@@ -246,10 +847,12 @@ const RevolutionSolidMesh: React.FC = () => {
     return { solidGeo: geo, wireGeo: wire }
   }
 
+  const hasInnerMesh = (subModeId === 'vol_washer_ox' || subModeId === 'vol_shell_ox') && Boolean(compiledExprs.g)
+
   const { solidGeo, wireGeo, innerSolidGeo, innerWireGeo } = useMemo(() => {
     const f = compiledExprs.f ?? (() => 0)
     const outer = buildRevolutionGeo(f, false)
-    if (subModeId === 'vol_washer_ox' && compiledExprs.g) {
+    if (hasInnerMesh && compiledExprs.g) {
       const inner = buildRevolutionGeo(compiledExprs.g, true)
       return {
         solidGeo: outer.solidGeo,
@@ -264,7 +867,7 @@ const RevolutionSolidMesh: React.FC = () => {
       innerSolidGeo: null,
       innerWireGeo: null,
     }
-  }, [activeAxis, compiledExprs, a, b, sweepDeg, isLight, subModeId])
+  }, [activeAxis, compiledExprs, a, b, sweepDeg, subModeId, isShellOx, hasInnerMesh])
 
   useEffect(() => {
     return () => {
@@ -281,26 +884,42 @@ const RevolutionSolidMesh: React.FC = () => {
   const shellR = Math.abs(u0)
   const shellBase = Math.min(f(u0), g(u0))
   const shellH = Math.abs(f(u0) - g(u0))
+  const axisAnchor = Math.max(Math.abs(a), Math.abs(b))
+
+  const showSmoothSolid = !(isDiskOrWasher && sweepDeg <= 1)
+  const outerOpacity = inStack ? 0.12 : 0.3
+  const outerWireOpacity = inStack ? 0.14 : 0.32
 
   return (
     <group>
-      <mesh geometry={solidGeo}>
-        <meshBasicMaterial vertexColors transparent opacity={0.32} side={THREE.DoubleSide} />
-      </mesh>
-      <lineSegments geometry={wireGeo}>
-        <lineBasicMaterial color="#58c4dd" transparent opacity={0.35} />
-      </lineSegments>
+      <RotationAxisIndicator3D axis={activeAxis} anchor={axisAnchor} />
+      <GeneratingRegion3D />
 
-      {innerSolidGeo && innerWireGeo && (
+      {showSmoothSolid && (
         <group>
-          <mesh geometry={innerSolidGeo}>
-            <meshBasicMaterial vertexColors transparent opacity={0.28} side={THREE.DoubleSide} />
+          <mesh geometry={solidGeo}>
+            <meshBasicMaterial vertexColors transparent opacity={outerOpacity} side={THREE.DoubleSide} />
           </mesh>
-          <lineSegments geometry={innerWireGeo}>
-            <lineBasicMaterial color="#83c167" transparent opacity={0.45} />
+          <lineSegments geometry={wireGeo}>
+            <lineBasicMaterial color="#58c4dd" transparent opacity={outerWireOpacity} />
           </lineSegments>
+
+          {innerSolidGeo && innerWireGeo && (
+            <group>
+              <mesh geometry={innerSolidGeo}>
+                <meshBasicMaterial vertexColors transparent opacity={inStack ? 0.12 : 0.28} side={THREE.DoubleSide} />
+              </mesh>
+              <lineSegments geometry={innerWireGeo}>
+                <lineBasicMaterial color="#83c167" transparent opacity={inStack ? 0.18 : 0.45} />
+              </lineSegments>
+            </group>
+          )}
         </group>
       )}
+
+      {inStack && <RiemannDiskStack3D />}
+      {isDiskOrWasher && <DiskWasherSlice3D />}
+      {subModeId === 'surf_fx' && <FrustumRibbon3D axis={activeAxis} />}
 
       {mode.supportsShellUnroll && (
         <ShellUnroll3D
@@ -314,6 +933,210 @@ const RevolutionSolidMesh: React.FC = () => {
     </group>
   )
 }
+
+const CrossSectionInsetCard: React.FC<{
+  modeId: string
+  activeAxis: 'Ox' | 'Oy'
+  evalInfo: CalcEvaluationResult
+}> = ({ modeId, activeAxis, evalInfo }) => {
+  const show = useCalcStudioStore((s) => s.showCrossSection)
+  const setShow = useCalcStudioStore((s) => s.setShowCrossSection)
+
+  if (!show) {
+    return (
+      <button
+        type="button"
+        onClick={() => setShow(true)}
+        className="glass-panel h-6 px-2 rounded border flex items-center gap-1 text-[10px] text-[#d4d4d4] hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors"
+        style={{ borderColor: 'var(--border-grid)' }}
+      >
+        <span>Cross-section</span>
+        <ChevronUp className="w-3 h-3" />
+      </button>
+    )
+  }
+
+  const isDisk = modeId === 'vol_disk_ox'
+  const isWasher = modeId === 'vol_washer_ox'
+  const isShell = modeId === 'vol_shell_oy' || modeId === 'vol_shell_ox'
+  const rOut = evalInfo.sliceR ?? 0
+  const rIn = evalInfo.sliceInnerR ?? 0
+  const maxR = Math.max(0.5, rOut)
+  const pxOuter = Math.max(12, Math.min(30, (rOut / maxR) * 28))
+  const pxInner = isWasher ? Math.max(0, Math.min(pxOuter - 2, (rIn / maxR) * 28)) : 0
+
+  return (
+    <div
+      className="glass-panel rounded border px-1.5 py-1 sm:px-2 sm:py-1.5 flex items-center gap-2 max-w-[260px]"
+      style={{ borderColor: 'var(--border-grid)' }}
+    >
+      <svg viewBox="0 0 72 72" className="w-10 h-10 sm:w-14 sm:h-14 shrink-0" aria-hidden="true">
+        {isDisk || isWasher ? (
+          <>
+            <line x1="6" y1="36" x2="66" y2="36" stroke="#262626" strokeWidth="1" />
+            <line x1="36" y1="6" x2="36" y2="66" stroke="#262626" strokeWidth="1" />
+            <circle
+              cx="36"
+              cy="36"
+              r={pxOuter}
+              fill="rgba(88, 196, 221, 0.22)"
+              stroke="#58c4dd"
+              strokeWidth="1.6"
+            />
+            {isWasher && pxInner > 1 && (
+              <circle
+                cx="36"
+                cy="36"
+                r={pxInner}
+                fill="#000000"
+                stroke="#83c167"
+                strokeWidth="1.6"
+              />
+            )}
+            <line x1="36" y1="36" x2={36 + pxOuter} y2="36" stroke="#f4d03f" strokeWidth="1.8" />
+            {isWasher && pxInner > 1 && (
+              <line x1="36" y1="36" x2="36" y2={36 - pxInner} stroke="#83c167" strokeWidth="1.8" />
+            )}
+            <circle cx="36" cy="36" r="2" fill="#f4d03f" />
+          </>
+        ) : isShell ? (
+          <>
+            <rect
+              x="8"
+              y="22"
+              width="56"
+              height="28"
+              rx="2"
+              fill="rgba(244, 208, 63, 0.22)"
+              stroke="#f4d03f"
+              strokeWidth="1.5"
+            />
+            <line x1="8" y1="15" x2="64" y2="15" stroke="#58c4dd" strokeWidth="1.2" />
+            <text
+              x="36"
+              y="12"
+              fill="#58c4dd"
+              fontSize="8.5"
+              textAnchor="middle"
+              fontFamily="KaTeX_Main, 'STIX Two Text', serif"
+            >
+              2πr
+            </text>
+            <text
+              x="36"
+              y="40"
+              fill="#f4d03f"
+              fontSize="9"
+              textAnchor="middle"
+              fontFamily="KaTeX_Main, 'STIX Two Text', serif"
+            >
+              2πr·h
+            </text>
+          </>
+        ) : (
+          <>
+            <ellipse
+              cx="36"
+              cy="20"
+              rx="22"
+              ry="7"
+              fill="rgba(244, 208, 63, 0.14)"
+              stroke="#f4d03f"
+              strokeWidth="1.3"
+            />
+            <path
+              d="M 14 20 L 20 52 A 16 6 0 0 0 52 52 L 58 20"
+              fill="rgba(244, 208, 63, 0.24)"
+              stroke="#f4d03f"
+              strokeWidth="1.5"
+            />
+            <line x1="36" y1="20" x2="58" y2="20" stroke="#58c4dd" strokeWidth="1.4" />
+          </>
+        )}
+      </svg>
+
+      <div className="min-w-0 flex-1 space-y-0.5 text-[10px] leading-tight">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[#a3a3a3]">
+            {isDisk
+              ? 'Disk face'
+              : isWasher
+                ? 'Washer face'
+                : isShell
+                  ? 'Unrolled slab'
+                  : 'Frustum ribbon'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShow(false)}
+            aria-label="Hide cross-section inset"
+            className="text-[#737373] hover:text-white cursor-pointer"
+          >
+            <ChevronDown className="w-3 h-3" />
+          </button>
+        </div>
+
+        {(isDisk || isWasher) && (
+          <>
+            <div style={{ color: '#58c4dd' }}>
+              <KaTeXBlock
+                math={isWasher ? `R=${fmtNum(rOut, 2)},\\; r=${fmtNum(rIn, 2)}` : `R=${fmtNum(rOut, 2)}`}
+                throttleMs={0}
+              />
+            </div>
+            <div style={{ color: '#f4d03f' }}>
+              <KaTeXBlock
+                math={
+                  isWasher
+                    ? `A=\\pi(R^2-r^2)=${fmtNum(evalInfo.sliceArea ?? 0, 2)}`
+                    : `A=\\pi R^2=${fmtNum(evalInfo.sliceArea ?? 0, 2)}`
+                }
+                throttleMs={0}
+              />
+            </div>
+          </>
+        )}
+
+        {isShell && evalInfo.shellMetrics && (
+          <>
+            <div style={{ color: '#58c4dd' }}>
+              <KaTeXBlock math={`2\\pi r = ${fmtNum(evalInfo.shellMetrics.circumference, 2)}`} throttleMs={0} />
+            </div>
+            <div style={{ color: '#f4d03f' }}>
+              <KaTeXBlock
+                math={`dV = ${fmtNum(evalInfo.shellMetrics.dV, 3)}`}
+                throttleMs={0}
+              />
+            </div>
+          </>
+        )}
+
+        {!isDisk && !isWasher && !isShell && (
+          <>
+            <div style={{ color: '#58c4dd' }}>
+              <KaTeXBlock
+                math={`\\rho = ${activeAxis === 'Ox' ? '|f(x_0)|' : '|x_0|'} = ${fmtNum(rOut, 2)}`}
+                throttleMs={0}
+              />
+            </div>
+            <div style={{ color: '#f4d03f' }}>
+              <KaTeXBlock
+                math={`dS = 2\\pi\\rho\\,ds`}
+                throttleMs={0}
+              />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const STAGE_OPTIONS: { id: ConstructionStage; label: string }[] = [
+  { id: 'strip', label: '1. 2D Strip' },
+  { id: 'revolve', label: '2. Revolve φ' },
+  { id: 'stack', label: '3. Stack N → ∫' },
+]
 
 export const CalculusStudioCanvas: React.FC = () => {
   const st = useCalcStudioStore()
@@ -330,6 +1153,7 @@ export const CalculusStudioCanvas: React.FC = () => {
     st.b,
     st.sliceFrac,
     st.chordsN,
+    st.stackN,
   ])
 
   const customExprsLatex = mode.inputs
@@ -351,23 +1175,85 @@ export const CalculusStudioCanvas: React.FC = () => {
     .join(',\\; ')
 
   const liveEq = `${modeFormula},\\quad ${customExprsLatex}`
+  const isDiskOrWasher = mode.id === 'vol_disk_ox' || mode.id === 'vol_washer_ox'
 
-  const hudItems: { label: string; value: string; accent?: 'sky' | 'amber' | 'emerald' }[] = [
+  const hudItems: {
+    label: string
+    latex?: string
+    value: string
+    accent?: 'sky' | 'amber' | 'emerald'
+  }[] = [
     {
-      label: mode.tab === 'area' ? 'Area A' : mode.tab === 'arc' ? 'Length L' : mode.tab === 'volume' ? 'Volume V' : 'Surface S',
+      label: mode.tab === 'area' ? 'Area' : mode.tab === 'arc' ? 'Length' : mode.tab === 'volume' ? 'Volume' : 'Surface',
+      latex:
+        mode.tab === 'area'
+          ? 'A'
+          : mode.tab === 'arc'
+            ? 'L'
+            : mode.tab === 'volume'
+              ? activeAxis === 'Ox'
+                ? 'V_{Ox}'
+                : 'V_{Oy}'
+              : activeAxis === 'Ox'
+                ? 'S_{Ox}'
+                : 'S_{Oy}',
       value: fmtNum(evalInfo.total, 4),
       accent: 'sky',
     },
+    ...(isDiskOrWasher && st.constructionStage === 'stack' && evalInfo.riemannApprox !== undefined
+      ? [
+          {
+            label: `V_${st.stackN}`,
+            latex: `V_{${st.stackN}}`,
+            value: fmtNum(evalInfo.riemannApprox, 4),
+            accent: 'amber' as const,
+          },
+        ]
+      : []),
+    ...(isDiskOrWasher && evalInfo.sliceArea !== undefined
+      ? [
+          {
+            label: 'A(x₀)',
+            latex: 'A(x_0)',
+            value: fmtNum(evalInfo.sliceArea, 3),
+            accent: 'emerald' as const,
+          },
+        ]
+      : []),
     ...(evalInfo.chordApprox !== undefined
-      ? [{ label: `Chords (${st.chordsN})`, value: fmtNum(evalInfo.chordApprox, 4), accent: 'amber' as const }]
+      ? [{ label: `Chords (${st.chordsN})`, latex: `L_{${st.chordsN}}`, value: fmtNum(evalInfo.chordApprox, 4), accent: 'amber' as const }]
       : []),
     ...(evalInfo.shellMetrics
       ? [
-          { label: 'Shell 2πr', value: fmtNum(evalInfo.shellMetrics.circumference, 3), accent: 'amber' as const },
-          { label: 'dV = 2πrh dx', value: fmtNum(evalInfo.shellMetrics.dV, 4), accent: 'emerald' as const },
+          { label: 'Shell 2πr', latex: '2\\pi r', value: fmtNum(evalInfo.shellMetrics.circumference, 3), accent: 'amber' as const },
+          {
+            label: 'dV',
+            latex: mode.id === 'vol_shell_ox' ? '2\\pi r h\\,dy' : '2\\pi r h\\,dx',
+            value: fmtNum(evalInfo.shellMetrics.dV, 4),
+            accent: 'emerald' as const,
+          },
         ]
-      : [{ label: `${mode.varName}₀`, value: fmtNum(evalInfo.sliceCoord, 3), accent: 'amber' as const }]),
+      : [
+          {
+            label: `${mode.varName}₀`,
+            latex: mode.varName === 'theta' ? '\\theta_0' : `${mode.varName}_0`,
+            value: fmtNum(evalInfo.sliceCoord, 3),
+            accent: 'amber' as const,
+          },
+        ]),
   ]
+
+  const toggleSweepPlay = () => {
+    if (st.playingSweep) {
+      st.setPlayingSweep(false)
+      return
+    }
+    if (st.sweepDeg >= 355 || st.constructionStage === 'strip') {
+      st.setSweepDeg(0)
+      if (st.constructionStage === 'strip') st.setConstructionStage('revolve')
+    }
+    st.setPlayingSweep(true)
+  }
 
   if (mode.is3D) {
     return (
@@ -375,41 +1261,129 @@ export const CalculusStudioCanvas: React.FC = () => {
         topLeftBanner={<GraphFormulaCard latex={liveEq} explanation={modeNote} />}
         hudItems={hudItems}
         bottomBar={
-          mode.supportsShellUnroll ? (
-            <div
-              className="rounded border px-2.5 py-1.5 flex flex-wrap items-center gap-2"
-              style={{ backgroundColor: 'var(--bg-panel)', borderColor: 'var(--border-grid)' }}
-            >
-              <button
-                onClick={() => {
-                  if (st.unrollFrac >= 0.99) st.setUnrollFrac(0)
-                  st.setPlayingUnroll(!st.playingUnroll)
-                }}
-                className="font-mono-num text-[10px] px-2 py-0.5 rounded font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--hl-amber)',
-                  color: 'var(--hl-on-accent)',
-                }}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CrossSectionInsetCard
+              modeId={mode.id}
+              activeAxis={activeAxis}
+              evalInfo={evalInfo}
+            />
+
+            {isDiskOrWasher && (
+              <div
+                className="glass-panel rounded border px-1.5 py-1 flex flex-wrap items-center gap-1"
+                style={{ borderColor: 'var(--border-grid)' }}
               >
-                {st.playingUnroll ? 'Pause unroll' : 'Unroll shell (2πr·h·dr)'}
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={st.unrollFrac}
-                onChange={(e) => {
-                  st.setPlayingUnroll(false)
-                  st.setUnrollFrac(Number(e.target.value))
-                }}
-                className="w-28"
-              />
-              <span className="font-mono-num text-[10px]" style={{ color: 'var(--hl-amber)' }}>
-                {Math.round(st.unrollFrac * 100)}% flat
-              </span>
-            </div>
-          ) : undefined
+                {STAGE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => st.setConstructionStage(opt.id)}
+                    className="h-6 px-2 rounded text-[10px] font-medium cursor-pointer transition-colors"
+                    style={
+                      st.constructionStage === opt.id
+                        ? { backgroundColor: '#f4d03f', color: '#000000' }
+                        : { color: '#d4d4d4' }
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={toggleSweepPlay}
+                  aria-label={st.playingSweep ? 'Pause revolution sweep' : 'Play revolution sweep'}
+                  className="h-6 px-2 rounded border flex items-center gap-1 text-[10px] font-medium cursor-pointer hover:bg-[#1a1a1a] transition-colors"
+                  style={{
+                    borderColor: 'var(--border-grid)',
+                    color: st.playingSweep ? '#58c4dd' : '#e5e5e5',
+                  }}
+                >
+                  {st.playingSweep ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                  <span>{st.playingSweep ? 'Pause' : 'Play φ'}</span>
+                </button>
+                {st.constructionStage === 'stack' && (
+                  <div className="flex items-center gap-1.5 pl-1 pr-0.5">
+                    <span className="text-[10px] text-[#a3a3a3]">
+                      <KaTeXBlock math="N" throttleMs={0} />
+                    </span>
+                    <input
+                      type="range"
+                      min={4}
+                      max={40}
+                      step={1}
+                      value={st.stackN}
+                      onChange={(e) => st.setStackN(Number(e.target.value))}
+                      className="w-20"
+                    />
+                    <span className="font-mono-num text-[10px] text-[#f4d03f] w-5 text-right">
+                      {st.stackN}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {mode.supportsShellUnroll && (
+              <div
+                className="glass-panel rounded border px-2 py-1 flex flex-wrap items-center gap-2"
+                style={{ borderColor: 'var(--border-grid)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (st.unrollFrac >= 0.99) st.setUnrollFrac(0)
+                    st.setPlayingUnroll(!st.playingUnroll)
+                  }}
+                  className="h-6 text-[10px] px-2 rounded font-semibold cursor-pointer flex items-center gap-1"
+                  style={{
+                    backgroundColor: 'var(--hl-amber)',
+                    color: 'var(--hl-on-accent)',
+                  }}
+                >
+                  {st.playingUnroll ? 'Pause unroll' : 'Unroll shell'}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={st.unrollFrac}
+                  onChange={(e) => {
+                    st.setPlayingUnroll(false)
+                    st.setUnrollFrac(Number(e.target.value))
+                  }}
+                  className="w-24"
+                />
+                <span className="font-mono-num text-[10px]" style={{ color: 'var(--hl-amber)' }}>
+                  {Math.round(st.unrollFrac * 100)}% flat
+                </span>
+              </div>
+            )}
+
+            {mode.id === 'surf_fx' && (
+              <div
+                className="glass-panel rounded border px-1.5 py-1 flex items-center gap-1.5"
+                style={{ borderColor: 'var(--border-grid)' }}
+              >
+                <button
+                  type="button"
+                  onClick={toggleSweepPlay}
+                  aria-label={st.playingSweep ? 'Pause surface sweep' : 'Play surface sweep'}
+                  className="h-6 px-2 rounded flex items-center gap-1 text-[10px] font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: st.playingSweep ? '#58c4dd' : '#f4d03f',
+                    color: '#000000',
+                  }}
+                >
+                  {st.playingSweep ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                  <span>{st.playingSweep ? 'Pause φ' : 'Sweep φ'}</span>
+                </button>
+                <span className="font-mono-num text-[10px] text-[#a3a3a3]">
+                  {Math.round(st.sweepDeg)}°
+                </span>
+              </div>
+            )}
+          </div>
         }
       >
         <RevolutionSolidMesh />
@@ -423,9 +1397,21 @@ export const CalculusStudioCanvas: React.FC = () => {
       topLeftBanner={<GraphFormulaCard latex={liveEq} explanation={modeNote} />}
       hudItems={hudItems}
       legendItems={[
-        { label: 'Primary f(x) / r_out', style: 'sky' },
-        { label: 'Secondary g(x) / r_in', style: 'emerald' },
-        { label: 'Differential Slice / Chords', style: 'amber' },
+        {
+          label: 'Primary',
+          latex: mode.id.endsWith('polar') ? 'r_{\\text{out}}' : mode.id === 'arc_param' ? 'x(t), y(t)' : 'f(x)',
+          style: 'sky',
+        },
+        ...(mode.id === 'area_fx' || mode.id === 'area_polar'
+          ? [
+              {
+                label: 'Secondary',
+                latex: mode.id.endsWith('polar') ? 'r_{\\text{in}}' : 'g(x)',
+                style: 'emerald' as const,
+              },
+            ]
+          : []),
+        { label: mode.tab === 'arc' ? 'Chords' : 'Slice', style: 'amber' },
       ]}
       draw={({ ctx, theme, toScreen }) => {
         const { compiledExprs: E, a, b, sliceFrac, chordsN } = st
@@ -490,7 +1476,6 @@ export const CalculusStudioCanvas: React.FC = () => {
           plotCurve(f, theme.sky)
           plotCurve(g, theme.emerald)
 
-          // Amber differential strip
           const fu0 = f(u0)
           const gu0 = g(u0)
           if (Number.isFinite(fu0) && Number.isFinite(gu0)) {

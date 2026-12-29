@@ -98,7 +98,6 @@ const LHopitalCanvas: React.FC = () => {
       </div>
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key={p.id}
           initialScale={isInf ? 42 : 75}
           initialOffset={isInf ? [5, lim * 0.6] : [p.a, 0.5]}
           legendItems={[

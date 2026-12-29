@@ -41,7 +41,6 @@ const BfpCanvas: React.FC = () => {
 
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key={presetId}
           initialScale={presetId === 'linear-contraction' ? 62 : 160}
           initialOffset={presetId === 'linear-contraction' ? [2.0, 2.0] : presetId === 'heron-root' ? [1.6, 1.5] : [0.65, 0.65]}
           legendItems={[

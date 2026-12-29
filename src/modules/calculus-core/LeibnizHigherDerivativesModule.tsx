@@ -624,7 +624,6 @@ const LeibnizCanvas: React.FC = () => {
       ) : (
         <div className="flex-1 min-h-[300px]">
           <PlotCanvas2D
-            key={`${uId}-${vId}-${n}`}
             initialScale={46}
             initialOffset={vId === 'ln1px' ? [1.2, 0] : [0, 0]}
             legendItems={[

@@ -236,7 +236,6 @@ const IftCanvas: React.FC = () => {
       {viewMode === '2d-zoom' ? (
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] min-h-[300px]">
           <PlotCanvas2D
-            key={presetId}
             initialScale={68}
             initialOffset={[0, 0]}
             onWorldClick={(wx, wy) => snapTo(wx, wy)}

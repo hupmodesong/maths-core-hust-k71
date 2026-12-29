@@ -136,9 +136,8 @@ const HopCanvas: React.FC = () => {
           </InteractiveSpace3D>
         ) : (
           <PlotCanvas2D
-            key={preset}
             initialScale={74}
-            initialOffset={[0, info.f]}
+            initialOffset={[0, 0]}
             legendItems={[
               { label: 'f(x₀+tu)', style: 'sky' },
               { label: 'T₁ = f + df', style: 'amber' },

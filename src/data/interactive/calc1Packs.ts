@@ -12,6 +12,8 @@ import { useMvtStore } from '../../modules/calculus-core/MvtCurveSketchingModule
 import { useInfStore } from '../../modules/calculus-core/InfinitesimalsLimitsModule'
 import { useIftStore } from '../../modules/calculus-core/ImplicitFunctionTheoremModule'
 import { useLeibnizStore } from '../../modules/calculus-core/LeibnizHigherDerivativesModule'
+import { useCalcStudioStore } from '../../modules/calculus-studio/store'
+import { CALC_MODES } from '../../modules/calculus-studio/modes'
 
 function limPasses(): { passed: boolean; L: number; eps: number; delta: number } {
   const st = useLimStore.getState()
@@ -777,6 +779,244 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             isPlaying: false,
             viewTab: 'construct',
           }),
+      },
+    ],
+  },
+
+  'calculus-studio': {
+    subscribe: (listener) => useCalcStudioStore.subscribe(listener),
+    liveNarration: () => {
+      const st = useCalcStudioStore.getState()
+      const mode = CALC_MODES.find((m) => m.id === st.subModeId) ?? CALC_MODES[0]
+      const f = st.compiledExprs.f ?? (() => 0)
+      const g = st.compiledExprs.g ?? (() => 0)
+      const u0 = st.a + st.sliceFrac * (st.b - st.a)
+
+      if (mode.id === 'vol_disk_ox' || mode.id === 'vol_washer_ox') {
+        const isWasher = mode.id === 'vol_washer_ox'
+        const exact = isWasher
+          ? Math.PI * simpsonIntegral((x) => Math.max(0, f(x) ** 2 - g(x) ** 2), st.a, st.b)
+          : Math.PI * simpsonIntegral((x) => f(x) ** 2, st.a, st.b)
+        if (st.constructionStage === 'strip') {
+          return {
+            en: `Stage 1 (2D Strip): vertical slice at x₀ = ${u0.toFixed(2)} in the xy-plane before revolving around Ox.`,
+            vi: `Bước 1 (Dải 2D): dải đứng tại x₀ = ${u0.toFixed(2)} trên mặt phẳng xy trước khi quay quanh Ox.`,
+          }
+        }
+        if (st.constructionStage === 'stack') {
+          const N = Math.max(4, Math.round(st.stackN))
+          const dx = (st.b - st.a) / N
+          let approx = 0
+          for (let i = 0; i < N; i++) {
+            const xm = st.a + (i + 0.5) * dx
+            const ro = f(xm)
+            const ri = isWasher ? g(xm) : 0
+            if (Number.isFinite(ro) && Number.isFinite(ri)) {
+              approx += Math.PI * Math.max(0, ro * ro - ri * ri) * Math.abs(dx)
+            }
+          }
+          const err = Math.abs(approx - exact)
+          return {
+            en: `Stacking ${N} ${isWasher ? 'washers' : 'disks'} around Ox: V_${N} = ${approx.toFixed(3)} vs exact V = ${exact.toFixed(3)} (|error| = ${err.toFixed(3)}).`,
+            vi: `Xếp chồng ${N} ${isWasher ? 'vòng đệm' : 'đĩa tròn'} quanh Ox: V_${N} = ${approx.toFixed(3)} so với V = ${exact.toFixed(3)} (sai số = ${err.toFixed(3)}).`,
+          }
+        }
+        return {
+          en: `Revolving φ = ${Math.round(st.sweepDeg)}° around Ox turns the slice at x₀ = ${u0.toFixed(2)} into a ${isWasher ? 'washer π(R² − r²)dx' : 'disk πR²dx'}. Exact V = ${exact.toFixed(3)}.`,
+          vi: `Quay góc φ = ${Math.round(st.sweepDeg)}° quanh Ox biến dải tại x₀ = ${u0.toFixed(2)} thành ${isWasher ? 'vòng đệm π(R² − r²)dx' : 'đĩa tròn πR²dx'}. V = ${exact.toFixed(3)}.`,
+        }
+      }
+
+      if (mode.id === 'vol_shell_ox' || mode.id === 'vol_shell_oy') {
+        const ax = mode.id === 'vol_shell_ox' ? 'Ox' : 'Oy'
+        const du = ax === 'Ox' ? 'dy' : 'dx'
+        const pct = Math.round(st.unrollFrac * 100)
+        return {
+          en: `Shell around ${ax} (${pct}% unrolled): thin tube at radius ${Math.abs(u0).toFixed(2)} flattens into a 2πr × h × ${du} slab.`,
+          vi: `Vỏ trụ quanh ${ax} (mở phẳng ${pct}%): ống mỏng bán kính ${Math.abs(u0).toFixed(2)} trải thành tấm 2πr × h × ${du}.`,
+        }
+      }
+
+      if (mode.id === 'surf_fx') {
+        const ax = st.axis
+        const total =
+          ax === 'Ox'
+            ? 2 * Math.PI * simpsonIntegral((x) => Math.abs(f(x)) * Math.hypot(1, centralDerivative(f, x)), st.a, st.b)
+            : 2 * Math.PI * simpsonIntegral((x) => Math.abs(x) * Math.hypot(1, centralDerivative(f, x)), st.a, st.b)
+        return {
+          en: `Surface of revolution around ${ax}: amber frustum ribbon dS = 2π${ax === 'Ox' ? '|f(x)|' : '|x|'}ds integrates to S = ${total.toFixed(3)}.`,
+          vi: `Diện tích mặt tròn xoay quanh ${ax}: dải hình nón cụt dS = 2π${ax === 'Ox' ? '|f(x)|' : '|x|'}ds cho S = ${total.toFixed(3)}.`,
+        }
+      }
+
+      return {
+        en: `Adjust the slice slider or bounds to see how infinitesimal elements accumulate across [${st.a.toFixed(2)}, ${st.b.toFixed(2)}].`,
+        vi: `Kéo thanh lát cắt hoặc thay đổi cận để xem các vi phân tích lũy trên [${st.a.toFixed(2)}, ${st.b.toFixed(2)}].`,
+      }
+    },
+    storySteps: [
+      {
+        id: 'cs-st-1',
+        title: { en: '1. 2D Strip around Ox', vi: '1. Dải 2D quanh Ox' },
+        highlightTermId: 'cs-disk',
+        body: {
+          en: 'Start with a single vertical strip of height R = f(x₀) and width dx sitting in the xy-plane along the Ox axis.',
+          vi: 'Bắt đầu với một dải đứng chiều cao R = f(x₀) và bề rộng dx nằm trên mặt phẳng xy dọc trục Ox.',
+        },
+        applyState: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_disk_ox')
+          st.applyPreset(0)
+          st.setSliceFrac(0.55)
+          st.setConstructionStage('strip')
+        },
+      },
+      {
+        id: 'cs-st-2',
+        title: { en: '2. Revolve into a Disk (Ox)', vi: '2. Quay thành Đĩa tròn (Ox)' },
+        highlightTermId: 'cs-disk',
+        body: {
+          en: 'Spin the strip φ = 300° around Ox. It sweeps out a circular disk of area πR² and volume dV = πR²dx.',
+          vi: 'Quay dải một góc φ = 300° quanh Ox. Nó quét thành đĩa tròn diện tích πR² và thể tích dV = πR²dx.',
+        },
+        applyState: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_disk_ox')
+          st.applyPreset(0)
+          st.setSliceFrac(0.55)
+          useCalcStudioStore.setState({
+            constructionStage: 'revolve',
+            sweepDeg: 300,
+            playingSweep: false,
+            showCrossSection: true,
+          })
+        },
+      },
+      {
+        id: 'cs-st-3',
+        title: { en: '3. Stack N Disks → ∫', vi: '3. Xếp chồng N đĩa → ∫' },
+        highlightTermId: 'cs-disk',
+        body: {
+          en: 'Stack N = 16 midpoint disks from a to b. Their sum V₁₆ approaches the exact integral V = π∫[f(x)]²dx as N grows.',
+          vi: 'Xếp chồng N = 16 đĩa trung điểm từ a đến b. Tổng V₁₆ hội tụ về tích phân chính xác V = π∫[f(x)]²dx khi N tăng.',
+        },
+        applyState: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_disk_ox')
+          st.applyPreset(0)
+          useCalcStudioStore.setState({
+            constructionStage: 'stack',
+            stackN: 16,
+            sweepDeg: 300,
+            playingSweep: false,
+            showCrossSection: true,
+          })
+        },
+      },
+      {
+        id: 'cs-st-4',
+        title: { en: '4. Washer (Ox) & Shell Unroll', vi: '4. Vòng đệm (Ox) & Mở vỏ trụ' },
+        highlightTermId: 'cs-shell',
+        body: {
+          en: 'Switch to Washer (Ox) to subtract the inner hole πr², or open Shell (Oy)/(Ox) to unroll a tube into a 2πr × h × du slab.',
+          vi: 'Chuyển sang Washer (Ox) để trừ lỗ rỗng πr², hoặc mở Shell (Oy)/(Ox) để trải ống trụ thành tấm 2πr × h × du.',
+        },
+        applyState: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_washer_ox')
+          st.applyPreset(0)
+          useCalcStudioStore.setState({
+            constructionStage: 'revolve',
+            sweepDeg: 290,
+            playingSweep: false,
+            showCrossSection: true,
+          })
+        },
+      },
+    ],
+    challenges: [
+      {
+        id: 'ch-calc-disk-stack',
+        title: { en: 'Converge the Disk (Ox) stack', vi: 'Hội tụ chồng đĩa (Ox)' },
+        goal: {
+          en: 'In Disk (Ox) Stack stage, raise the number of disks to N ≥ 24 so V_N hugs the exact integral.',
+          vi: 'Ở chế độ Stack của Disk (Ox), tăng số đĩa lên N ≥ 24 để V_N bám sát tích phân chính xác.',
+        },
+        hint: {
+          en: 'Click 3. Stack N → ∫ and slide N past 24.',
+          vi: 'Chọn 3. Stack N → ∫ rồi kéo N lên ≥ 24.',
+        },
+        setup: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_disk_ox')
+          st.applyPreset(0)
+          useCalcStudioStore.setState({
+            constructionStage: 'stack',
+            stackN: 4,
+            sweepDeg: 300,
+            playingSweep: false,
+          })
+        },
+        check: () => {
+          const st = useCalcStudioStore.getState()
+          const onDiskStack = st.subModeId === 'vol_disk_ox' && st.constructionStage === 'stack'
+          const passed = onDiskStack && st.stackN >= 24
+          const prog = onDiskStack ? Math.min(1, st.stackN / 24) : 0
+          return {
+            passed,
+            progress: prog,
+            status: passed
+              ? { en: `Converged! N = ${st.stackN} disks closely approximate V_Ox.`, vi: `Đạt yêu cầu! N = ${st.stackN} đĩa xấp xỉ sát V_Ox.` }
+              : { en: `Current: ${st.subModeId} (${st.constructionStage}), N = ${st.stackN}/24`, vi: `Hiện tại: ${st.subModeId} (${st.constructionStage}), N = ${st.stackN}/24` },
+          }
+        },
+        solve: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_disk_ox')
+          st.applyPreset(0)
+          useCalcStudioStore.setState({
+            constructionStage: 'stack',
+            stackN: 28,
+            sweepDeg: 300,
+            playingSweep: false,
+          })
+        },
+      },
+      {
+        id: 'ch-calc-shell-ox',
+        title: { en: 'Unroll a horizontal Ox shell', vi: 'Mở phẳng vỏ trụ ngang quanh Ox' },
+        goal: {
+          en: 'Switch to Shell (Ox) + Unroll and flatten the amber tube past 85%.',
+          vi: 'Chuyển sang Shell (Ox) + Unroll và trải phẳng ống trụ màu vàng trên 85%.',
+        },
+        hint: {
+          en: 'Click Unroll shell or drag the flatness slider past 85%.',
+          vi: 'Bấm Unroll shell hoặc kéo thanh trải phẳng qua mốc 85%.',
+        },
+        setup: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_shell_ox')
+          st.applyPreset(0)
+          useCalcStudioStore.setState({ unrollFrac: 0, playingUnroll: false })
+        },
+        check: () => {
+          const st = useCalcStudioStore.getState()
+          const onShellOx = st.subModeId === 'vol_shell_ox'
+          const passed = onShellOx && st.unrollFrac >= 0.85
+          return {
+            passed,
+            progress: onShellOx ? Math.min(1, st.unrollFrac / 0.85) : 0,
+            status: passed
+              ? { en: `Flattened (${Math.round(st.unrollFrac * 100)}%)! Slab volume is 2π|y|·h·dy.`, vi: `Đã mở phẳng (${Math.round(st.unrollFrac * 100)}%)! Thể tích tấm là 2π|y|·h·dy.` }
+              : { en: `Shell (Ox) flat: ${onShellOx ? Math.round(st.unrollFrac * 100) : 0}% / 85%`, vi: `Shell (Ox) mở phẳng: ${onShellOx ? Math.round(st.unrollFrac * 100) : 0}% / 85%` },
+          }
+        },
+        solve: () => {
+          const st = useCalcStudioStore.getState()
+          st.setSubMode('vol_shell_ox')
+          st.applyPreset(0)
+          useCalcStudioStore.setState({ unrollFrac: 1, playingUnroll: false })
+        },
       },
     ],
   },

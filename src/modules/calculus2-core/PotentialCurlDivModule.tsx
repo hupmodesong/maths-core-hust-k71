@@ -66,9 +66,8 @@ const PcdCanvas: React.FC = () => {
 
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
-          key={preset}
           initialScale={85}
-          initialOffset={[bx * 0.5, by * 0.5]}
+          initialOffset={[0.9, 0.8]}
           legendItems={[
             { label: 'C₁: Straight path', style: 'sky' },
             { label: 'C₂: Parabolic arc', style: 'amber' },

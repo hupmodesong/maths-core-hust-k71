@@ -169,6 +169,9 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     offsetY: initialOffset[1],
     scale: initialScale,
   })
+  const userAdjustedRef = useRef(false)
+  const glideRafRef = useRef<number | null>(null)
+  const initialMountedRef = useRef(false)
   const dragRef = useRef<{
     down: boolean
     handleId: string | null
@@ -176,6 +179,13 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     lastY: number
     moved: boolean
   }>({ down: false, handleId: null, lastX: 0, lastY: 0, moved: false })
+
+  const cancelGlide = useCallback(() => {
+    if (glideRafRef.current !== null) {
+      cancelAnimationFrame(glideRafRef.current)
+      glideRafRef.current = null
+    }
+  }, [])
 
   const drawRef = useRef(draw)
   drawRef.current = draw
@@ -457,6 +467,9 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       const rect = canvas.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) return
 
+      cancelGlide()
+      userAdjustedRef.current = true
+
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
       const cam = camRef.current
@@ -473,10 +486,65 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
     canvas.addEventListener('wheel', onWheel, { passive: false })
     return () => {
+      cancelGlide()
       observer.disconnect()
       canvas.removeEventListener('wheel', onWheel)
     }
-  }, [renderCanvas])
+  }, [renderCanvas, cancelGlide])
+
+  const glideCameraTo = useCallback(
+    (targetOffsetX: number, targetOffsetY: number, targetScale: number, durationMs = 280) => {
+      cancelGlide()
+      const cur = camRef.current
+      const dOx = Math.abs(targetOffsetX - cur.offsetX)
+      const dOy = Math.abs(targetOffsetY - cur.offsetY)
+      const dSc = Math.abs(targetScale - cur.scale)
+      const reduceMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+      if (reduceMotion || (dOx < 1e-4 && dOy < 1e-4 && dSc < 1e-4)) {
+        camRef.current = {
+          offsetX: targetOffsetX,
+          offsetY: targetOffsetY,
+          scale: targetScale,
+        }
+        renderCanvas()
+        return
+      }
+
+      const start = { ...cur }
+      const startTime = performance.now()
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / durationMs)
+        const e = 1 - Math.pow(1 - t, 3)
+        camRef.current = {
+          offsetX: start.offsetX + (targetOffsetX - start.offsetX) * e,
+          offsetY: start.offsetY + (targetOffsetY - start.offsetY) * e,
+          scale: start.scale + (targetScale - start.scale) * e,
+        }
+        renderCanvas()
+        if (t < 1) {
+          glideRafRef.current = requestAnimationFrame(step)
+        } else {
+          glideRafRef.current = null
+        }
+      }
+      glideRafRef.current = requestAnimationFrame(step)
+    },
+    [cancelGlide, renderCanvas],
+  )
+
+  const initOx = initialOffset[0]
+  const initOy = initialOffset[1]
+  useEffect(() => {
+    if (!initialMountedRef.current) {
+      initialMountedRef.current = true
+      return
+    }
+    if (userAdjustedRef.current) return
+    glideCameraTo(initOx, initOy, initialScale, 260)
+  }, [initialScale, initOx, initOy, glideCameraTo])
 
   // Redraw whenever draw callback, handles, hover state, theme, or grid flags update
   useEffect(() => {
@@ -494,15 +562,13 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   ])
 
   const resetCamera = () => {
-    camRef.current = {
-      offsetX: initialOffset[0],
-      offsetY: initialOffset[1],
-      scale: initialScale,
-    }
-    renderCanvas()
+    userAdjustedRef.current = false
+    glideCameraTo(initialOffset[0], initialOffset[1], initialScale, 300)
   }
 
   const zoomBy = (factor: number) => {
+    cancelGlide()
+    userAdjustedRef.current = true
     camRef.current.scale = Math.max(10, Math.min(360, camRef.current.scale * factor))
     renderCanvas()
   }
@@ -614,6 +680,8 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
             dragRef.current.lastX = e.clientX
             dragRef.current.lastY = e.clientY
             if (interactivePanZoom && dragRef.current.moved) {
+              cancelGlide()
+              userAdjustedRef.current = true
               camRef.current.offsetX -= dx / camRef.current.scale
               camRef.current.offsetY += dy / camRef.current.scale
               renderCanvas()
