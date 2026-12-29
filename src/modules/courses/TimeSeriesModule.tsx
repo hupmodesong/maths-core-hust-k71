@@ -7,6 +7,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawCanvasTag } from '../../components/primitives/canvasAnnotations'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 
 interface TsState {
   phi: number
@@ -105,9 +106,9 @@ const TsCanvas: React.FC = () => {
         })
         ctx.stroke()
 
-        ctx.fillStyle = theme.secondary
-        ctx.font = '10px "JetBrains Mono", monospace'
-        ctx.fillText('Time series Xₜ = φ Xₜ₋₁ + εₜ', padX, 24)
+        drawMathCanvasText(ctx, 'Time series  Xₜ = φ Xₜ₋₁ + εₜ', padX, 24, theme.secondary, {
+          fontSize: 11.5,
+        })
 
         // Bottom half: ACF correlogram
         const baseY = height * 0.78
@@ -119,7 +120,8 @@ const TsCanvas: React.FC = () => {
         ctx.stroke()
 
         ctx.fillStyle = theme.secondary
-        ctx.fillText('Sample autocorrelation (ACF lag 0..15)', padX, height * 0.53)
+        ctx.font = '11px "IBM Plex Sans", sans-serif'
+        ctx.fillText('Sample autocorrelation (ACF lag 0–15)', padX, height * 0.53)
 
         const slotW = (width - 2 * padX) / acf.length
         acf.forEach((val, lag) => {

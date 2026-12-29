@@ -24,6 +24,7 @@ import { getGlossaryMeaning, getModuleIntuition } from '../../data/viTranslation
 import { useAppStore } from '../../store/useAppStore'
 import { cancelAllTweens, isTweenActive } from '../../utils/tween'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 type DockTab = 'story' | 'challenge' | 'glossary' | 'notes'
 
@@ -429,15 +430,17 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#58c4dd1a] text-[#58c4dd] font-mono-num text-[9.5px] mt-0.5">
                 {pickText(UI_TEXT.liveState, language)}
               </span>
-              <span className="flex-1 min-w-0">{pickText(liveNarration, language)}</span>
+              <span className="flex-1 min-w-0">
+                <MathText text={pickText(liveNarration, language)} />
+              </span>
             </>
           ) : (
             <>
               <span className="shrink-0 font-semibold text-white">
-                {pickText(activeStep.title, language)}:
+                <MathText text={pickText(activeStep.title, language)} />:
               </span>
               <span className="flex-1 min-w-0 text-[#c7c7c7]">
-                {pickText(activeStep.body, language)}
+                <MathText text={pickText(activeStep.body, language)} />
               </span>
             </>
           )}
@@ -463,10 +466,10 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                   : pickText(UI_TEXT.goalLabel, language)}
               </span>
               <span className="text-white font-medium shrink-0">
-                {pickText(activeChallenge.title, language)}:
+                <MathText text={pickText(activeChallenge.title, language)} />:
               </span>
               <span className="text-[#c7c7c7] min-w-0">
-                {pickText(activeChallenge.goal, language)}
+                <MathText text={pickText(activeChallenge.goal, language)} />
               </span>
             </div>
 
@@ -531,11 +534,11 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               />
             </div>
             <span style={{ color: challengeCheck.passed ? '#83c167' : '#a3a3a3' }}>
-              {pickText(challengeCheck.status, language)}
+              <MathText text={pickText(challengeCheck.status, language)} />
             </span>
             {showHint && (
               <span className="text-[#f4d03f] border-l border-[#2a2a2a] pl-2">
-                {pickText(activeChallenge.hint, language)}
+                <MathText text={pickText(activeChallenge.hint, language)} />
               </span>
             )}
           </div>
@@ -557,12 +560,12 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                   color: idx === selectedGlossaryIdx ? '#58c4dd' : '#a3a3a3',
                 }}
               >
-                {g.term}
+                {g.symbol ? <KaTeXBlock math={g.symbol} throttleMs={0} /> : <MathText text={g.term} />}
               </button>
             ))}
           </div>
           <span className="text-[#d4d4d4] pl-1">
-            {getGlossaryMeaning(activeGlossary.term, activeGlossary.plainEnglish, language)}
+            <MathText text={getGlossaryMeaning(activeGlossary.term, activeGlossary.plainEnglish, language)} />
           </span>
         </div>
       )}

@@ -65,13 +65,42 @@ body,
   padding: 0;
   background-color: #000000;
   color: #ffffff;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: 'STIX Two Text', 'KaTeX_Main', Georgia, serif;
+}
+
+.font-math-serif {
+  font-family: 'KaTeX_Main', 'STIX Two Text', Georgia, serif;
+}
+
+.font-math-italic {
+  font-family: 'KaTeX_Math', 'STIX Two Text', Georgia, serif;
+  font-style: italic;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 .font-mono-num {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: rgba(88, 196, 221, 0.28);
+  color: #ffffff;
 }
 
 ::-webkit-scrollbar {
@@ -159,24 +188,36 @@ input[type='range']:hover::-moz-range-thumb {
   --mafs-axis-color: #333333;
   --mafs-origin-color: #ffffff;
   background-color: #000000 !important;
-  font-family: 'JetBrains Mono', monospace !important;
+  font-family: 'KaTeX_Main', 'STIX Two Text', Georgia, serif !important;
 }
 .MafsView text {
-  fill: #777777 !important;
-  font-size: 10px !important;
+  fill: #8a8a8a !important;
+  font-size: 11px !important;
 }
 
 .katex {
   color: #ffffff;
-  font-size: 0.96em;
+  font-size: 1.06em;
+  letter-spacing: 0.01em;
+}
+.katex .text {
+  font-family: 'KaTeX_Main', 'STIX Two Text', Georgia, serif;
 }
 .katex-display {
-  margin: 0.12em 0 !important;
+  margin: 0.16em 0 !important;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.2em 0.1em;
+  padding: 0.25em 0.15em;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+.katex-display > .katex {
+  font-size: 0.94em;
+}
+@media (min-width: 640px) {
+  .katex-display > .katex {
+    font-size: 1.14em;
+  }
 }
 .katex-display::-webkit-scrollbar {
   display: none;
@@ -282,6 +323,49 @@ input[type='range']:hover::-moz-range-thumb {
   }
 }
 
+@keyframes animLessonEnterBack {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes animTermPop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes animNodeMerge {
+  0% {
+    box-shadow: 0 0 0 0 rgba(131, 193, 103, 0.72);
+  }
+  65% {
+    box-shadow: 0 0 0 9px rgba(131, 193, 103, 0.12);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(131, 193, 103, 0);
+  }
+}
+
+@keyframes animEdgeDraw {
+  from {
+    stroke-dashoffset: var(--edge-len, 120);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @keyframes animDrawerRight {
   from {
     opacity: 0;
@@ -373,6 +457,23 @@ input[type='range']:hover::-moz-range-thumb {
   animation: animLessonEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.anim-lesson-enter-back {
+  animation: animLessonEnterBack 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-term-pop {
+  animation: animTermPop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-node-merge {
+  animation: animNodeMerge 720ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+.anim-edge-draw {
+  stroke-dasharray: var(--edge-len, 120);
+  animation: animEdgeDraw 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .anim-drawer-right {
   animation: animDrawerRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -410,8 +511,26 @@ input[type='range']:hover::-moz-range-thumb {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .anim-view-enter,
+  .anim-lesson-enter,
+  .anim-lesson-enter-back,
+  .anim-drawer-right,
+  .anim-sheet-up,
+  .anim-modal-enter,
+  .anim-panel-reveal,
+  .anim-term-pop {
+    animation: animBackdropEnter 120ms ease-out both !important;
+  }
+  .anim-dash-flow,
+  .anim-solve-pulse,
+  .anim-node-merge,
+  .anim-edge-draw,
+  .anim-autoplay-bar {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 120ms !important;
   }
 }

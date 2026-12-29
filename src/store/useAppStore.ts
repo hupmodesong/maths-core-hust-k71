@@ -114,6 +114,7 @@ interface AppState {
   activeCourseCode: string
   activeModuleId: string
   navHistory: NavSnapshot[]
+  lastNavDirection: 'forward' | 'backward'
   hoveredTermId: string | null
   completedStepIds: Record<string, boolean>
   completedChallengeIds: Record<string, boolean>
@@ -150,8 +151,8 @@ interface AppState {
   applyRouteSnapshot: (snap: Partial<NavSnapshot>, recordHistory?: boolean) => void
   goBack: () => void
   setHoveredTermId: (termId: string | null) => void
-  selectCourse: (courseCode: string, defaultModuleId: string) => void
-  selectModule: (moduleId: string) => void
+  selectCourse: (courseCode: string, defaultModuleId: string, direction?: 'forward' | 'backward') => void
+  selectModule: (moduleId: string, direction?: 'forward' | 'backward') => void
   toggleGuidedStep: (stepId: string) => void
   markChallengeSolved: (challengeId: string, solved?: boolean) => void
   markProblemSolved: (problemId: string, solved?: boolean) => void
@@ -193,6 +194,7 @@ export const useAppStore = create<AppState>()(
       activeCourseCode: 'MI1111E',
       activeModuleId: 'limits-epsilon-delta',
       navHistory: [],
+      lastNavDirection: 'forward',
       hoveredTermId: null,
       completedStepIds: {},
       completedChallengeIds: {},
@@ -282,19 +284,21 @@ export const useAppStore = create<AppState>()(
               activeModuleId: target.moduleId,
               activeWorkspaceTab: target.workspaceTab,
               hoveredTermId: null,
+              lastNavDirection: 'backward',
               navHistory: nextHistory,
             }
           }
           if (s.viewMode !== 'overview') {
             return {
               viewMode: 'overview',
+              lastNavDirection: 'backward',
               hoveredTermId: null,
             }
           }
           return s
         }),
       setHoveredTermId: (hoveredTermId) => set({ hoveredTermId }),
-      selectCourse: (activeCourseCode, activeModuleId) =>
+      selectCourse: (activeCourseCode, activeModuleId, direction = 'forward') =>
         set((s) => {
           const prev = snapshotFromState(s)
           const next: NavSnapshot = {
@@ -309,10 +313,11 @@ export const useAppStore = create<AppState>()(
             hoveredTermId: null,
             viewMode: 'module',
             activeWorkspaceTab: 'learn',
+            lastNavDirection: direction,
             navHistory: pushNavSnapshot(s.navHistory, prev, next),
           }
         }),
-      selectModule: (activeModuleId) =>
+      selectModule: (activeModuleId, direction = 'forward') =>
         set((s) => {
           const prev = snapshotFromState(s)
           const next: NavSnapshot = {
@@ -326,6 +331,7 @@ export const useAppStore = create<AppState>()(
             hoveredTermId: null,
             viewMode: 'module',
             activeWorkspaceTab: 'learn',
+            lastNavDirection: direction,
             navHistory: pushNavSnapshot(s.navHistory, prev, next),
           }
         }),

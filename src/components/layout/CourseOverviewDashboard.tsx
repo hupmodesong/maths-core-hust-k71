@@ -22,6 +22,7 @@ import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practice
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { ALL_MODULES, getModuleById, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
+import { MathText } from '../common/MathText'
 import { HeroMiniLab } from './HeroMiniLab'
 
 const GITHUB_URL = 'https://github.com/hupmodesong/maths-core-hust-k71'
@@ -179,7 +180,7 @@ export const CourseOverviewDashboard: React.FC = () => {
             {activeCourseCode}
           </span>
           <span className="text-[12px] font-medium text-white truncate max-w-[240px] sm:max-w-[360px]">
-            {currentModule.title}
+            <MathText text={currentModule.title} />
           </span>
           <button
             type="button"
@@ -269,7 +270,7 @@ export const CourseOverviewDashboard: React.FC = () => {
               </div>
 
               <div className="space-y-3">
-                <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-[1.12]">
+                <h2 className="font-editorial text-3xl sm:text-[2.65rem] font-medium tracking-[-0.02em] text-white leading-[1.08]">
                   {pickText(UI_TEXT.heroTitle, language)}
                 </h2>
                 <p className="text-[13.5px] sm:text-[14.5px] text-[#a3a3a3] leading-relaxed max-w-[62ch]">

@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react'
+import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 interface ScrubbableNumberInputProps {
   value: number
@@ -8,6 +10,7 @@ interface ScrubbableNumberInputProps {
   max?: number
   precision?: number
   label?: string
+  latexLabel?: string
   className?: string
 }
 
@@ -19,6 +22,7 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
   max = 100,
   precision = 2,
   label,
+  latexLabel,
   className = '',
 }) => {
   const [editing, setEditing] = useState(false)
@@ -42,6 +46,8 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
     }
   }
 
+  const hasLabel = Boolean(label || latexLabel)
+
   const numberControl = editing ? (
     <input
       type="text"
@@ -58,7 +64,7 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
           setDraft(value.toFixed(precision))
         }
       }}
-      className="w-14 px-1 py-0.5 rounded border text-right font-mono-num text-[11px] outline-none bg-black text-white"
+      className="w-14 shrink-0 px-1 py-0.5 rounded border text-right font-mono-num text-[11px] outline-none bg-black text-white"
       style={{ borderColor: '#404040' }}
     />
   ) : (
@@ -66,8 +72,8 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
       type="button"
       onClick={() => setEditing(true)}
       className={
-        label
-          ? 'font-mono-num text-[11px] text-white hover:text-[#d4d4d4] cursor-text tabular-nums'
+        hasLabel
+          ? 'shrink-0 font-mono-num text-[11px] text-white hover:text-[#d4d4d4] cursor-text tabular-nums'
           : 'w-full px-1 py-0.5 rounded border text-center font-mono-num text-[11px] bg-black text-white border-[#1f1f1f] hover:border-[#404040] cursor-text transition-colors'
       }
     >
@@ -76,11 +82,17 @@ export const ScrubbableNumberInput: React.FC<ScrubbableNumberInputProps> = ({
   )
 
   // Standalone labeled parameter → clean 3B1B slider + readout
-  if (label) {
+  if (label || latexLabel) {
     return (
       <div className={`space-y-0.5 ${className}`}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#a3a3a3] truncate">{label}</span>
+          <span className="text-[11px] text-[#a3a3a3] truncate">
+            {latexLabel ? (
+              <KaTeXBlock math={latexLabel} throttleMs={0} />
+            ) : (
+              <MathText text={label ?? ''} />
+            )}
+          </span>
           {numberControl}
         </div>
         <input

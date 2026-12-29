@@ -8,6 +8,7 @@ import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 import { ModuleErrorBoundary } from '../common/ModuleErrorBoundary'
 import { FormulaAnatomyBar } from '../guide/FormulaAnatomyBar'
 import { StoryChallengeBar } from '../guide/StoryChallengeBar'
@@ -31,6 +32,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
     courseIntroOpen,
     completedChallengeIds,
     solvedProblemIds,
+    lastNavDirection,
     toggleCourseIntro,
     setMobileControlsOpen,
     selectCourse,
@@ -191,7 +193,9 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
       {/* Seamless edge-to-edge hairline-divided stage filling the viewport */}
       <section
         key={module.id}
-        className="flex-1 min-h-[430px] flex flex-col lg:flex-row border-b border-[#1a1a1a] anim-lesson-enter"
+        className={`flex-1 min-h-[430px] flex flex-col lg:flex-row border-b border-[#1a1a1a] ${
+          lastNavDirection === 'backward' ? 'anim-lesson-enter-back' : 'anim-lesson-enter'
+        }`}
       >
         {/* Interactive canvas pane + bottom Story/Challenge dock */}
         <div
@@ -329,7 +333,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                               {String(idx + 1).padStart(2, '0')}
                             </span>
                             <span className="text-[12.5px] font-medium text-white truncate">
-                              {step.title}
+                              <MathText text={step.title} />
                             </span>
                           </div>
                           <ChevronDown
@@ -344,7 +348,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                               <KaTeXBlock math={step.latex} displayMode throttleMs={0} />
                             </div>
                             <p className="text-[12px] text-[#a3a3a3] leading-snug">
-                              {step.explanation}
+                              <MathText text={step.explanation} />
                             </p>
                           </div>
                         )}
@@ -380,7 +384,9 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                         <span className="font-mono-num text-[10px] text-[#808080] mt-0.5 shrink-0">
                           {i + 1}.
                         </span>
-                        <span>{h}</span>
+                        <span>
+                          <MathText text={h} />
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -403,7 +409,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
           type="button"
           disabled={!prevMod}
           onClick={() => {
-            if (prevMod) selectCourse(prevMod.courseCode, prevMod.id)
+            if (prevMod) selectCourse(prevMod.courseCode, prevMod.id, 'backward')
           }}
           className="h-8 px-2.5 rounded border border-[#242424] bg-black hover:bg-[#111111] hover:border-[#3a3a3a] disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-2 min-w-0 max-w-[40%] cursor-pointer transition-colors"
         >
@@ -420,7 +426,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
                   </span>
                 )}
                 <span className="hidden sm:inline text-[11px] text-[#8f8f8f] truncate">
-                  {prevMod.title}
+                  <MathText text={prevMod.title} />
                 </span>
               </>
             )}
@@ -447,7 +453,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
           type="button"
           disabled={!nextMod}
           onClick={() => {
-            if (nextMod) selectCourse(nextMod.courseCode, nextMod.id)
+            if (nextMod) selectCourse(nextMod.courseCode, nextMod.id, 'forward')
           }}
           className="h-8 px-2.5 rounded border border-[#242424] bg-black hover:bg-[#111111] hover:border-[#3a3a3a] disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center justify-end gap-2 min-w-0 max-w-[40%] cursor-pointer transition-colors"
         >
@@ -455,7 +461,7 @@ export const ConceptLayout: React.FC<ConceptLayoutProps> = ({ module }) => {
             {nextMod && (
               <>
                 <span className="hidden sm:inline text-[11px] text-[#8f8f8f] truncate">
-                  {nextMod.title}
+                  <MathText text={nextMod.title} />
                 </span>
                 {nextMod.courseCode !== module.courseCode && (
                   <span className="hidden md:inline font-mono-num text-[9.5px] px-1.5 py-0.5 rounded border border-[#83C16744] bg-[#83C16712] text-[#83C167] shrink-0">

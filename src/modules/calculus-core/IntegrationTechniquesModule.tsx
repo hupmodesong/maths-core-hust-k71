@@ -1,7 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
@@ -104,76 +106,117 @@ const useIbpStore = create<{ id: IbpExampleId; setId: (id: IbpExampleId) => void
 
 const IntegrationTechniquesCanvas: React.FC = () => {
   const { id } = useIbpStore()
-  const [step, setStep] = useState(3)
+  const [step, setStep] = useState(4)
+  const [playing, setPlaying] = useState(false)
   const ex = IBP_EXAMPLES.find((e) => e.id === id) ?? IBP_EXAMPLES[0]
+
+  useEffect(() => {
+    setStep(4)
+    setPlaying(false)
+  }, [id])
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      setStep((s) => {
+        if (s >= 4) {
+          setPlaying(false)
+          return 4
+        }
+        return s + 1
+      })
+    }, 1050)
+    return () => window.clearInterval(timer)
+  }, [playing])
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="p-4 border-b space-y-3" style={{ borderColor: '#1f1f1f' }}>
+      <div className="p-3.5 border-b space-y-3 bg-gradient-to-b from-[#070707] to-black" style={{ borderColor: '#1f1f1f' }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-[1.15em]">
             <KaTeXBlock math={ex.integralLatex} throttleMs={0} />
           </div>
-          <div className="flex gap-1">
-            {[1, 2, 3].map((s) => (
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                if (!playing && step >= 4) setStep(1)
+                setPlaying((p) => !p)
+              }}
+              className="h-6.5 px-2.5 rounded border inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+              style={{
+                borderColor: playing ? '#58C4DD66' : '#303030',
+                backgroundColor: playing ? '#58C4DD16' : '#111111',
+                color: playing ? '#58C4DD' : '#ffffff',
+              }}
+            >
+              {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              <span>{playing ? 'Pause' : 'Play'}</span>
+            </button>
+            {[1, 2, 3, 4].map((s) => (
               <button
                 key={s}
                 type="button"
-                onClick={() => setStep(s)}
-                className="px-2 py-1 rounded border font-mono-num text-[10px] cursor-pointer"
+                onClick={() => {
+                  setPlaying(false)
+                  setStep(s)
+                }}
+                className="h-6.5 px-2 rounded border text-[10.5px] cursor-pointer transition-colors"
                 style={{
                   borderColor: step === s ? '#ffffff' : '#1f1f1f',
                   backgroundColor: step === s ? '#141414' : '#000000',
                   color: step === s ? '#ffffff' : '#737373',
                 }}
               >
-                Step {s}
+                {s === 1 ? '1. Pick u, dv' : s === 2 ? '2. du, v' : s === 3 ? '3. DI' : '4. Result'}
               </button>
             ))}
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="rounded border px-2 py-2" style={{ borderColor: '#58C4DD44' }}>
-            <div className="font-mono-num text-[9.5px] text-[#58C4DD]">u (diff)</div>
+          <div className={`rounded border px-2 py-2 transition-all ${step === 1 ? 'anim-term-pop' : ''}`} style={{ borderColor: '#58C4DD66' }}>
+            <div className="text-[10px] text-[#58C4DD]"><KaTeXBlock math={'u \\;(\\text{diff})'} throttleMs={0} /></div>
             <KaTeXBlock math={`\\textcolor{#58C4DD}{${ex.uLatex}}`} throttleMs={0} />
           </div>
-          <div className="rounded border px-2 py-2" style={{ borderColor: '#F4D03F44' }}>
-            <div className="font-mono-num text-[9.5px] text-[#F4D03F]">dv (int)</div>
+          <div className={`rounded border px-2 py-2 transition-all ${step === 1 ? 'anim-term-pop' : ''}`} style={{ borderColor: '#F4D03F66' }}>
+            <div className="text-[10px] text-[#F4D03F]"><KaTeXBlock math={'dv \\;(\\text{int})'} throttleMs={0} /></div>
             <KaTeXBlock math={`\\textcolor{#F4D03F}{${ex.dvLatex}}`} throttleMs={0} />
           </div>
           <div
-            className="rounded border px-2 py-2 transition-opacity"
-            style={{ borderColor: '#83C16744', opacity: step >= 2 ? 1 : 0.25 }}
+            className={`rounded border px-2 py-2 transition-all ${step === 2 ? 'anim-term-pop' : ''}`}
+            style={{ borderColor: '#83C16766', opacity: step >= 2 ? 1 : 0.22 }}
           >
-            <div className="font-mono-num text-[9.5px] text-[#83C167]">du</div>
+            <div className="text-[10px] text-[#83C167]"><KaTeXBlock math={'du'} throttleMs={0} /></div>
             <KaTeXBlock math={`\\textcolor{#83C167}{${ex.duLatex}}`} throttleMs={0} />
           </div>
           <div
-            className="rounded border px-2 py-2 transition-opacity"
-            style={{ borderColor: '#FC625544', opacity: step >= 2 ? 1 : 0.25 }}
+            className={`rounded border px-2 py-2 transition-all ${step === 2 ? 'anim-term-pop' : ''}`}
+            style={{ borderColor: '#FC625566', opacity: step >= 2 ? 1 : 0.22 }}
           >
-            <div className="font-mono-num text-[9.5px] text-[#FC6255]">v</div>
+            <div className="text-[10px] text-[#FC6255]"><KaTeXBlock math={'v'} throttleMs={0} /></div>
             <KaTeXBlock math={`\\textcolor{#FC6255}{${ex.vLatex}}`} throttleMs={0} />
           </div>
         </div>
 
-        {step >= 3 && (
-          <div className="rounded border px-3 py-2 text-center" style={{ borderColor: '#1f1f1f' }}>
+        {step >= 4 && (
+          <div className="rounded border px-3 py-2 text-center anim-term-pop" style={{ borderColor: '#242424', backgroundColor: '#060606' }}>
             <KaTeXBlock math={ex.resultLatex} displayMode throttleMs={0} />
-            <p className="text-[11.5px] text-[#888888] mt-1">{ex.liateNote}</p>
+            <p className="text-[11.5px] text-[#9a9a9a] mt-1">
+              <MathText text={ex.liateNote} />
+            </p>
           </div>
         )}
       </div>
 
       {/* Plot + Tabular DI Table */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] min-h-[260px]">
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_236px] min-h-[260px]">
         <PlotCanvas2D
           initialScale={46}
           initialOffset={[1.2, 0]}
           legendItems={[
-            { label: 'Integrand f(x)', style: 'sky' },
-            { label: 'Antiderivative F(x)', style: 'emerald' },
+            { label: 'Integrand f(x)', latex: 'f(x)', style: 'sky' },
+            { label: 'Antiderivative F(x)', latex: 'F(x)', style: 'emerald' },
           ]}
           draw={({ ctx, width, toScreen, toWorld }) => {
             const [wxMin] = toWorld(0, 0)
@@ -208,24 +251,50 @@ const IntegrationTechniquesCanvas: React.FC = () => {
           className="border-t md:border-t-0 md:border-l p-3 space-y-2"
           style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
         >
-          <div className="font-mono-num text-[9.5px] text-[#666666]">
+          <div className="text-[11px] font-medium text-[#808080]">
             DI Tabular Method
           </div>
-          <div className="space-y-1">
+          <div className="relative space-y-1.5">
+            {ex.rows.length >= 2 && step >= 3 && (
+              <svg
+                viewBox={`0 0 200 ${ex.rows.length * 40}`}
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                preserveAspectRatio="none"
+              >
+                {ex.rows.slice(0, -1).map((_, i) => (
+                  <line
+                    key={`di-diag-${i}`}
+                    x1="100"
+                    y1={i * 40 + 20}
+                    x2="162"
+                    y2={(i + 1) * 40 + 20}
+                    stroke={i % 2 === 0 ? '#83C167' : '#FC6255'}
+                    strokeWidth="1.6"
+                    strokeOpacity="0.65"
+                    className="anim-edge-draw"
+                    style={{ '--edge-len': '80' } as React.CSSProperties}
+                  />
+                ))}
+              </svg>
+            )}
             {ex.rows.map((r, i) => (
               <div
                 key={i}
-                className="grid grid-cols-3 text-center py-1.5 rounded border text-[12px]"
-                style={{ borderColor: '#1a1a1a' }}
+                className="relative grid grid-cols-3 text-center py-1.5 rounded border text-[12px] bg-[#060606]/90"
+                style={{
+                  borderColor: step >= 3 ? '#2e2e2e' : '#1a1a1a',
+                  opacity: step >= 3 || i === 0 ? 1 : 0.35,
+                  transition: 'opacity 220ms ease',
+                }}
               >
-                <span className="font-mono-num text-[#a3a3a3]">{r.sign}</span>
+                <span className="text-[#a3a3a3] font-medium">{r.sign}</span>
                 <KaTeXBlock math={`\\textcolor{#58C4DD}{${r.u}}`} throttleMs={0} />
                 <KaTeXBlock math={`\\textcolor{#F4D03F}{${r.dv}}`} throttleMs={0} />
               </div>
             ))}
           </div>
-          <p className="text-[10.5px] text-[#666666] leading-snug">
-            Multiply diagonally with alternating signs until D reaches 0.
+          <p className="text-[11px] text-[#737373] leading-snug">
+            <MathText text="Multiply diagonally with alternating signs until $D$ reaches $0$." />
           </p>
         </div>
       </div>
@@ -256,12 +325,12 @@ const IntegrationTechniquesControls: React.FC = () => {
         <div className="font-mono-num text-[10px] text-[#666666]">
           LIATE Priority Rule for u
         </div>
-        <div className="text-[12px] text-[#a3a3a3] space-y-0.5">
-          <div><strong className="text-white">L</strong> — Logarithmic (ln x, log x)</div>
-          <div><strong className="text-white">I</strong> — Inverse trig (arctan x, arcsin x)</div>
-          <div><strong className="text-white">A</strong> — Algebraic (x, x², polynomials)</div>
-          <div><strong className="text-white">T</strong> — Trigonometric (sin x, cos x)</div>
-          <div><strong className="text-white">E</strong> — Exponential (eˣ, 2ˣ)</div>
+        <div className="text-[11.5px] text-[#a3a3a3] space-y-1">
+          <div><strong className="text-white">L</strong> — <MathText text="Logarithmic (ln x, log x)" /></div>
+          <div><strong className="text-white">I</strong> — <MathText text="Inverse trig (arctan x, arcsin x)" /></div>
+          <div><strong className="text-white">A</strong> — <MathText text="Algebraic (x, x², polynomials)" /></div>
+          <div><strong className="text-white">T</strong> — <MathText text="Trigonometric (sin x, cos x)" /></div>
+          <div><strong className="text-white">E</strong> — <MathText text="Exponential (eˣ, 2ˣ)" /></div>
         </div>
       </div>
     </div>

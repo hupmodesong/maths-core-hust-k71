@@ -8,6 +8,8 @@ import {
   type Matrix,
 } from '../../math/linearAlgebra'
 import { fmtNum } from '../../math/constants'
+import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 import { ScrubbableNumberInput } from './ScrubbableNumberInput'
 
 interface MatrixEditorProps {
@@ -51,16 +53,16 @@ export const MatrixEditor: React.FC<MatrixEditorProps> = ({
     >
       <div className="flex items-center justify-between">
         <span
-          className="font-mono-num text-[10px]"
+          className="text-[11px]"
           style={{ color: 'var(--fg-secondary)' }}
         >
-          {title}
+          <MathText text={title} />
         </span>
         <span
-          className="font-mono-num text-[10px]"
+          className="text-[10.5px]"
           style={{ color: 'var(--fg-muted)' }}
         >
-          {n}×{n}
+          <KaTeXBlock math={`${n}\\times ${n}`} throttleMs={0} />
         </span>
       </div>
 
@@ -85,51 +87,61 @@ export const MatrixEditor: React.FC<MatrixEditorProps> = ({
 
       {/* Live Invariants Readout */}
       <div
-        className="grid grid-cols-4 gap-1 pt-1.5 border-t font-mono-num text-[10px]"
+        className="grid grid-cols-2 gap-x-2 gap-y-1 pt-1.5 border-t text-[10.5px]"
         style={{ borderColor: 'var(--border-grid)' }}
       >
-        <div>
-          <span style={{ color: 'var(--fg-muted)' }}>det </span>
-          <span>{fmtNum(stats.det, 2)}</span>
+        <div className="flex items-center justify-between gap-1">
+          <span style={{ color: 'var(--fg-muted)' }}>
+            <KaTeXBlock math={'\\det'} throttleMs={0} />
+          </span>
+          <span className="font-mono-num">{fmtNum(stats.det, 2)}</span>
         </div>
-        <div>
-          <span style={{ color: 'var(--fg-muted)' }}>tr </span>
-          <span>{fmtNum(stats.tr, 2)}</span>
+        <div className="flex items-center justify-between gap-1">
+          <span style={{ color: 'var(--fg-muted)' }}>
+            <KaTeXBlock math={'\\operatorname{tr}'} throttleMs={0} />
+          </span>
+          <span className="font-mono-num">{fmtNum(stats.tr, 2)}</span>
         </div>
-        <div>
-          <span style={{ color: 'var(--fg-muted)' }}>rank </span>
-          <span>{stats.r.rank}</span>
+        <div className="flex items-center justify-between gap-1">
+          <span style={{ color: 'var(--fg-muted)' }}>
+            <KaTeXBlock math={'\\operatorname{rank}'} throttleMs={0} />
+          </span>
+          <span className="font-mono-num">{stats.r.rank}</span>
         </div>
-        <div>
-          <span style={{ color: 'var(--fg-muted)' }}>null </span>
-          <span>{stats.r.nullity}</span>
+        <div className="flex items-center justify-between gap-1">
+          <span style={{ color: 'var(--fg-muted)' }}>
+            <KaTeXBlock math={'\\operatorname{null}'} throttleMs={0} />
+          </span>
+          <span className="font-mono-num">{stats.r.nullity}</span>
         </div>
       </div>
 
       {showEigen && stats.eig2 && (
         <div
-          className="pt-1.5 border-t text-[10px] font-mono-num space-y-0.5"
+          className="pt-1.5 border-t text-[10.5px] space-y-0.5"
           style={{ borderColor: 'var(--border-grid)' }}
         >
           <div style={{ color: 'var(--fg-secondary)' }}>
-            {stats.eig2.summary}
+            <MathText text={stats.eig2.summary} />
           </div>
-          <div>
-            λ ={' '}
-            {stats.eig2.eigenvalues
-              .map((ev) =>
-                Math.abs(ev.im) < 1e-6
-                  ? fmtNum(ev.re, 2)
-                  : `${fmtNum(ev.re, 2)}${ev.im >= 0 ? '+' : ''}${fmtNum(ev.im, 2)}i`,
-              )
-              .join(', ')}
+          <div className="overflow-x-auto">
+            <KaTeXBlock
+              math={`\\lambda = ${stats.eig2.eigenvalues
+                .map((ev) =>
+                  Math.abs(ev.im) < 1e-6
+                    ? fmtNum(ev.re, 2)
+                    : `${fmtNum(ev.re, 2)}${ev.im >= 0 ? '+' : ''}${fmtNum(ev.im, 2)}i`,
+                )
+                .join(',\\; ')}`}
+              throttleMs={0}
+            />
           </div>
         </div>
       )}
 
       {showEigen && stats.eig3 && (
         <div
-          className="pt-1.5 border-t text-[10px] font-mono-num space-y-0.5"
+          className="pt-1.5 border-t text-[10.5px] space-y-0.5"
           style={{ borderColor: 'var(--border-grid)' }}
         >
           <div style={{ color: 'var(--fg-secondary)' }}>
@@ -137,15 +149,17 @@ export const MatrixEditor: React.FC<MatrixEditorProps> = ({
               ? 'All 3 real eigenvalues'
               : '1 real + complex conjugate pair'}
           </div>
-          <div>
-            λ ={' '}
-            {stats.eig3.eigenvalues
-              .map((ev) =>
-                Math.abs(ev.im) < 1e-5
-                  ? fmtNum(ev.re, 2)
-                  : `${fmtNum(ev.re, 2)}${ev.im >= 0 ? '+' : ''}${fmtNum(ev.im, 2)}i`,
-              )
-              .join(', ')}
+          <div className="overflow-x-auto">
+            <KaTeXBlock
+              math={`\\lambda = ${stats.eig3.eigenvalues
+                .map((ev) =>
+                  Math.abs(ev.im) < 1e-5
+                    ? fmtNum(ev.re, 2)
+                    : `${fmtNum(ev.re, 2)}${ev.im >= 0 ? '+' : ''}${fmtNum(ev.im, 2)}i`,
+                )
+                .join(',\\; ')}`}
+              throttleMs={0}
+            />
           </div>
         </div>
       )}

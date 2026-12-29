@@ -19,6 +19,7 @@ import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practice
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
+import { MathText } from '../common/MathText'
 
 export const TopCourseBar: React.FC = () => {
   const {
@@ -103,12 +104,12 @@ export const TopCourseBar: React.FC = () => {
 
   const goPrev = () => {
     if (!prevModule) return
-    selectCourse(prevModule.courseCode, prevModule.id)
+    selectCourse(prevModule.courseCode, prevModule.id, 'backward')
   }
 
   const goNext = () => {
     if (!nextModule) return
-    selectCourse(nextModule.courseCode, nextModule.id)
+    selectCourse(nextModule.courseCode, nextModule.id, 'forward')
   }
 
   useEffect(() => {
@@ -235,7 +236,7 @@ export const TopCourseBar: React.FC = () => {
               </>
             )}
             <h1 className="text-[12.5px] text-white font-semibold truncate">
-              {activeModule.title}
+              <MathText text={activeModule.title} />
             </h1>
           </div>
         )}

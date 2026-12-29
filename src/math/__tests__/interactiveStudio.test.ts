@@ -333,5 +333,34 @@ describe('Interactive Studio overhaul', () => {
     useAppStore.setState({ viewMode: 'sandbox', navHistory: [] })
     useAppStore.getState().goBack()
     expect(useAppStore.getState().viewMode).toBe('overview')
+    expect(useAppStore.getState().lastNavDirection).toBe('backward')
+
+    // Forward/backward direction flags track lesson arrows cleanly
+    useAppStore.getState().selectCourse('MI1111E', 'derivative-geometry', 'forward')
+    expect(useAppStore.getState().lastNavDirection).toBe('forward')
+    useAppStore.getState().selectCourse('MI1111E', 'limits-epsilon-delta', 'backward')
+    expect(useAppStore.getState().lastNavDirection).toBe('backward')
+  })
+
+  it('includes Leibniz construction story packs and auto-verified challenges', () => {
+    const lbHigher = INTERACTIVE_PACKS['leibniz-higher-derivatives']
+    expect(lbHigher).toBeDefined()
+    expect(lbHigher.storySteps?.length ?? 0).toBeGreaterThanOrEqual(4)
+    expect(lbHigher.challenges?.length).toBeGreaterThanOrEqual(1)
+    const ch1 = lbHigher.challenges![0]
+    ch1.setup?.()
+    expect(ch1.check().passed).toBe(false)
+    ch1.solve?.()
+    expect(ch1.check().passed).toBe(true)
+
+    const lbInt = INTERACTIVE_PACKS['leibniz-integral-rule']
+    expect(lbInt).toBeDefined()
+    expect(lbInt.storySteps?.length ?? 0).toBeGreaterThanOrEqual(4)
+    expect(lbInt.challenges?.length).toBeGreaterThanOrEqual(1)
+    const ch2 = lbInt.challenges![0]
+    ch2.setup?.()
+    expect(ch2.check().passed).toBe(false)
+    ch2.solve?.()
+    expect(ch2.check().passed).toBe(true)
   })
 })

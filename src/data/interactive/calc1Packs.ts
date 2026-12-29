@@ -11,6 +11,7 @@ import { useTaylorStore } from '../../modules/calculus-core/TaylorMaclaurinModul
 import { useMvtStore } from '../../modules/calculus-core/MvtCurveSketchingModule'
 import { useInfStore } from '../../modules/calculus-core/InfinitesimalsLimitsModule'
 import { useIftStore } from '../../modules/calculus-core/ImplicitFunctionTheoremModule'
+import { useLeibnizStore } from '../../modules/calculus-core/LeibnizHigherDerivativesModule'
 
 function limPasses(): { passed: boolean; L: number; eps: number; delta: number } {
   const st = useLimStore.getState()
@@ -633,6 +634,149 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           vi: 'Khi ∂F/∂y ≠ 0, phóng to quanh điểm trên F(x, y) = 0 cho ta một đồ thị hàm trơn y = g(x).',
         },
         applyState: () => useIftStore.getState().setPreset('circle'),
+      },
+    ],
+  },
+
+  'leibniz-higher-derivatives': {
+    subscribe: (listener) => useLeibnizStore.subscribe(listener),
+    liveNarration: () => {
+      const { uId, n, builtLevel } = useLeibnizStore.getState()
+      const deg = uId === 'x3' ? 3 : uId === 'x2' ? 2 : 1
+      const alive = Math.min(builtLevel, deg) + 1
+      return {
+        en: `At level ${builtLevel}/${n}: ${alive} surviving term${alive === 1 ? '' : 's'} (derivatives of u past order ${deg} vanish to 0).`,
+        vi: `Ở cấp ${builtLevel}/${n}: còn ${alive} hạng tử khác 0 (đạo hàm của u vượt bậc ${deg} đều bằng 0).`,
+      }
+    },
+    storySteps: [
+      {
+        id: 'lb-st-1',
+        title: { en: '1. First split (Product Rule)', vi: '1. Tách lần 1 (Quy tắc tích)' },
+        body: {
+          en: 'Differentiating u·v sends one blue arrow left (u′v) and one gold arrow right (uv′).',
+          vi: 'Đạo hàm u·v tách ra nhánh xanh bên trái (u′v) và nhánh vàng bên phải (uv′).',
+        },
+        applyState: () =>
+          useLeibnizStore.getState().setField({
+            uId: 'x2',
+            vId: 'sin',
+            n: 3,
+            builtLevel: 1,
+            animPhase: 'split',
+            phaseProgress: 0,
+            isPlaying: false,
+            viewTab: 'construct',
+            activeTermK: null,
+          }),
+      },
+      {
+        id: 'lb-st-2',
+        title: { en: '2. Path collision → Pascal 2', vi: '2. Gộp nhánh → hệ số 2' },
+        highlightTermId: 'lb-b',
+        body: {
+          en: 'Differentiating a second time merges two routes into u′v′, creating the binomial weight 1 + 1 = 2!',
+          vi: 'Đạo hàm lần 2 khiến hai nhánh đổ chung vào u′v′, tạo hệ số nhị thức 1 + 1 = 2!',
+        },
+        applyState: () =>
+          useLeibnizStore.getState().setField({
+            uId: 'x2',
+            vId: 'sin',
+            n: 3,
+            builtLevel: 2,
+            animPhase: 'merge',
+            phaseProgress: 0,
+            isPlaying: false,
+            viewTab: 'construct',
+            activeTermK: 1,
+          }),
+      },
+      {
+        id: 'lb-st-3',
+        title: { en: '3. Polynomial truncation', vi: '3. Cắt cụt đa thức' },
+        highlightTermId: 'lb-u',
+        body: {
+          en: 'At n = 3 for u = x², the leftmost branch hits u‴ = 0 and disappears — only 3 terms survive.',
+          vi: 'Tới n = 3 với u = x², nhánh trái cùng chạm u‴ = 0 nên bị gạch bỏ — chỉ còn 3 hạng tử.',
+        },
+        applyState: () =>
+          useLeibnizStore.getState().setField({
+            uId: 'x2',
+            vId: 'sin',
+            n: 3,
+            builtLevel: 3,
+            animPhase: 'idle',
+            phaseProgress: 1,
+            isPlaying: false,
+            viewTab: 'construct',
+            activeTermK: null,
+          }),
+      },
+      {
+        id: 'lb-st-4',
+        title: { en: '4. Concrete substitution', vi: '4. Thế hàm cụ thể' },
+        body: {
+          en: 'Substitute u = x² and v = sin x to read the finished expansion immediately in exact KaTeX.',
+          vi: 'Thay trực tiếp u = x² và v = sin x để đọc ngay khai triển hoàn chỉnh.',
+        },
+        applyState: () =>
+          useLeibnizStore.getState().setField({
+            showConcrete: true,
+            builtLevel: 3,
+            n: 3,
+            viewTab: 'construct',
+            animPhase: 'idle',
+            phaseProgress: 1,
+            isPlaying: false,
+          }),
+      },
+    ],
+    challenges: [
+      {
+        id: 'ch-leibniz-cubic',
+        title: { en: 'Build the cubic truncation', vi: 'Tạo phép cắt cụt bậc 3' },
+        goal: {
+          en: 'Select u(x) = x³ and step to level n = 4 so k = 4 vanishes while 4 terms survive.',
+          vi: 'Chọn u(x) = x³ và tăng lên cấp n = 4 để hạng tử k = 4 biến mất, còn lại 4 hạng tử.',
+        },
+        hint: {
+          en: 'Click x³ in Slot u(x), set target order n = 4, and step to level 4.',
+          vi: 'Chọn x³ ở ô u(x), đặt bậc n = 4 rồi bấm Tiếp tới cấp 4.',
+        },
+        setup: () =>
+          useLeibnizStore.getState().setField({
+            uId: 'x2',
+            vId: 'exp',
+            n: 4,
+            builtLevel: 2,
+            isPlaying: false,
+            animPhase: 'idle',
+            phaseProgress: 1,
+            viewTab: 'construct',
+          }),
+        check: () => {
+          const st = useLeibnizStore.getState()
+          const passed = st.uId === 'x3' && st.builtLevel >= 4 && st.n >= 4
+          const prog = (st.uId === 'x3' ? 0.5 : 0) + Math.min(0.5, (st.builtLevel / 4) * 0.5)
+          return {
+            passed,
+            progress: prog,
+            status: passed
+              ? { en: 'Perfect! u⁽⁴⁾ = 0 cuts off the 5th term.', vi: 'Chính xác! u⁽⁴⁾ = 0 cắt bỏ hạng tử thứ 5.' }
+              : { en: `u = ${st.uId}, level = ${st.builtLevel}/4`, vi: `u = ${st.uId}, cấp = ${st.builtLevel}/4` },
+          }
+        },
+        solve: () =>
+          useLeibnizStore.getState().setField({
+            uId: 'x3',
+            vId: 'exp',
+            n: 4,
+            builtLevel: 4,
+            animPhase: 'merge',
+            phaseProgress: 0,
+            isPlaying: false,
+            viewTab: 'construct',
+          }),
       },
     ],
   },

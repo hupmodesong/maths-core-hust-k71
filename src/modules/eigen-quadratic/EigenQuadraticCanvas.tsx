@@ -9,6 +9,7 @@ import {
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D } from '../../components/primitives/canvasAnnotations'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 import { useEigenQuadStore } from './store'
 import { useAppStore } from '../../store/useAppStore'
 
@@ -117,9 +118,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
       ctx.lineTo(sx2, sy2)
       ctx.stroke()
       const [lx, ly] = toScreen(v[0] * 2.0, v[1] * 2.0)
-      ctx.fillStyle = color
-      ctx.font = '11px "JetBrains Mono", monospace'
-      ctx.fillText(label, lx + 4, ly - 4)
+      drawMathCanvasText(ctx, label, lx + 4, ly - 6, color, { fontSize: 12 })
     }
 
     drawAxis(qf.v1, `v₁ (${fmtNum(qf.lambda1, 2)})`, theme.amber)
@@ -245,11 +244,8 @@ export const EigenQuadraticCanvas: React.FC = () => {
                   ctx.moveTo(ox, oy)
                   ctx.lineTo(vx, vy)
                   ctx.stroke()
-                  ctx.fillStyle = theme.amber
-                  ctx.font = '11px "JetBrains Mono", monospace'
-                  ctx.fillText('u', ux + 6, uy - 6)
-                  ctx.fillStyle = theme.emerald
-                  ctx.fillText('v', vx + 6, vy - 6)
+                  drawMathCanvasText(ctx, 'u', ux + 6, uy - 6, theme.amber, { fontSize: 12.5 })
+                  drawMathCanvasText(ctx, 'v', vx + 6, vy - 6, theme.emerald, { fontSize: 12.5 })
                 }
               }}
               initialScale={52}

@@ -10,6 +10,7 @@ import { UI_TEXT, pickText } from '../../data/i18n'
 import { getGlossaryMeaning } from '../../data/viTranslations'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 interface FormulaAnatomyBarProps {
   module: MathModuleContract
@@ -57,7 +58,7 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
 
   return (
     <section
-      className="relative px-3 sm:px-4 py-1.5 border-b shrink-0 bg-black"
+      className="relative px-3 sm:px-4 py-2 border-b shrink-0 bg-gradient-to-b from-[#070707] to-black"
       style={{ borderColor: '#1a1a1a' }}
       onMouseLeave={() => setHoveredTermId(null)}
     >
@@ -129,7 +130,7 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
       {activeTerm && (
         <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-30 w-[min(calc(100%-24px),36rem)] flex justify-center">
           <div
-            className="rounded-md border px-3 py-1.5 text-[11.5px] leading-snug text-[#d4d4d4] shadow-xl text-center backdrop-blur-md"
+            className="rounded-md border px-3 py-1.5 text-[11.5px] leading-snug text-[#d4d4d4] shadow-xl text-center backdrop-blur-md anim-panel-reveal"
             style={{
               backgroundColor: 'rgba(6, 6, 6, 0.94)',
               borderColor: `${MANIM_HEX[activeTerm.color]}66`,
@@ -139,12 +140,14 @@ export const FormulaAnatomyBar: React.FC<FormulaAnatomyBarProps> = ({ module }) 
               className="mr-1.5"
               style={{ color: MANIM_HEX[activeTerm.color] }}
             >
-              {activeTerm.label}:
+              <MathText text={activeTerm.label} />:
             </strong>
-            <span>{getGlossaryMeaning(activeTerm.label, activeTerm.meaning, language)}</span>
+            <span>
+              <MathText text={getGlossaryMeaning(activeTerm.label, activeTerm.meaning, language)} />
+            </span>
             {activeTerm.visualHint && (
               <span className="text-[#a3a3a3] ml-1.5">
-                — {activeTerm.visualHint}
+                — <MathText text={activeTerm.visualHint} />
               </span>
             )}
           </div>

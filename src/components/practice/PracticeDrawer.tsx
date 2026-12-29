@@ -7,18 +7,19 @@ import { gradePracticeAnswer } from '../../math/practiceGrader'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 interface PracticeDrawerProps {
   module: MathModuleContract
 }
 
 const INPUT_CHIPS = [
-  { label: 'π', value: 'pi' },
-  { label: '√()', value: 'sqrt()' },
-  { label: 'eˣ', value: 'exp(x)' },
-  { label: 'ln()', value: 'log()' },
-  { label: 'sin', value: 'sin(x)' },
-  { label: '1/2', value: '1/2' },
+  { id: 'pi', latex: '\\pi', value: 'pi' },
+  { id: 'sqrt', latex: '\\sqrt{\\;\\;}', value: 'sqrt()' },
+  { id: 'exp', latex: 'e^x', value: 'exp(x)' },
+  { id: 'ln', latex: '\\ln', value: 'log()' },
+  { id: 'sin', latex: '\\sin x', value: 'sin(x)' },
+  { id: 'half', latex: '\\tfrac{1}{2}', value: '1/2' },
 ]
 
 export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
@@ -205,7 +206,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                   )}
                 </div>
                 <p className="text-[12.5px] leading-relaxed text-[#e5e5e5]">
-                  {activeProblem.promptText}
+                  <MathText text={activeProblem.promptText} />
                 </p>
                 {activeProblem.promptLatex && (
                   <div className="overflow-x-auto py-1 text-[0.95em]">
@@ -237,7 +238,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                           {opt.latex ? (
                             <KaTeXBlock math={opt.latex} throttleMs={0} />
                           ) : (
-                            opt.label
+                            <MathText text={opt.label} />
                           )}
                         </div>
                       </button>
@@ -260,12 +261,12 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                   <div className="flex flex-wrap gap-1">
                     {INPUT_CHIPS.map((c) => (
                       <button
-                        key={c.label}
+                        key={c.id}
                         type="button"
                         onClick={() => setAnswer((a) => `${a}${c.value}`)}
-                        className="px-1.5 py-0.5 rounded border border-[#222222] bg-[#0a0a0a] font-mono-num text-[10px] text-[#b3b3b3] hover:text-white cursor-pointer"
+                        className="px-2 py-0.5 rounded border border-[#222222] bg-[#0a0a0a] text-[10.5px] text-[#d4d4d4] hover:text-white hover:border-[#444444] cursor-pointer transition-colors"
                       >
-                        {c.label}
+                        <KaTeXBlock math={c.latex} throttleMs={0} />
                       </button>
                     ))}
                   </div>
@@ -332,7 +333,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                       <span className="font-mono-num text-[10px] text-[#f4d03f] mr-1.5">
                         {pickText(UI_TEXT.hint, language)} {i + 1}:
                       </span>
-                      {h}
+                      <MathText text={h} />
                     </div>
                   ))}
                 </div>
@@ -348,7 +349,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                     <KaTeXBlock math={activeProblem.solutionLatex} displayMode throttleMs={0} />
                   </div>
                   <p className="text-[11.5px] text-[#c4c4c4] leading-relaxed">
-                    {activeProblem.solutionText}
+                    <MathText text={activeProblem.solutionText} />
                   </p>
                 </div>
               )}

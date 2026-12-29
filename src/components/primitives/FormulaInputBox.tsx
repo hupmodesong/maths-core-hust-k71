@@ -4,6 +4,7 @@ import { exprToLatex } from '../../math/calculus'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 interface FormulaInputBoxProps {
   label: string
@@ -15,14 +16,14 @@ interface FormulaInputBoxProps {
 }
 
 const MATH_CHIPS = [
-  { label: 'sin', insert: 'sin(V)' },
-  { label: 'cos', insert: 'cos(V)' },
-  { label: 'eˣ', insert: 'exp(V)' },
-  { label: 'ln', insert: 'log(V)' },
-  { label: '√', insert: 'sqrt(V)' },
-  { label: '|x|', insert: 'abs(V)' },
-  { label: 'π', insert: 'pi' },
-  { label: 'x²', insert: 'V^2' },
+  { id: 'sin', latex: '\\sin', insert: 'sin(V)' },
+  { id: 'cos', latex: '\\cos', insert: 'cos(V)' },
+  { id: 'exp', latex: 'e^{V}', insert: 'exp(V)' },
+  { id: 'ln', latex: '\\ln', insert: 'log(V)' },
+  { id: 'sqrt', latex: '\\sqrt{\\;\\;}', insert: 'sqrt(V)' },
+  { id: 'abs', latex: '|V|', insert: 'abs(V)' },
+  { id: 'pi', latex: '\\pi', insert: 'pi' },
+  { id: 'sq', latex: 'V^2', insert: 'V^2' },
 ]
 
 export const FormulaInputBox: React.FC<FormulaInputBoxProps> = ({
@@ -61,7 +62,9 @@ export const FormulaInputBox: React.FC<FormulaInputBoxProps> = ({
       style={{ borderColor: '#1a1a1a' }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[#808080] truncate">{cleanLabel}</span>
+        <span className="text-[11px] text-[#808080] truncate">
+          <MathText text={cleanLabel} />
+        </span>
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
@@ -95,12 +98,12 @@ export const FormulaInputBox: React.FC<FormulaInputBoxProps> = ({
           <div className="flex flex-wrap gap-1">
             {MATH_CHIPS.map((chip) => (
               <button
-                key={chip.label}
+                key={chip.id}
                 type="button"
                 onClick={() => handleInsertChip(chip.insert)}
-                className="px-1.5 py-0.5 rounded border border-[#242424] bg-[#090909] font-mono-num text-[9.5px] text-[#c4c4c4] hover:text-white hover:border-[#58c4dd66] cursor-pointer transition-colors"
+                className="px-1.5 py-0.5 rounded border border-[#242424] bg-[#090909] text-[10.5px] text-[#e5e5e5] hover:text-white hover:border-[#58c4dd66] cursor-pointer transition-colors"
               >
-                {chip.label === '|x|' ? `|${primaryVar}|` : chip.label === 'x²' ? `${primaryVar}²` : chip.label}
+                <KaTeXBlock math={chip.latex.replace(/V/g, primaryVar)} throttleMs={0} />
               </button>
             ))}
           </div>

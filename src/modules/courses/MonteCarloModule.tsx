@@ -7,6 +7,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawCanvasTag } from '../../components/primitives/canvasAnnotations'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 
 interface McState {
   samples: number
@@ -115,9 +116,9 @@ const McCanvas: React.FC = () => {
         })
         ctx.stroke()
 
-        ctx.fillStyle = theme.secondary
-        ctx.font = '10px "JetBrains Mono", monospace'
-        ctx.fillText('Convergence π̂ → π  (O(1/√N))', gx, gy - 8)
+        drawMathCanvasText(ctx, 'Convergence  π̂ → π  (O(1/√N))', gx, gy - 10, theme.secondary, {
+          fontSize: 11.5,
+        })
         drawCanvasTag(ctx, ox + 6, oy + boxSize + 14, '4 × (Green / Total) → π', theme.bg, theme.emerald)
       }}
     />

@@ -5,6 +5,7 @@ import { getMaterialsForCourse } from '../../data/materials'
 import { getFormulaAnatomyForModule } from '../../data/formulaAnatomies'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 type SheetLayout = '2col' | '1col'
 type SheetFontSize = 'sm' | 'md' | 'lg'
@@ -516,7 +517,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <h3 className="text-[1.02em] font-semibold leading-snug text-white">
-                            {mod.title}
+                            <MathText text={mod.title} />
                           </h3>
                         </div>
                         {mod.courseCode !== course.code && (
@@ -528,7 +529,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
 
                       {sections.notes && (
                         <p className="text-[0.9em] leading-snug text-[#a3a3a3]">
-                          {mod.beginnerSummary}
+                          <MathText text={mod.beginnerSummary} />
                         </p>
                       )}
 
@@ -552,7 +553,9 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                         <div className="space-y-1 pt-1 border-t border-[#1a1a1a]">
                           {mod.workedDerivations.map((w, wi) => (
                             <div key={wi} className="overflow-x-auto">
-                              <div className="font-mono-num text-[0.76em] text-[#808080]">{w.title}</div>
+                              <div className="text-[0.82em] text-[#808080]">
+                                <MathText text={w.title} />
+                              </div>
                               <KaTeXBlock math={w.latex} displayMode throttleMs={0} />
                             </div>
                           ))}
@@ -562,7 +565,9 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                       {sections.conditions && mod.hypotheses.length > 0 && (
                         <ul className="list-disc list-inside text-[0.86em] space-y-0.5 pt-0.5 text-[#a3a3a3]">
                           {mod.hypotheses.map((h, hi) => (
-                            <li key={hi}>{h}</li>
+                            <li key={hi}>
+                              <MathText text={h} />
+                            </li>
                           ))}
                         </ul>
                       )}
@@ -571,8 +576,10 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                         <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 pt-0.5 text-[0.84em] text-[#a3a3a3]">
                           {mod.glossary.map((g) => (
                             <span key={g.term}>
-                              <strong className="text-white">{g.term}:</strong>{' '}
-                              {g.plainEnglish}
+                              <strong className="text-white">
+                                <MathText text={g.term} />:
+                              </strong>{' '}
+                              <MathText text={g.plainEnglish} />
                             </span>
                           ))}
                         </div>

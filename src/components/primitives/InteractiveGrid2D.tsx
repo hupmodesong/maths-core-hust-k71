@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { Coordinates, Line, Mafs, MovablePoint, Polygon, Vector } from 'mafs'
 import { RotateCcw } from 'lucide-react'
+import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 interface InteractiveGrid2DProps {
   e1: [number, number]
@@ -17,7 +19,7 @@ interface InteractiveGrid2DProps {
   }[]
   showTransformedGrid?: boolean
   topLeftBanner?: React.ReactNode
-  hudItems?: { label: string; value: string; accent?: 'sky' | 'amber' | 'rose' | 'emerald' }[]
+  hudItems?: { label: string; latex?: string; value: string; accent?: 'sky' | 'amber' | 'rose' | 'emerald' }[]
 }
 
 export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
@@ -143,11 +145,17 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
               {hudItems.map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-2 font-mono-num text-[10px]"
+                  className="flex items-center justify-between gap-2.5 text-[10.5px]"
                 >
-                  <span style={{ color: 'var(--fg-secondary)' }}>{item.label}</span>
+                  <span style={{ color: 'var(--fg-secondary)' }}>
+                    {item.latex ? (
+                      <KaTeXBlock math={item.latex} throttleMs={0} />
+                    ) : (
+                      <MathText text={item.label} />
+                    )}
+                  </span>
                   <span
-                    className="font-semibold"
+                    className="font-mono-num font-semibold"
                     style={{
                       color: item.accent
                         ? `var(--hl-${item.accent})`

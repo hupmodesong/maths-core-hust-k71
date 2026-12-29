@@ -53,10 +53,34 @@ export const HeroMiniLab: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState<boolean>(() => !prefersReducedMotion())
 
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const [inView, setInView] = useState(true)
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden,
+  )
 
-  // Gentle auto-animation across all 3 tabs (pauses immediately on drag/click)
   useEffect(() => {
-    if (!isPlaying) return
+    const onVis = () => setPageVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting))
+      },
+      { threshold: 0.1 },
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  // Gentle auto-animation across all 3 tabs (pauses immediately on drag/click, hidden tab, or offscreen)
+  useEffect(() => {
+    if (!isPlaying || !inView || !pageVisible) return
     if (tab === 'fourier') {
       const timer = window.setInterval(() => {
         setHarmonics((prev) => (prev >= 15 ? 1 : prev + 1))
@@ -81,7 +105,7 @@ export const HeroMiniLab: React.FC = () => {
     }
     rafId = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(rafId)
-  }, [isPlaying, tab])
+  }, [isPlaying, tab, inView, pageVisible])
 
   const resetCurrent = () => {
     setIsPlaying(false)
@@ -271,7 +295,7 @@ export const HeroMiniLab: React.FC = () => {
   }
 
   return (
-    <div className="rounded-lg border border-[#1f1f1f] bg-[#050505] overflow-hidden flex flex-col">
+    <div ref={containerRef} className="rounded-lg border border-[#1f1f1f] bg-[#050505] overflow-hidden flex flex-col">
       {/* Header tabs */}
       <div className="h-9 px-2 border-b border-[#1a1a1a] bg-black flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto">
@@ -426,14 +450,28 @@ export const HeroMiniLab: React.FC = () => {
                 stroke="#000000"
                 strokeWidth={1.5}
               />
+              <rect
+                x={calcMap.toX(x0) - 34}
+                y={Math.max(4, calcMap.toY(calcStats.y) - 34)}
+                width={68}
+                height={20}
+                rx={4}
+                fill="rgba(0,0,0,0.88)"
+                stroke="#F4D03F55"
+                strokeWidth={1}
+              />
               <text
-                x={calcMap.toX(x0) + 10}
-                y={calcMap.toY(calcStats.y) - 10}
+                x={calcMap.toX(x0)}
+                y={Math.max(18, calcMap.toY(calcStats.y) - 20)}
+                textAnchor="middle"
                 fill="#F4D03F"
-                fontSize={11}
-                fontFamily="ui-monospace, SFMono-Regular, monospace"
+                fontSize={12}
+                fontStyle="italic"
+                fontFamily="'KaTeX_Math', 'STIX Two Text', Georgia, serif"
               >
-                {`x₀ = ${fmt(x0)}`}
+                <tspan>x</tspan>
+                <tspan fontSize={8.5} dy={2.5} fontStyle="normal" fontFamily="'KaTeX_Main', 'STIX Two Text', Georgia, serif">0</tspan>
+                <tspan dy={-2.5} fontStyle="normal" fontFamily="'KaTeX_Main', 'STIX Two Text', Georgia, serif">{` = ${fmt(x0)}`}</tspan>
               </text>
             </g>
           )}
@@ -545,9 +583,9 @@ export const HeroMiniLab: React.FC = () => {
                 x={laMap.toX(basis.ix) + 10}
                 y={laMap.toY(basis.iy) - 8}
                 fill="#83C167"
-                fontSize={12}
+                fontSize={14}
                 fontWeight={600}
-                fontFamily="ui-monospace, SFMono-Regular, monospace"
+                fontFamily="'KaTeX_Main', 'STIX Two Text', Georgia, serif"
               >
                 î
               </text>
@@ -580,9 +618,9 @@ export const HeroMiniLab: React.FC = () => {
                 x={laMap.toX(basis.jx) + 10}
                 y={laMap.toY(basis.jy) - 8}
                 fill="#FC6255"
-                fontSize={12}
+                fontSize={14}
                 fontWeight={600}
-                fontFamily="ui-monospace, SFMono-Regular, monospace"
+                fontFamily="'KaTeX_Main', 'STIX Two Text', Georgia, serif"
               >
                 ĵ
               </text>
@@ -650,8 +688,8 @@ export const HeroMiniLab: React.FC = () => {
                 x={fourierMap.toX(fourierData.peakX) + 8}
                 y={Math.max(14, fourierMap.toY(fourierData.peakY) - 6)}
                 fill="#F4D03F"
-                fontSize={10.5}
-                fontFamily="ui-monospace, SFMono-Regular, monospace"
+                fontSize={11.5}
+                fontFamily="'KaTeX_Main', 'STIX Two Text', Georgia, serif"
               >
                 {`peak ${fmt(fourierData.peakY)}`}
               </text>

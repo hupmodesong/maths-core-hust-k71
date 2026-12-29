@@ -8,6 +8,7 @@ import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { FormulaInputBox } from '../../components/primitives/FormulaInputBox'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D, drawCanvasTag, drawRightAngleMarker } from '../../components/primitives/canvasAnnotations'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 
 interface DerivState {
   tab: 'zoom' | 'power' | 'product' | 'chain'
@@ -107,12 +108,20 @@ const DerivCanvas: React.FC = () => {
     if (!playing) return
     let raf = 0
     let last = performance.now()
+    let phase = 0
     const tick = (now: number) => {
       const dt = Math.min(0.08, (now - last) / 1000)
       last = now
-      const cur = useDerivStore.getState().dx
-      const next = cur <= 0.025 ? 1.4 : Math.max(0.02, cur - dt * 0.45 * speed)
-      useDerivStore.getState().setVal('dx', Number(next.toFixed(3)))
+      const stNow = useDerivStore.getState()
+      if (stNow.tab === 'power' || stNow.tab === 'product') {
+        phase += dt * 1.35 * speed
+        const next = 0.03 + 0.42 * (0.5 - 0.5 * Math.cos(phase))
+        stNow.setVal('dx', Number(next.toFixed(3)))
+      } else {
+        const cur = stNow.dx
+        const next = cur <= 0.025 ? 1.4 : Math.max(0.02, cur - dt * 0.45 * speed)
+        stNow.setVal('dx', Number(next.toFixed(3)))
+      }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -170,7 +179,7 @@ const DerivCanvas: React.FC = () => {
         onToggle: () => setPlaying((p) => !p),
         speed,
         onCycleSpeed: () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5)),
-        label: 'h → 0',
+        label: st.tab === 'power' || st.tab === 'product' ? 'Sweep dx' : 'h → 0',
       }}
       probeReadout={
         st.tab === 'zoom'
@@ -366,9 +375,14 @@ const DerivCanvas: React.FC = () => {
           ctx.arc(px, yPos, 5.5, 0, Math.PI * 2)
           ctx.fill()
 
-          ctx.fillStyle = theme.fg
-          ctx.font = '11px "JetBrains Mono", monospace'
-          ctx.fillText(`${label} = ${fmtNum(val, 2)} (Δ=${fmtNum(dVal, 3)})`, padX, yPos - 14)
+          drawMathCanvasText(
+            ctx,
+            `${label} = ${fmtNum(val, 2)}  (Δ = ${fmtNum(dVal, 3)})`,
+            padX,
+            yPos - 14,
+            theme.fg,
+            { fontSize: 12 },
+          )
         }
 
         const u = st.p * st.x0

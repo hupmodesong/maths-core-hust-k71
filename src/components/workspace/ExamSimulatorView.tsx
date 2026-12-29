@@ -16,6 +16,7 @@ import { UI_TEXT, pickText } from '../../data/i18n'
 import { getModuleById } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 import {
   EXAM_PRESETS,
   buildExamSession,
@@ -31,12 +32,12 @@ import {
 type Stage = 'setup' | 'active' | 'results'
 
 const INPUT_CHIPS = [
-  { label: 'π', value: 'pi' },
-  { label: '√()', value: 'sqrt()' },
-  { label: 'eˣ', value: 'exp(x)' },
-  { label: 'ln()', value: 'log()' },
-  { label: 'sin', value: 'sin(x)' },
-  { label: '1/2', value: '1/2' },
+  { id: 'pi', latex: '\\pi', value: 'pi' },
+  { id: 'sqrt', latex: '\\sqrt{\\;\\;}', value: 'sqrt()' },
+  { id: 'exp', latex: 'e^x', value: 'exp(x)' },
+  { id: 'ln', latex: '\\ln', value: 'log()' },
+  { id: 'sin', latex: '\\sin x', value: 'sin(x)' },
+  { id: 'half', latex: '\\tfrac{1}{2}', value: '1/2' },
 ]
 
 export const ExamSimulatorView: React.FC = () => {
@@ -370,7 +371,7 @@ export const ExamSimulatorView: React.FC = () => {
                 </div>
 
                 <p className="text-[14px] text-[#e5e5e5] leading-relaxed">
-                  {activeProb.promptText}
+                  <MathText text={activeProb.promptText} />
                 </p>
 
                 {activeProb.promptLatex && (
@@ -406,7 +407,7 @@ export const ExamSimulatorView: React.FC = () => {
                             {opt.id}
                           </span>
                           <span className="text-[13px] text-white flex-1">
-                            {opt.latex ? <KaTeXBlock math={opt.latex} /> : opt.label}
+                            {opt.latex ? <KaTeXBlock math={opt.latex} /> : <MathText text={opt.label} />}
                           </span>
                         </button>
                       )
@@ -426,7 +427,7 @@ export const ExamSimulatorView: React.FC = () => {
                     <div className="flex flex-wrap gap-1">
                       {INPUT_CHIPS.map((ch) => (
                         <button
-                          key={ch.label}
+                          key={ch.id}
                           type="button"
                           onClick={() =>
                             setAnswers((a) => ({
@@ -434,9 +435,9 @@ export const ExamSimulatorView: React.FC = () => {
                               [activeProb.id]: (a[activeProb.id] ?? '') + ch.value,
                             }))
                           }
-                          className="h-6 px-2 rounded border border-[#242424] bg-[#0a0a0a] text-[11px] text-[#a3a3a3] hover:text-white cursor-pointer"
+                          className="h-6.5 px-2 rounded border border-[#242424] bg-[#0a0a0a] text-[11px] text-[#d4d4d4] hover:text-white hover:border-[#444444] cursor-pointer transition-colors"
                         >
-                          {ch.label}
+                          <KaTeXBlock math={ch.latex} throttleMs={0} />
                         </button>
                       ))}
                     </div>
@@ -609,7 +610,7 @@ export const ExamSimulatorView: React.FC = () => {
                           Q{i + 1}
                         </span>
                         <span className="text-[12.5px] text-white truncate">
-                          {item.problem.promptText}
+                          <MathText text={item.problem.promptText} />
                         </span>
                       </div>
                       <span className="font-mono-num text-[10.5px] text-[#737373] shrink-0">
@@ -620,15 +621,23 @@ export const ExamSimulatorView: React.FC = () => {
                     {open && (
                       <div className="px-4 py-3 border-t border-[#1a1a1a] bg-black space-y-2.5 text-[12px]">
                         <KaTeXBlock math={item.problem.promptLatex} displayMode />
-                        <div className="flex flex-wrap gap-4 font-mono-num text-[11px]">
+                        <div className="flex flex-wrap gap-4 text-[11.5px]">
                           <span className="text-[#a3a3a3]">
-                            Yours: <strong className="text-white">{item.userAnswer || '—'}</strong>
+                            Yours:{' '}
+                            <strong className="text-white">
+                              {item.userAnswer ? <MathText text={item.userAnswer} /> : '—'}
+                            </strong>
                           </span>
                           <span className="text-[#83C167]">
-                            Answer: <strong>{item.problem.expectedAnswer}</strong>
+                            Answer:{' '}
+                            <strong>
+                              <MathText text={item.problem.expectedAnswer} />
+                            </strong>
                           </span>
                         </div>
-                        <p className="text-[#a3a3a3] leading-relaxed">{item.problem.solutionText}</p>
+                        <p className="text-[#a3a3a3] leading-relaxed">
+                          <MathText text={item.problem.solutionText} />
+                        </p>
                         <div className="p-2.5 rounded border border-[#1a1a1a] bg-[#060606] overflow-x-auto">
                           <KaTeXBlock math={item.problem.solutionLatex} displayMode />
                         </div>

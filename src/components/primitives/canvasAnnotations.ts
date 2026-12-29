@@ -1,3 +1,5 @@
+import { drawMathCanvasText, measureMathCanvasText } from './canvasMathFont'
+
 /** Shared monochrome/semantic 2D canvas annotation helpers. */
 
 export function drawArrow2D(
@@ -72,19 +74,22 @@ export function drawCanvasTag(
   borderColor?: string,
 ): void {
   ctx.save()
-  ctx.font = '600 10px "JetBrains Mono", monospace'
-  const w = ctx.measureText(text).width + 10
-  const h = 16
-  ctx.fillStyle = bgColor
-  ctx.fillRect(sx, sy - h / 2, w, h)
+  const w = measureMathCanvasText(ctx, text, 11.5, 400) + 12
+  const h = 19
+  ctx.fillStyle = bgColor === '#000000' ? 'rgba(6, 6, 6, 0.9)' : bgColor
+  ctx.beginPath()
+  ctx.roundRect(sx, sy - h / 2, w, h, 4)
+  ctx.fill()
   if (borderColor) {
-    ctx.strokeStyle = borderColor
+    ctx.strokeStyle = `${borderColor}aa`
     ctx.lineWidth = 1
-    ctx.strokeRect(sx, sy - h / 2, w, h)
+    ctx.stroke()
   }
-  ctx.fillStyle = textColor
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(text, sx + 5, sy)
+  drawMathCanvasText(ctx, text, sx + 6, sy + 0.5, textColor, {
+    fontSize: 11.5,
+    weight: 400,
+    align: 'left',
+    baseline: 'middle',
+  })
   ctx.restore()
 }

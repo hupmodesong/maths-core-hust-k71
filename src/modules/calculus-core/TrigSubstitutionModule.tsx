@@ -1,7 +1,9 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 
@@ -69,9 +71,27 @@ const CASES: Record<
 }
 
 const TrigSubCanvas: React.FC = () => {
-  const { trigCase, a, thetaDeg } = useTrigSubStore()
+  const { trigCase, a, thetaDeg, setField } = useTrigSubStore()
+  const [playing, setPlaying] = useState(false)
   const c = CASES[trigCase]
   const rad = (thetaDeg * Math.PI) / 180
+
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    let last = performance.now()
+    let phase = Math.asin(Math.max(-1, Math.min(1, (thetaDeg - 43) / 30)))
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, (now - last) / 1000)
+      last = now
+      phase += dt * 1.1
+      const deg = Math.round(43 + 30 * Math.sin(phase))
+      setField({ thetaDeg: deg })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing])
 
   const xVal =
     trigCase === 'sin'
@@ -86,81 +106,124 @@ const TrigSubCanvas: React.FC = () => {
         ? a / Math.cos(rad)
         : a * Math.tan(rad)
 
-  // Draw clean proportional SVG right triangle
-  const baseW = 240
-  const triH = Math.max(60, Math.min(185, baseW * Math.tan(rad) * 0.72))
-  const x0 = 130
-  const y0 = 235
+  const collapseLatex =
+    trigCase === 'sin'
+      ? `\\sqrt{a^2 - x^2} = \\sqrt{a^2 - a^2\\sin^2\\theta} = \\sqrt{a^2\\cos^2\\theta} = \\textcolor{#F4D03F}{a\\cos\\theta}`
+      : trigCase === 'tan'
+        ? `\\sqrt{a^2 + x^2} = \\sqrt{a^2 + a^2\\tan^2\\theta} = \\sqrt{a^2\\sec^2\\theta} = \\textcolor{#F4D03F}{a\\sec\\theta}`
+        : `\\sqrt{x^2 - a^2} = \\sqrt{a^2\\sec^2\\theta - a^2} = \\sqrt{a^2\\tan^2\\theta} = \\textcolor{#F4D03F}{a\\tan\\theta}`
+
+  // Draw clean proportional SVG right triangle with crisp KaTeX overlay labels
+  const W = 460
+  const H = 280
+  const baseW = 228
+  const triH = Math.max(58, Math.min(180, baseW * Math.tan(rad) * 0.72))
+  const x0 = 112
+  const y0 = 232
   const x1 = x0 + baseW
   const y1 = y0
   const x2 = x1
   const y2 = y0 - triH
 
   return (
-    <div className="flex-1 flex flex-col justify-between p-3.5 space-y-2.5">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center flex-1">
-        {/* Live Reference Right Triangle */}
-        <svg viewBox="0 0 460 280" className="w-full h-full max-h-[300px]">
-          <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="#F4D03F" strokeWidth="2.5" />
-          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#58C4DD" strokeWidth="2.5" />
-          <line x1={x0} y1={y0} x2={x2} y2={y2} stroke="#83C167" strokeWidth="2.5" />
-          {/* Right angle square */}
-          <polyline
-            points={`${x1 - 14},${y1} ${x1 - 14},${y1 - 14} ${x1},${y1 - 14}`}
-            fill="none"
-            stroke="#666666"
-            strokeWidth="1.5"
-          />
-          {/* Angle arc */}
-          <path
-            d={`M ${x0 + 38},${y0} A 38 38 0 0 0 ${x0 + 38 * Math.cos(Math.atan2(triH, baseW))},${y0 - 38 * Math.sin(Math.atan2(triH, baseW))}`}
-            fill="none"
-            stroke="#9A72AC"
-            strokeWidth="2"
-          />
-          <text x={x0 + 48} y={y0 - 12} fill="#9A72AC" fontSize="14" fontFamily="JetBrains Mono">
-            θ = {thetaDeg}°
-          </text>
-          {/* Side labels */}
-          <text x={(x0 + x1) / 2} y={y0 + 24} fill="#F4D03F" textAnchor="middle" fontSize="13" fontFamily="JetBrains Mono">
-            adj = {c.adj}
-          </text>
-          <text x={x1 + 14} y={(y1 + y2) / 2 + 4} fill="#58C4DD" fontSize="13" fontFamily="JetBrains Mono">
-            opp = {c.opp}
-          </text>
-          <text
-            x={(x0 + x2) / 2 - 22}
-            y={(y0 + y2) / 2 - 12}
-            fill="#83C167"
-            textAnchor="end"
-            fontSize="13"
-            fontFamily="JetBrains Mono"
+    <div className="flex-1 flex flex-col min-h-0 bg-black">
+      {/* Live 3-step Pythagorean Identity Collapse Bar */}
+      <div className="px-3.5 py-2 border-b border-[#1a1a1a] bg-gradient-to-b from-[#070707] to-black flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div key={`ts-eq-${trigCase}`} className="overflow-x-auto no-scrollbar anim-term-pop">
+          <KaTeXBlock math={collapseLatex} displayMode throttleMs={0} />
+        </div>
+        <button
+          type="button"
+          onClick={() => setPlaying((p) => !p)}
+          className="h-6.5 px-2.5 rounded border inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer shrink-0 transition-colors"
+          style={{
+            borderColor: playing ? '#58C4DD66' : '#303030',
+            backgroundColor: playing ? '#58C4DD16' : '#111111',
+            color: playing ? '#58C4DD' : '#ffffff',
+          }}
+        >
+          {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+          <span>{playing ? 'Pause' : 'Sweep θ'}</span>
+        </button>
+      </div>
+
+      <div className="flex-1 p-3.5 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+        {/* Live Reference Right Triangle with KaTeX HTML labels */}
+        <div className="relative w-full max-w-[460px] mx-auto" style={{ aspectRatio: `${W} / ${H}` }}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 w-full h-full">
+            <polygon
+              points={`${x0},${y0} ${x1},${y1} ${x2},${y2}`}
+              fill="rgba(88, 196, 221, 0.06)"
+            />
+            <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="#F4D03F" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#58C4DD" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1={x0} y1={y0} x2={x2} y2={y2} stroke="#83C167" strokeWidth="2.5" strokeLinecap="round" />
+            {/* Right angle square */}
+            <polyline
+              points={`${x1 - 14},${y1} ${x1 - 14},${y1 - 14} ${x1},${y1 - 14}`}
+              fill="none"
+              stroke="#666666"
+              strokeWidth="1.5"
+            />
+            {/* Angle arc */}
+            <path
+              d={`M ${x0 + 40},${y0} A 40 40 0 0 0 ${x0 + 40 * Math.cos(Math.atan2(triH, baseW))},${y0 - 40 * Math.sin(Math.atan2(triH, baseW))}`}
+              fill="none"
+              stroke="#9A72AC"
+              strokeWidth="2"
+            />
+          </svg>
+
+          {/* Crisp KaTeX angle & side labels */}
+          <div
+            className="absolute -translate-y-1/2 text-[12px] whitespace-nowrap"
+            style={{ left: `${((x0 + 48) / W) * 100}%`, top: `${((y0 - 16) / H) * 100}%`, color: '#9A72AC' }}
           >
-            hyp = {c.hyp}
-          </text>
-        </svg>
+            <KaTeXBlock math={`\\theta = ${thetaDeg}^\\circ`} throttleMs={0} />
+          </div>
+          <div
+            className="absolute -translate-x-1/2 text-[12.5px] whitespace-nowrap"
+            style={{ left: `${((x0 + x1) / 2 / W) * 100}%`, top: `${((y0 + 12) / H) * 100}%`, color: '#F4D03F' }}
+          >
+            <MathText text={`adj = ${c.adj}`} />
+          </div>
+          <div
+            className="absolute -translate-y-1/2 text-[12.5px] whitespace-nowrap"
+            style={{ left: `${((x1 + 12) / W) * 100}%`, top: `${((y1 + y2) / 2 / H) * 100}%`, color: '#58C4DD' }}
+          >
+            <MathText text={`opp = ${c.opp}`} />
+          </div>
+          <div
+            className="absolute -translate-x-full -translate-y-1/2 text-[12.5px] whitespace-nowrap pr-2"
+            style={{ left: `${((x0 + x2) / 2 / W) * 100}%`, top: `${((y0 + y2) / 2 - 14) / H * 100}%`, color: '#83C167' }}
+          >
+            <MathText text={`hyp = ${c.hyp}`} />
+          </div>
+        </div>
 
         {/* Live Algebraic Substitution Card */}
         <div className="space-y-3">
-          <div className="rounded-lg border p-3.5 space-y-2" style={{ borderColor: '#1f1f1f' }}>
-            <div className="font-mono-num text-[10px] text-[#666666]">
-              Live Substitution Readout (a = {a})
+          <div className="rounded-lg border p-3.5 space-y-2" style={{ borderColor: '#1f1f1f', backgroundColor: '#050505' }}>
+            <div className="text-[11px] text-[#808080]">
+              <KaTeXBlock math={`a = ${a}`} throttleMs={0} />
             </div>
             <KaTeXBlock math={`\\textcolor{#58C4DD}{${c.sub}},\\quad \\textcolor{#83C167}{${c.dx}}`} displayMode throttleMs={0} />
             <KaTeXBlock math={`\\textcolor{#F4D03F}{${c.radical}} = \\textcolor{#F4D03F}{${c.simplified}}`} displayMode throttleMs={0} />
           </div>
-          <div className="grid grid-cols-2 gap-2 font-mono-num text-[11.5px]">
-            <div className="rounded border p-2.5" style={{ borderColor: '#1f1f1f' }}>
-              <div className="text-[#666666] text-[10px]">x(θ)</div>
-              <div className="text-[#58C4DD] font-semibold">{xVal.toFixed(3)}</div>
+          <div className="grid grid-cols-2 gap-2 text-[12px]">
+            <div className="rounded border p-2.5 bg-[#050505]" style={{ borderColor: '#1f1f1f' }}>
+              <div className="text-[#737373] text-[10.5px]"><KaTeXBlock math={'x(\\theta)'} throttleMs={0} /></div>
+              <div className="font-mono-num text-[#58C4DD] font-semibold">{xVal.toFixed(3)}</div>
             </div>
-            <div className="rounded border p-2.5" style={{ borderColor: '#1f1f1f' }}>
-              <div className="text-[#666666] text-[10px]">Radical value</div>
-              <div className="text-[#F4D03F] font-semibold">{radVal.toFixed(3)}</div>
+            <div className="rounded border p-2.5 bg-[#050505]" style={{ borderColor: '#1f1f1f' }}>
+              <div className="text-[#737373] text-[10.5px]"><KaTeXBlock math={c.radical} throttleMs={0} /></div>
+              <div className="font-mono-num text-[#F4D03F] font-semibold">{radVal.toFixed(3)}</div>
             </div>
           </div>
-          <p className="text-[12px] text-[#888888]">
-            Restricted invertible domain: <strong className="text-white">{c.domain}</strong>. Use the triangle to read off every trig ratio when substituting back in terms of x.
+          <p className="text-[12px] text-[#9a9a9a]">
+            Restricted invertible domain:{' '}
+            <strong className="text-white"><MathText text={c.domain} /></strong>. Read off every trig ratio from the triangle to substitute back in terms of{' '}
+            <KaTeXBlock math={'x'} throttleMs={0} />.
           </p>
         </div>
       </div>

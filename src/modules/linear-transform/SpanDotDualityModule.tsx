@@ -7,6 +7,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawCanvasTag, drawRightAngleMarker } from '../../components/primitives/canvasAnnotations'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 
 interface SpanDotState {
   mode: 'span' | 'dot'
@@ -249,9 +250,14 @@ const SpanDotCanvas: React.FC = () => {
               ctx.arc(ox0, oy0, 26, a1, a1 + diff, diff < 0)
               ctx.stroke()
               const midAng = a1 + diff * 0.5
-              ctx.fillStyle = theme.sky
-              ctx.font = '11px "JetBrains Mono", monospace'
-              ctx.fillText('θ', ox0 + Math.cos(midAng) * 34 - 4, oy0 + Math.sin(midAng) * 34 + 4)
+              drawMathCanvasText(
+                ctx,
+                'θ',
+                ox0 + Math.cos(midAng) * 34 - 3,
+                oy0 + Math.sin(midAng) * 34 + 1,
+                theme.sky,
+                { fontSize: 13 },
+              )
               ctx.restore()
             }
           }

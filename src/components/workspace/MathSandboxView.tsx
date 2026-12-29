@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { PlotCanvas2D, type Plot2DRenderContext, type PlotDragHandle, type PlotProbeLine } from '../primitives/PlotCanvas2D'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { exprToLatex } from '../../math/calculus'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
 import {
@@ -14,7 +15,16 @@ import {
 type SandboxMode = 'cartesian' | 'parametric' | 'polar' | 'vector'
 
 const CURVE_COLORS = ['#58C4DD', '#F4D03F', '#83C167', '#FC6255']
-const CHIPS = ['sin(x)', 'cos(x)', 'exp(-x^2)', 'log(x)', 'sqrt(x)', 'abs(x)', 'pi', '^2']
+const CHIPS: Array<{ value: string; latex: string }> = [
+  { value: 'sin(x)', latex: '\\sin x' },
+  { value: 'cos(x)', latex: '\\cos x' },
+  { value: 'exp(-x^2)', latex: 'e^{-x^2}' },
+  { value: 'log(x)', latex: '\\ln x' },
+  { value: 'sqrt(x)', latex: '\\sqrt{x}' },
+  { value: 'abs(x)', latex: '|x|' },
+  { value: 'pi', latex: '\\pi' },
+  { value: '^2', latex: '(\\cdot)^2' },
+]
 
 const PRESETS: Record<
   SandboxMode,
@@ -562,12 +572,21 @@ export const MathSandboxView: React.FC = () => {
               const comp = compiledCurves[i]
               return (
                 <div key={i} className="space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: CURVE_COLORS[i] }}
-                    />
-                    <span className="font-mono-num text-[11px] text-[#a3a3a3]">{`f${i + 1}(x) =`}</span>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: CURVE_COLORS[i] }}
+                      />
+                      <span className="text-[11.5px] text-[#d4d4d4]">
+                        <KaTeXBlock math={`f_{${i + 1}}(x) =`} throttleMs={0} />
+                      </span>
+                    </div>
+                    {val.trim() && comp?.ok && (
+                      <span className="text-[10.5px] truncate max-w-[140px]" style={{ color: CURVE_COLORS[i] }}>
+                        <KaTeXBlock math={exprToLatex(val)} throttleMs={0} />
+                      </span>
+                    )}
                   </div>
                   <input
                     type="text"
@@ -617,7 +636,14 @@ export const MathSandboxView: React.FC = () => {
         {mode === 'parametric' && (
           <div className="space-y-2.5">
             <div className="space-y-1">
-              <div className="font-mono-num text-[11px] text-[#a3a3a3]">x(t) =</div>
+              <div className="flex items-center justify-between text-[11.5px] text-[#d4d4d4]">
+                <KaTeXBlock math={'x(t) ='} throttleMs={0} />
+                {compiledPx.ok && (
+                  <span className="text-[10.5px] text-[#58C4DD]">
+                    <KaTeXBlock math={exprToLatex(pxExpr)} throttleMs={0} />
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 value={pxExpr}
@@ -627,7 +653,14 @@ export const MathSandboxView: React.FC = () => {
               {!compiledPx.ok && <div className="text-[10px] text-[#FC6255]">{compiledPx.error}</div>}
             </div>
             <div className="space-y-1">
-              <div className="font-mono-num text-[11px] text-[#a3a3a3]">y(t) =</div>
+              <div className="flex items-center justify-between text-[11.5px] text-[#d4d4d4]">
+                <KaTeXBlock math={'y(t) ='} throttleMs={0} />
+                {compiledPy.ok && (
+                  <span className="text-[10.5px] text-[#F4D03F]">
+                    <KaTeXBlock math={exprToLatex(pyExpr)} throttleMs={0} />
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 value={pyExpr}
@@ -637,9 +670,9 @@ export const MathSandboxView: React.FC = () => {
               {!compiledPy.ok && <div className="text-[10px] text-[#FC6255]">{compiledPy.error}</div>}
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between font-mono-num text-[11px] text-[#a3a3a3]">
-                <span>t</span>
-                <span className="text-white">{tVal.toFixed(2)}</span>
+              <div className="flex justify-between text-[11.5px] text-[#a3a3a3]">
+                <KaTeXBlock math={'t'} throttleMs={0} />
+                <span className="font-mono-num text-white">{tVal.toFixed(2)}</span>
               </div>
               <input
                 type="range"
@@ -657,7 +690,14 @@ export const MathSandboxView: React.FC = () => {
         {mode === 'polar' && (
           <div className="space-y-2.5">
             <div className="space-y-1">
-              <div className="font-mono-num text-[11px] text-[#a3a3a3]">r(θ) =</div>
+              <div className="flex items-center justify-between text-[11.5px] text-[#d4d4d4]">
+                <KaTeXBlock math={'r(\\theta) ='} throttleMs={0} />
+                {compiledR.ok && (
+                  <span className="text-[10.5px] text-[#9A72AC]">
+                    <KaTeXBlock math={exprToLatex(rExpr.replace(/theta/g, '\\theta'))} throttleMs={0} />
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 value={rExpr}
@@ -667,9 +707,9 @@ export const MathSandboxView: React.FC = () => {
               {!compiledR.ok && <div className="text-[10px] text-[#FC6255]">{compiledR.error}</div>}
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between font-mono-num text-[11px] text-[#a3a3a3]">
-                <span>θ max</span>
-                <span className="text-white">{thetaMax.toFixed(2)}</span>
+              <div className="flex justify-between text-[11.5px] text-[#a3a3a3]">
+                <KaTeXBlock math={'\\theta_{\\max}'} throttleMs={0} />
+                <span className="font-mono-num text-white">{thetaMax.toFixed(2)}</span>
               </div>
               <input
                 type="range"
@@ -687,7 +727,14 @@ export const MathSandboxView: React.FC = () => {
         {mode === 'vector' && (
           <div className="space-y-2.5">
             <div className="space-y-1">
-              <div className="font-mono-num text-[11px] text-[#a3a3a3]">P(x, y) =</div>
+              <div className="flex items-center justify-between text-[11.5px] text-[#d4d4d4]">
+                <KaTeXBlock math={'P(x, y) ='} throttleMs={0} />
+                {compiledP.ok && (
+                  <span className="text-[10.5px] text-[#83C167]">
+                    <KaTeXBlock math={exprToLatex(pExpr)} throttleMs={0} />
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 value={pExpr}
@@ -697,7 +744,14 @@ export const MathSandboxView: React.FC = () => {
               {!compiledP.ok && <div className="text-[10px] text-[#FC6255]">{compiledP.error}</div>}
             </div>
             <div className="space-y-1">
-              <div className="font-mono-num text-[11px] text-[#a3a3a3]">Q(x, y) =</div>
+              <div className="flex items-center justify-between text-[11.5px] text-[#d4d4d4]">
+                <KaTeXBlock math={'Q(x, y) ='} throttleMs={0} />
+                {compiledQ.ok && (
+                  <span className="text-[10.5px] text-[#83C167]">
+                    <KaTeXBlock math={exprToLatex(qExpr)} throttleMs={0} />
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 value={qExpr}
@@ -707,15 +761,20 @@ export const MathSandboxView: React.FC = () => {
               {!compiledQ.ok && <div className="text-[10px] text-[#FC6255]">{compiledQ.error}</div>}
             </div>
             {fieldDiag && (
-              <div className="p-2.5 rounded border border-[#1a1a1a] bg-black font-mono-num text-[11px] space-y-1">
-                <div className="text-[#a3a3a3]">
-                  Probe: <span className="text-white">({probePt[0].toFixed(2)}, {probePt[1].toFixed(2)})</span>
+              <div className="p-2.5 rounded border border-[#1a1a1a] bg-black text-[11.5px] space-y-1.5">
+                <div className="text-[#a3a3a3] flex items-center justify-between">
+                  <span>Probe</span>
+                  <span className="font-mono-num text-white">({probePt[0].toFixed(2)}, {probePt[1].toFixed(2)})</span>
                 </div>
-                <div className="text-[#58C4DD]">
-                  F = ({fieldDiag.p.toFixed(2)}, {fieldDiag.q.toFixed(2)})
+                <div className="text-[#58C4DD] overflow-x-auto">
+                  <KaTeXBlock math={`\\mathbf{F} = (${fieldDiag.p.toFixed(2)},\\, ${fieldDiag.q.toFixed(2)})`} throttleMs={0} />
                 </div>
-                <div className="text-[#83C167]">div F = {fieldDiag.div.toFixed(3)}</div>
-                <div className="text-[#F4D03F]">curl F = {fieldDiag.curl.toFixed(3)}</div>
+                <div className="text-[#83C167] overflow-x-auto">
+                  <KaTeXBlock math={`\\nabla\\cdot\\mathbf{F} = ${fieldDiag.div.toFixed(3)}`} throttleMs={0} />
+                </div>
+                <div className="text-[#F4D03F] overflow-x-auto">
+                  <KaTeXBlock math={`\\operatorname{curl}\\mathbf{F} = ${fieldDiag.curl.toFixed(3)}`} throttleMs={0} />
+                </div>
               </div>
             )}
           </div>
@@ -726,12 +785,12 @@ export const MathSandboxView: React.FC = () => {
           <div className="flex flex-wrap gap-1">
             {CHIPS.map((ch) => (
               <button
-                key={ch}
+                key={ch.value}
                 type="button"
-                onClick={() => insertChip(ch)}
-                className="h-6 px-2 rounded border border-[#222222] bg-black font-mono-num text-[10.5px] text-[#a3a3a3] hover:text-white cursor-pointer"
+                onClick={() => insertChip(ch.value)}
+                className="h-6.5 px-2 rounded border border-[#222222] bg-black text-[10.5px] text-[#d4d4d4] hover:text-white hover:border-[#444444] cursor-pointer transition-colors"
               >
-                {ch}
+                <KaTeXBlock math={ch.latex} throttleMs={0} />
               </button>
             ))}
           </div>

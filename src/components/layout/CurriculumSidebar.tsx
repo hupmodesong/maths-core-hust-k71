@@ -16,6 +16,7 @@ import { getProblemsForModule } from '../../data/practiceProblems'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
+import { MathText } from '../common/MathText'
 
 export const CurriculumSidebar: React.FC = () => {
   const {
@@ -271,11 +272,11 @@ export const CurriculumSidebar: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleSelectModule(course.code, mod.id)}
-                                className="w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-left cursor-pointer transition-colors hover:bg-[#111111]"
+                                className="relative w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-left cursor-pointer transition-colors hover:bg-[#111111]"
                                 style={
                                   isActive
                                     ? {
-                                        backgroundColor: '#181818',
+                                        backgroundColor: '#16181c',
                                         color: '#ffffff',
                                         fontWeight: 500,
                                       }
@@ -284,11 +285,14 @@ export const CurriculumSidebar: React.FC = () => {
                                       }
                                 }
                               >
+                                {isActive && (
+                                  <span className="absolute left-0 top-1 bottom-1 w-[2px] rounded-full bg-[#58C4DD]" />
+                                )}
                                 <span className="font-mono-num text-[9.5px] text-[#737373] w-4 shrink-0 text-right">
                                   {idx + 1}.
                                 </span>
                                 <span className="text-[11.5px] leading-tight truncate flex-1">
-                                  {mod.title}
+                                  <MathText text={mod.title} />
                                 </span>
                                 {hasProgress && (
                                   <span

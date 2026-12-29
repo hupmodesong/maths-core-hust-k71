@@ -144,6 +144,7 @@ const LimitsCanvas: React.FC = () => {
         y: L,
         color: 'sky',
         label: `c=${fmtNum(st.c, 2)}`,
+        labelPlacement: 'left',
         axisLock: 'x',
         onDrag: (wx) => st.setVal('c', Number(Math.max(-2.5, Math.min(2.5, wx)).toFixed(2))),
       },
@@ -153,6 +154,7 @@ const LimitsCanvas: React.FC = () => {
         y: L,
         color: passesEpsDelta ? 'amber' : 'rose',
         label: `δ=${fmtNum(st.delta, 2)}`,
+        labelPlacement: 'right',
         axisLock: 'x',
         onDrag: (wx) =>
           st.setVal('delta', Number(Math.max(0.02, Math.min(1.5, Math.abs(wx - st.c))).toFixed(2))),
@@ -163,6 +165,7 @@ const LimitsCanvas: React.FC = () => {
         y: L + st.eps,
         color: 'emerald',
         label: `ε=${fmtNum(st.eps, 2)}`,
+        labelPlacement: 'above',
         axisLock: 'y',
         onDrag: (_wx, wy) =>
           st.setVal('eps', Number(Math.max(0.08, Math.min(1.8, Math.abs(wy - L))).toFixed(2))),
@@ -315,8 +318,8 @@ const LimitsCanvas: React.FC = () => {
         ctx.fill()
         ctx.stroke()
 
-        drawCanvasTag(ctx, sxRight + 4, syTop + 12, `L + ε (${fmtNum(L + st.eps, 2)})`, theme.bg, theme.emerald, theme.emerald)
-        drawCanvasTag(ctx, sxRight + 4, syBot - 12, `L - ε (${fmtNum(L - st.eps, 2)})`, theme.bg, theme.emerald, theme.emerald)
+        drawCanvasTag(ctx, sxRight + 8, syTop + 2, `L + ε (${fmtNum(L + st.eps, 2)})`, theme.bg, theme.emerald, theme.emerald)
+        drawCanvasTag(ctx, sxRight + 8, syBot - 2, `L - ε (${fmtNum(L - st.eps, 2)})`, theme.bg, theme.emerald, theme.emerald)
         drawCanvasTag(
           ctx,
           cx - 35,

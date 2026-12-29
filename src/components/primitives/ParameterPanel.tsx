@@ -1,9 +1,12 @@
 import type { MathPreset } from '../../types/curriculum'
+import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 import { ScrubbableNumberInput } from './ScrubbableNumberInput'
 
 export interface SliderSpec {
   id: string
   label: string
+  latexLabel?: string
   value: number
   min: number
   max: number
@@ -68,7 +71,11 @@ export function ParameterPanel<TState>({
                     color: s.accent ? `var(--hl-${s.accent})` : '#a3a3a3',
                   }}
                 >
-                  {s.label}
+                  {s.latexLabel ? (
+                    <KaTeXBlock math={s.latexLabel} throttleMs={0} />
+                  ) : (
+                    <MathText text={s.label} />
+                  )}
                 </label>
                 <div className="w-14 shrink-0">
                   <ScrubbableNumberInput

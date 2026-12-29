@@ -14,6 +14,9 @@ import { InteractiveGrid2D } from '../../components/primitives/InteractiveGrid2D
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
+import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 import { useLinearTransformStore } from './store'
 
 const CUBE_EDGES: [[number, number, number], [number, number, number]][] = [
@@ -220,10 +223,10 @@ const Scene3DContent: React.FC = () => {
       {ker.length > 0 && (
         <Html position={toThree(ker[0].map((v) => v * 2.2))} center>
           <div
-            className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] whitespace-nowrap pointer-events-none shadow-sm"
+            className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none shadow-sm"
             style={{ backgroundColor: badgeBg, borderColor: rose, color: rose }}
           >
-            ker(A) → 0 (dim {ker.length})
+            <KaTeXBlock math={`\\ker(A) \\to 0 \\;(\\dim ${ker.length})`} throttleMs={0} />
           </div>
         </Html>
       )}
@@ -247,10 +250,10 @@ const Scene3DContent: React.FC = () => {
       {im.length > 0 && (
         <Html position={toThree(im[0].map((v) => v * 1.9))} center>
           <div
-            className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] whitespace-nowrap pointer-events-none shadow-sm"
+            className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none shadow-sm"
             style={{ backgroundColor: badgeBg, borderColor: sky, color: sky }}
           >
-            Im(A) surviving (dim {im.length})
+            <KaTeXBlock math={`\\operatorname{Im}(A) \\;(\\dim ${im.length})`} throttleMs={0} />
           </div>
         </Html>
       )}
@@ -265,18 +268,18 @@ const Scene3DContent: React.FC = () => {
       </mesh>
       <Html position={toThree(probe3D)} center>
         <div
-          className="px-1 rounded font-mono-num text-[9px] pointer-events-none shadow-sm"
+          className="px-1 rounded text-[10px] pointer-events-none shadow-sm"
           style={{ backgroundColor: badgeBg, color: amber }}
         >
-          x
+          <KaTeXBlock math={'\\mathbf{x}'} throttleMs={0} />
         </div>
       </Html>
       <Html position={toThree(movedProbe)} center>
         <div
-          className="px-1 rounded font-mono-num text-[9px] pointer-events-none shadow-sm"
+          className="px-1 rounded text-[10px] pointer-events-none shadow-sm"
           style={{ backgroundColor: badgeBg, color: probeInKer ? rose : emerald }}
         >
-          {probeInKer ? 'Ax = 0' : 'Ax'}
+          <KaTeXBlock math={probeInKer ? 'A\\mathbf{x}=0' : 'A\\mathbf{x}'} throttleMs={0} />
         </div>
       </Html>
     </group>
@@ -358,9 +361,10 @@ export const LinearTransformCanvas: React.FC = () => {
               }}
               className="w-24"
             />
-            <span className="font-mono-num text-[10px]" style={{ color: 'var(--fg-secondary)' }}>
-              Trails show where space moves: <span style={{ color: 'var(--hl-rose)' }}>Rose ker(A) → 0</span> ·{' '}
-              <span style={{ color: 'var(--hl-sky)' }}>Sky Im(A) survives</span>
+            <span className="text-[10.5px]" style={{ color: 'var(--fg-secondary)' }}>
+              <MathText text="Trails:" />{' '}
+              <span style={{ color: 'var(--hl-rose)' }}><KaTeXBlock math={'\\ker(A) \\to 0'} throttleMs={0} /></span> ·{' '}
+              <span style={{ color: 'var(--hl-sky)' }}><KaTeXBlock math={'\\operatorname{Im}(A)'} throttleMs={0} /></span>
             </span>
           </div>
         }
@@ -418,8 +422,14 @@ export const LinearTransformCanvas: React.FC = () => {
             ctx.beginPath()
             ctx.arc(sx, sy, 5.5, 0, Math.PI * 2)
             ctx.fill()
-            ctx.font = '11px "JetBrains Mono", monospace'
-            ctx.fillText(`(${fmtNum(xSol, 2)}, ${fmtNum(ySol, 2)})`, sx + 8, sy - 8)
+            drawMathCanvasText(
+              ctx,
+              `(${fmtNum(xSol, 2)}, ${fmtNum(ySol, 2)})`,
+              sx + 8,
+              sy - 10,
+              theme.emerald,
+              { fontSize: 11.5 },
+            )
           }
         }}
       />
@@ -483,11 +493,11 @@ export const LinearTransformCanvas: React.FC = () => {
         >
           {playing ? 'Pause' : 'Animate I → A'}
         </button>
-        <span className="font-mono-num text-[10px]" style={{ color: 'var(--fg-secondary)' }}>
-          <span style={{ color: 'var(--hl-sky)' }}>Sky: T(e₁)/Im</span> ·{' '}
-          <span style={{ color: 'var(--hl-amber)' }}>Amber: T(e₂)/x</span> ·{' '}
-          <span style={{ color: 'var(--hl-rose)' }}>Rose: ker(A)→0</span> ·{' '}
-          <span style={{ color: 'var(--hl-emerald)' }}>Green: Ax</span>
+        <span className="text-[10.5px]" style={{ color: 'var(--fg-secondary)' }}>
+          <span style={{ color: 'var(--hl-sky)' }}><MathText text="T(e₁) / Im(A)" /></span> ·{' '}
+          <span style={{ color: 'var(--hl-amber)' }}><MathText text="T(e₂) / x" /></span> ·{' '}
+          <span style={{ color: 'var(--hl-rose)' }}><MathText text="ker(A) → 0" /></span> ·{' '}
+          <span style={{ color: 'var(--hl-emerald)' }}><KaTeXBlock math={'A\\mathbf{x}'} throttleMs={0} /></span>
         </span>
       </div>
     </div>

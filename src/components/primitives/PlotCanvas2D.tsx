@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Minus, Pause, Play, RotateCcw } from 'lucide-react'
 import { useAppStore } from '../../store/useAppStore'
+import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
+import {
+  CANVAS_AXIS_FONT,
+  drawMathCanvasText,
+  measureMathCanvasText,
+} from './canvasMathFont'
 
 export interface Plot2DTheme {
   bg: string
@@ -27,6 +34,7 @@ export interface PlotDragHandle {
   y: number
   color?: 'sky' | 'amber' | 'rose' | 'emerald' | 'fg'
   label?: string
+  labelPlacement?: 'right' | 'left' | 'above' | 'below'
   radius?: number
   axisLock?: 'x' | 'y' | 'none'
   onDrag: (wx: number, wy: number) => void
@@ -60,6 +68,7 @@ export interface Plot2DRenderContext {
 
 export interface LegendItem {
   label: string
+  latex?: string
   style: 'solid' | 'dashed' | 'fill' | 'sky' | 'amber' | 'rose' | 'emerald'
 }
 
@@ -119,7 +128,7 @@ interface PlotCanvas2DProps {
   probeReadout?: (wx: number, wy: number) => PlotProbeLine[] | null
   animation?: PlotAnimationControl
   onWorldClick?: (wx: number, wy: number) => void
-  hudItems?: { label: string; value: string; accent?: 'sky' | 'amber' | 'rose' | 'emerald' }[]
+  hudItems?: { label: string; latex?: string; value: string; accent?: 'sky' | 'amber' | 'rose' | 'emerald' }[]
   legendItems?: LegendItem[]
   topLeftBanner?: React.ReactNode
   bottomBar?: React.ReactNode
@@ -302,7 +311,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       ctx.stroke()
 
       ctx.fillStyle = theme.muted
-      ctx.font = '10px "JetBrains Mono", monospace'
+      ctx.font = CANVAS_AXIS_FONT
       const xLabelY = Math.max(14, Math.min(height - 16, oy + 12))
       for (
         let x = Math.floor(wxMin / step) * step;
@@ -394,20 +403,38 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       ctx.fill()
 
       if (h.label) {
-        ctx.font = '600 10px "JetBrains Mono", monospace'
-        const tw = ctx.measureText(h.label).width
-        const px = hx + r + 7
-        const py = hy - 8
-        const lx = px + tw + 8 > width ? hx - r - tw - 15 : px
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.88)'
-        ctx.strokeStyle = isHot ? hex : `${hex}66`
+        const tw = measureMathCanvasText(ctx, h.label, 11.5, 400)
+        const pillW = tw + 12
+        const pillH = 19
+        const placement = h.labelPlacement ?? 'right'
+        let lx = hx + r + 7
+        let py = hy - pillH / 2
+        if (placement === 'left') {
+          lx = hx - r - pillW - 7
+        } else if (placement === 'above') {
+          lx = hx - pillW / 2
+          py = hy - r - pillH - 6
+        } else if (placement === 'below') {
+          lx = hx - pillW / 2
+          py = hy + r + 6
+        } else if (lx + pillW > width - 4) {
+          lx = hx - r - pillW - 7
+        }
+        lx = Math.max(4, Math.min(width - pillW - 4, lx))
+        py = Math.max(4, Math.min(height - pillH - 4, py))
+        ctx.fillStyle = 'rgba(4, 4, 4, 0.92)'
+        ctx.strokeStyle = isHot ? hex : `${hex}77`
         ctx.lineWidth = 1
         ctx.beginPath()
-        ctx.roundRect(lx, py, tw + 8, 16, 4)
+        ctx.roundRect(lx, py, pillW, pillH, 4)
         ctx.fill()
         ctx.stroke()
-        ctx.fillStyle = hex
-        ctx.fillText(h.label, lx + 4, py + 11.5)
+        drawMathCanvasText(ctx, h.label, lx + 6, py + pillH / 2 + 0.5, hex, {
+          fontSize: 11.5,
+          weight: 400,
+          align: 'left',
+          baseline: 'middle',
+        })
       }
       ctx.restore()
     }
@@ -639,18 +666,30 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
               {hudItems.map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-2 font-mono-num text-[10px]"
+                  className="flex items-center justify-between gap-2.5 text-[10.5px]"
                 >
-                  <span style={{ color: 'var(--fg-secondary)' }}>{item.label}</span>
+                  <span style={{ color: 'var(--fg-secondary)' }}>
+                    {item.latex ? (
+                      <KaTeXBlock math={item.latex} throttleMs={0} />
+                    ) : (
+                      <MathText text={item.label} />
+                    )}
+                  </span>
                   <span
-                    className="font-semibold"
+                    className={`font-semibold ${
+                      /^[+\-−]?\d[\d.,/\s%eE°×\-−+]*$/.test(item.value.trim()) ? 'font-mono-num' : ''
+                    }`}
                     style={{
                       color: item.accent
                         ? `var(--hl-${item.accent})`
                         : 'var(--fg-primary)',
                     }}
                   >
-                    {item.value}
+                    {/^[+\-−]?\d[\d.,/\s%eE°×\-−+]*$/.test(item.value.trim()) ? (
+                      item.value
+                    ) : (
+                      <MathText text={item.value} />
+                    )}
                   </span>
                 </div>
               ))}
@@ -663,7 +702,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
           {legendItems && legendItems.length > 0 && (
             <div
-              className="glass-panel no-scrollbar min-w-0 max-w-full overflow-x-auto rounded border px-2 py-0.5 flex items-center gap-2 sm:gap-2.5 flex-nowrap sm:flex-wrap font-mono-num text-[9.5px] sm:text-[10px] whitespace-nowrap"
+              className="glass-panel no-scrollbar min-w-0 max-w-full overflow-x-auto rounded border px-2 py-0.5 flex items-center gap-2 sm:gap-2.5 flex-nowrap sm:flex-wrap text-[10px] sm:text-[10.5px] whitespace-nowrap"
               style={{
                 borderColor: 'var(--border-grid)',
                 color: 'var(--fg-secondary)',
@@ -690,7 +729,13 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
                       style={{ backgroundColor: legendColor(item.style) }}
                     />
                   )}
-                  <span>{item.label}</span>
+                  <span>
+                    {item.latex ? (
+                      <KaTeXBlock math={item.latex} throttleMs={0} />
+                    ) : (
+                      <MathText text={item.label} />
+                    )}
+                  </span>
                 </span>
               ))}
             </div>
@@ -698,17 +743,19 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
           {enableHoverProbe && probeSnapshot && !activeHandleId && (
             <div
-              className="glass-panel hidden sm:flex items-center gap-2 rounded border px-2 py-0.5 font-mono-num text-[9.5px] whitespace-nowrap"
+              className="glass-panel hidden sm:flex items-center gap-2 rounded border px-2 py-0.5 text-[10px] whitespace-nowrap"
               style={{ borderColor: '#262626', color: '#d4d4d4' }}
             >
-              <span className="text-[#808080]">
+              <span className="font-mono-num text-[#808080]">
                 ({probeSnapshot.wx.toFixed(2)}, {probeSnapshot.wy.toFixed(2)})
               </span>
               {probeSnapshot.lines?.slice(0, 3).map((line) => (
                 <span key={line.label} className="flex items-center gap-1">
-                  <span className="text-[#808080]">{line.label}:</span>
+                  <span className="text-[#808080]">
+                    <MathText text={line.label} />:
+                  </span>
                   <span
-                    className="font-semibold"
+                    className="font-mono-num font-semibold"
                     style={{
                       color: line.accent ? `var(--hl-${line.accent})` : '#ffffff',
                     }}

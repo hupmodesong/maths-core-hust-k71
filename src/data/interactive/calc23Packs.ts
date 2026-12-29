@@ -14,6 +14,7 @@ import { useOde1Store } from '../../modules/calculus3-core/FirstOrderOdeModule'
 import { useOde2Store } from '../../modules/calculus3-core/SecondOrderOdeModule'
 import { useSysStore } from '../../modules/calculus3-core/OdeSystemsPhaseModule'
 import { useLapStore } from '../../modules/calculus3-core/LaplaceTransformModule'
+import { useLirStore } from '../../modules/calculus2-core/LeibnizIntegralRuleModule'
 
 export const CALC23_PACKS: Record<string, ModuleInteractivePack> = {
   'multivariable-jacobian': {
@@ -319,6 +320,81 @@ export const CALC23_PACKS: Record<string, ModuleInteractivePack> = {
         title: { en: '1. Pole location = stability', vi: '1. Vị trí cực = độ ổn định' },
         body: { en: 'When a > 0 the pole lies in the left half-plane so the time signal decays cleanly to 0.', vi: 'Khi a > 0 cực nằm ở nửa trái mặt phẳng phức nên tín hiệu tắt dần ổn định về 0.' },
         applyState: () => tweenStoreFields(useLapStore, { a: 0.6, w: 2.5 }, { key: 'laplace-transform' }),
+      },
+    ],
+  },
+
+  'leibniz-integral-rule': {
+    subscribe: (listener) => useLirStore.subscribe(listener),
+    liveNarration: () => {
+      const { alpha, delta, movingLower, stage } = useLirStore.getState()
+      return {
+        en: `Stage ${stage + 1}/4 at α = ${alpha.toFixed(2)}, Δα = ${delta.toFixed(2)}${movingLower ? ' (both bounds moving)' : ''}.`,
+        vi: `Bước ${stage + 1}/4 tại α = ${alpha.toFixed(2)}, Δα = ${delta.toFixed(2)}${movingLower ? ' (cả hai cận đều động)' : ''}.`,
+      }
+    },
+    storySteps: [
+      {
+        id: 'lir-st-1',
+        title: { en: '1. Base integral area', vi: '1. Diện tích gốc I(α)' },
+        body: { en: 'Start with the shaded region under f(x, α) between a(α) and b(α).', vi: 'Bắt đầu với phần diện tích dưới đường cong f(x, α).' },
+        applyState: () => useLirStore.getState().setStage(0),
+      },
+      {
+        id: 'lir-st-2',
+        title: { en: '2. Nudge α outward', vi: '2. Dịch tham số α' },
+        body: { en: 'Increasing α pulls the curve down AND pushes the right boundary outward.', vi: 'Tăng α vừa làm đường cong hạ xuống vừa đẩy biên phải sang phải.' },
+        applyState: () => useLirStore.getState().setStage(1),
+      },
+      {
+        id: 'lir-st-3',
+        title: { en: '3. Split ΔI into pieces', vi: '3. Tách ΔI thành các mảnh' },
+        highlightTermId: 'lir-i',
+        body: { en: 'The total change equals the green boundary sliver plus the negative red interior drop.', vi: 'Độ biến thiên bằng dải xanh biên phải cộng phần đỏ bị hạ xuống bên trong.' },
+        applyState: () => useLirStore.getState().setStage(2),
+      },
+      {
+        id: 'lir-st-4',
+        title: { en: '4. Take Δα → 0', vi: '4. Cho Δα → 0' },
+        highlightTermId: 'lir-b',
+        body: { en: 'Divide by Δα and shrink Δα → 0 to recover the exact Leibniz Integral Rule.', vi: 'Chia cho Δα và cho Δα → 0 để thu được chính xác quy tắc tích phân Leibniz.' },
+        applyState: () => useLirStore.getState().setStage(3),
+      },
+    ],
+    challenges: [
+      {
+        id: 'ch-lir-both-bounds',
+        title: { en: 'Reveal the lower bound term', vi: 'Bật hạng tử cận dưới' },
+        goal: {
+          en: 'Turn on Moving lower bound a(α) = 0.35α and inspect Stage 3 (Split ΔI).',
+          vi: 'Bật Cận dưới động a(α) = 0.35α và chuyển sang Bước 3 (Tách ΔI).',
+        },
+        hint: {
+          en: 'Check the Moving lower bound box in the controls rail and select Step 3.',
+          vi: 'Đánh dấu ô Cận dưới động ở bảng điều khiển bên phải rồi chọn Bước 3.',
+        },
+        setup: () => useLirStore.getState().setField({ movingLower: false, stage: 1, alpha: 1.4, delta: 0.28, isPlaying: false, animProgress: 1 }),
+        check: () => {
+          const { movingLower, stage } = useLirStore.getState()
+          const passed = movingLower && stage >= 2
+          const prog = (movingLower ? 0.5 : 0) + (stage >= 2 ? 0.5 : 0.1)
+          return {
+            passed,
+            progress: prog,
+            status: passed
+              ? { en: 'All 3 terms visible: upper (+), lower (−), interior!', vi: 'Đã hiện đủ 3 hạng tử: cận trên (+), cận dưới (−), bên trong!' }
+              : { en: 'Enable a(α) = 0.35α and view Stage 3.', vi: 'Hãy bật a(α) = 0.35α và xem Bước 3.' },
+          }
+        },
+        solve: () =>
+          useLirStore.getState().setField({
+            movingLower: true,
+            stage: 2,
+            alpha: 1.4,
+            delta: 0.28,
+            isPlaying: false,
+            animProgress: 1,
+          }),
       },
     ],
   },

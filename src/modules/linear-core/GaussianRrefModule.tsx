@@ -9,6 +9,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
 
 type DimMode = 2 | 3
 type ViewMode = 'space' | 'rows'
@@ -377,8 +378,7 @@ const GaussianRrefCanvas: React.FC = () => {
                   ctx.beginPath()
                   ctx.arc(vx, vy, 3.8, 0, Math.PI * 2)
                   ctx.fill()
-                  ctx.font = '600 11px JetBrains Mono, monospace'
-                  ctx.fillText(label, vx + 7, vy - 5)
+                  drawMathCanvasText(ctx, label, vx + 7, vy - 7, color, { fontSize: 12.5 })
                   ctx.restore()
                 }
 

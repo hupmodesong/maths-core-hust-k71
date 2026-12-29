@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 interface GraphFormulaCardProps {
   latex: string
@@ -53,7 +54,7 @@ export const GraphFormulaCard: React.FC<GraphFormulaCardProps> = ({
             color: '#a3a3a3',
           }}
         >
-          {explanation}
+          <MathText text={explanation} />
         </p>
       )}
     </div>
