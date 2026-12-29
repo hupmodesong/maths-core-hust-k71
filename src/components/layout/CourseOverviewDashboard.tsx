@@ -22,6 +22,7 @@ import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practice
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { ALL_MODULES, getModuleById, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
+import { FamiLogo } from '../common/FamiLogo'
 import { MathText } from '../common/MathText'
 import { HeroMiniLab } from './HeroMiniLab'
 
@@ -265,8 +266,8 @@ export const CourseOverviewDashboard: React.FC = () => {
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[#1f1f1f] bg-[#070707] text-[11px] text-[#a3a3a3]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#58C4DD] shrink-0" />
-                <span>{pickText(UI_TEXT.programBadge, language)}</span>
+                <FamiLogo variant="mark" className="w-4 h-4 shrink-0" />
+                <span>FaMI 1956 · {pickText(UI_TEXT.programBadge, language)}</span>
               </div>
 
               <div className="space-y-3">
@@ -664,12 +665,15 @@ export const CourseOverviewDashboard: React.FC = () => {
           </section>
 
           {/* Clean Academic Footer */}
-          <footer className="pt-6 border-t border-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#737373]">
-            <div className="space-y-0.5">
-              <div className="text-[#a3a3a3] font-medium">
-                {pickText(UI_TEXT.footerAttribution, language)}
+          <footer className="pt-6 border-t border-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[11px] text-[#737373]">
+            <div className="flex items-center gap-3">
+              <FamiLogo variant="lockup" className="w-11 h-auto shrink-0" />
+              <div className="space-y-0.5">
+                <div className="text-[#a3a3a3] font-medium">
+                  {pickText(UI_TEXT.footerAttribution, language)}
+                </div>
+                <div>{pickText(UI_TEXT.footerSubnote, language)}</div>
               </div>
-              <div>{pickText(UI_TEXT.footerSubnote, language)}</div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">

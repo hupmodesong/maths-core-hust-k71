@@ -16,6 +16,7 @@ import { getProblemsForModule } from '../../data/practiceProblems'
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
+import { FamiLogo } from '../common/FamiLogo'
 import { MathText } from '../common/MathText'
 
 export const CurriculumSidebar: React.FC = () => {
@@ -115,9 +116,10 @@ export const CurriculumSidebar: React.FC = () => {
             setViewMode('overview')
             if (window.innerWidth < 1024) setSidebarOpen(false)
           }}
-          className="text-[12px] font-semibold text-white tracking-tight hover:text-[#58C4DD] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-[12px] font-semibold text-white tracking-tight hover:text-[#58C4DD] transition-colors cursor-pointer min-w-0"
         >
-          {pickText(UI_TEXT.appName, language)}
+          <FamiLogo variant="mark" className="w-6 h-6 shrink-0" />
+          <span className="truncate">{pickText(UI_TEXT.appName, language)}</span>
         </button>
         <button
           type="button"

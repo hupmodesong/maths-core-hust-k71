@@ -19,6 +19,7 @@ import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practice
 import { UI_TEXT, pickText } from '../../data/i18n'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
+import { FamiLogo } from '../common/FamiLogo'
 import { MathText } from '../common/MathText'
 
 export const TopCourseBar: React.FC = () => {
@@ -145,15 +146,26 @@ export const TopCourseBar: React.FC = () => {
       {/* Left: Sidebar Toggle + Concise Single-Line Breadcrumb */}
       <div className="flex items-center gap-1.5 min-w-0">
         {!sidebarOpen && (
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title="Show sidebar (⌘\)"
-            aria-label="Show sidebar"
-            className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] text-[#a3a3a3] hover:text-white cursor-pointer transition-colors shrink-0"
-          >
-            <PanelLeftOpen className="w-3.5 h-3.5" />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title="Show sidebar (⌘\)"
+              aria-label="Show sidebar"
+              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] text-[#a3a3a3] hover:text-white cursor-pointer transition-colors shrink-0"
+            >
+              <PanelLeftOpen className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('overview')}
+              title={pickText(UI_TEXT.studioHome, language)}
+              aria-label="FaMI Math Studio Home"
+              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
+            >
+              <FamiLogo variant="mark" className="w-5 h-5" />
+            </button>
+          </>
         )}
 
         {viewMode === 'overview' ? (
