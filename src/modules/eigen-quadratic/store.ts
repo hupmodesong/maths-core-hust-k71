@@ -1,6 +1,26 @@
 import { create } from 'zustand'
 import type { Matrix } from '../../math/linearAlgebra'
 import type { MathPreset } from '../../types/curriculum'
+import { prefersReducedMotion } from '../../utils/tween'
+
+export function bilinearUnitForm(matrix: Matrix, thetaU: number, thetaV: number): number {
+  const ux = Math.cos(thetaU)
+  const uy = Math.sin(thetaU)
+  const vx = Math.cos(thetaV)
+  const vy = Math.sin(thetaV)
+  return (
+    ux * (matrix[0][0] * vx + matrix[0][1] * vy) +
+    uy * (matrix[1][0] * vx + matrix[1][1] * vy)
+  )
+}
+
+export function collinearityResidual(matrix: Matrix, theta: number): number {
+  const x = Math.cos(theta)
+  const y = Math.sin(theta)
+  const ax = matrix[0][0] * x + matrix[0][1] * y
+  const ay = matrix[1][0] * x + matrix[1][1] * y
+  return Math.abs(x * ay - y * ax)
+}
 
 export interface EigenQuadPresetState {
   matrix: Matrix
@@ -86,10 +106,17 @@ interface EigenQuadStore {
   viewMode: 'split' | '3d' | '2d' | 'bilinear'
   thetaU: number
   thetaV: number
+  probeTheta: number
+  playing: boolean
+  speed: number
   activePresetId: string
   setMatrix: (m: Matrix) => void
   setViewMode: (v: 'split' | '3d' | '2d' | 'bilinear') => void
   setAngles: (tu: number, tv: number) => void
+  setProbeTheta: (theta: number) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
+  setPlaying: (playing: boolean) => void
   applyPreset: (p: MathPreset<EigenQuadPresetState>) => void
 }
 
@@ -98,10 +125,21 @@ export const useEigenQuadStore = create<EigenQuadStore>((set) => ({
   viewMode: 'split',
   thetaU: 0.4,
   thetaV: 1.9,
+  probeTheta: 0.35,
+  playing: false,
+  speed: 1,
   activePresetId: EIGEN_QUAD_PRESETS[0].id,
   setMatrix: (matrix) => set({ matrix, activePresetId: '' }),
-  setViewMode: (viewMode) => set({ viewMode }),
+  setViewMode: (viewMode) => set({ viewMode, playing: false }),
   setAngles: (thetaU, thetaV) => set({ thetaU, thetaV }),
+  setProbeTheta: (probeTheta) => set({ probeTheta }),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) return { playing: false }
+      return { playing: !s.playing }
+    }),
+  setPlaying: (playing) => set({ playing }),
   applyPreset: (p) =>
     set({
       matrix: p.state.matrix.map((r) => [...r]),

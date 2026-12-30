@@ -162,22 +162,40 @@ export const CalculusStudioControls: React.FC = () => {
             max: 0.98,
             step: 0.01,
             accent: 'amber',
-            onChange: st.setSliceFrac,
+            onChange: (v: number) => {
+              st.setPlaying2D(false)
+              st.setSliceFrac(v)
+            },
           },
-          ...((mode.id === 'vol_disk_ox' || mode.id === 'vol_washer_ox') &&
-          st.constructionStage === 'stack'
+          ...(((mode.is3D && st.constructionStage === 'stack') ||
+            ((mode.id === 'area_fx' || mode.id === 'area_polar') && st.constructionStage !== 'strip'))
             ? [
                 {
                   id: 'calc-stack-n',
-                  label: mode.id === 'vol_washer_ox' ? 'Washers N' : 'Disks N',
+                  label:
+                    mode.id === 'vol_washer_ox'
+                      ? 'Washers N'
+                      : mode.id === 'vol_disk_ox'
+                        ? 'Disks N'
+                        : mode.supportsShellUnroll
+                          ? 'Shells N'
+                          : mode.id === 'surf_fx'
+                            ? 'Frustums N'
+                            : mode.id === 'area_polar'
+                              ? 'Sectors N'
+                              : 'Rectangles N',
                   latexLabel: 'N',
                   value: st.stackN,
                   min: 4,
-                  max: 40,
+                  max: mode.supportsShellUnroll || mode.id === 'surf_fx' ? 36 : 40,
                   step: 1,
                   precision: 0,
                   accent: 'amber' as const,
-                  onChange: st.setStackN,
+                  onChange: (n: number) => {
+                    st.setPlayingStack(false)
+                    st.setPlaying2D(false)
+                    st.setStackN(n)
+                  },
                 },
               ]
             : []),
@@ -193,7 +211,10 @@ export const CalculusStudioControls: React.FC = () => {
                   step: 1,
                   precision: 0,
                   accent: 'amber' as const,
-                  onChange: st.setChordsN,
+                  onChange: (n: number) => {
+                    st.setPlaying2D(false)
+                    st.setChordsN(n)
+                  },
                 },
               ]
             : []),

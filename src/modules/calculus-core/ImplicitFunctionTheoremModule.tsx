@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import { Line } from '@react-three/drei'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import {
   InteractiveSpace3D,
   MonochromeSurfaceMesh,
@@ -11,6 +11,7 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { MathText } from '../../components/common/MathText'
+import { prefersReducedMotion } from '../../utils/tween'
 import {
   IMPLICIT_PRESETS,
   evalImplicitPreset,
@@ -27,11 +28,17 @@ interface IftState {
   x0: number
   y0: number
   thetaDeg: number
+  sliceZ: number
+  playing: boolean
+  speed: number
   setPreset: (id: ImplicitPresetId) => void
   setViewMode: (v: IftViewMode) => void
   setThetaDeg: (deg: number) => void
+  setSliceZ: (z: number) => void
   snapTo: (wx: number, wy: number) => void
   jumpToFail: () => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
 }
 
 function pointForTheta(presetId: ImplicitPresetId, deg: number): [number, number] {
@@ -55,6 +62,9 @@ export const useIftStore = create<IftState>((set, get) => ({
   x0: Math.sqrt(2),
   y0: Math.sqrt(2),
   thetaDeg: 45,
+  sliceZ: 0,
+  playing: false,
+  speed: 1,
   setPreset: (presetId) => {
     const meta = IMPLICIT_PRESETS.find((p) => p.id === presetId) ?? IMPLICIT_PRESETS[0]
     set({
@@ -62,18 +72,21 @@ export const useIftStore = create<IftState>((set, get) => ({
       x0: meta.defaultPt[0],
       y0: meta.defaultPt[1],
       thetaDeg: presetId === 'circle' ? 45 : 30,
+      sliceZ: 0,
+      playing: false,
     })
   },
-  setViewMode: (viewMode) => set({ viewMode }),
+  setViewMode: (viewMode) => set({ viewMode, playing: false, sliceZ: viewMode === '3d-slice' ? 0 : 0 }),
   setThetaDeg: (deg) => {
     const { presetId } = get()
     const [x0, y0] = pointForTheta(presetId, deg)
     set({ thetaDeg: deg, x0, y0 })
   },
+  setSliceZ: (sliceZ) => set({ sliceZ }),
   snapTo: (wx, wy) => {
     const { presetId } = get()
     const [sx, sy] = snapPointToImplicitCurve(presetId, wx, wy)
-    set({ x0: sx, y0: sy })
+    set({ x0: sx, y0: sy, playing: false })
   },
   jumpToFail: () => {
     const { presetId } = get()
@@ -82,8 +95,20 @@ export const useIftStore = create<IftState>((set, get) => ({
       x0: meta.failPt[0],
       y0: meta.failPt[1],
       thetaDeg: presetId === 'circle' ? 0 : get().thetaDeg,
+      playing: false,
     })
   },
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) {
+        return { playing: false, sliceZ: 0 }
+      }
+      if (!s.playing && s.viewMode === '3d-slice') {
+        return { playing: true, sliceZ: 2.1 }
+      }
+      return { playing: !s.playing }
+    }),
 }))
 
 const to3 = (x: number, y: number, z: number): [number, number, number] => [x, z, -y]
@@ -205,10 +230,49 @@ const LocalZoomBox: React.FC<{
 }
 
 const IftCanvas: React.FC = () => {
-  const { presetId, viewMode, x0, y0, snapTo } = useIftStore()
+  const { presetId, viewMode, x0, y0, sliceZ, playing, speed, snapTo, cycleSpeed, togglePlaying } = useIftStore()
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useIftStore.getState()
+      if (st.viewMode === '2d-zoom') {
+        st.setThetaDeg((st.thetaDeg + dt * 34 * st.speed) % 360)
+      } else {
+        const nextZ = st.sliceZ - dt * 0.9 * st.speed
+        if (nextZ <= 0) {
+          st.setSliceZ(2.1)
+        } else {
+          st.setSliceZ(Number(nextZ.toFixed(3)))
+        }
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   const meta = IMPLICIT_PRESETS.find((p) => p.id === presetId) ?? IMPLICIT_PRESETS[0]
   const ev = evalImplicitPreset(presetId, x0, y0)
   const isNearFail = Math.abs(ev.Fy) < 0.08
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'ift-pt',
+        x: x0,
+        y: y0,
+        color: isNearFail ? 'rose' : 'amber',
+        label: `(${x0.toFixed(1)}, ${y0.toFixed(1)})`,
+        onDrag: (wx, wy) => snapTo(wx, wy),
+      },
+    ],
+    [x0, y0, isNearFail, snapTo],
+  )
 
   const segments = useMemo(() => {
     const [xMin, xMax, yMin, yMax] = meta.domain
@@ -222,6 +286,20 @@ const IftCanvas: React.FC = () => {
       48,
     )
   }, [presetId, meta.domain])
+
+  const sliceSegments = useMemo(() => {
+    if (viewMode !== '3d-slice' || Math.abs(sliceZ) < 0.02) return segments
+    const [xMin, xMax, yMin, yMax] = meta.domain
+    return extractImplicitContourSegments(
+      (x, y) => evalImplicitPreset(presetId, x, y).F * 0.45 - sliceZ,
+      xMin,
+      xMax,
+      yMin,
+      yMax,
+      48,
+      36,
+    )
+  }, [viewMode, sliceZ, segments, presetId, meta.domain])
 
   const evalHeight = useMemo(
     () => (x: number, y: number) => Math.max(-2.4, Math.min(2.4, evalImplicitPreset(presetId, x, y).F * 0.45)),
@@ -239,6 +317,8 @@ const IftCanvas: React.FC = () => {
           <PlotCanvas2D
             initialScale={68}
             initialOffset={[0, 0]}
+            dragHandles={dragHandles}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Glide curve' }}
             onWorldClick={(wx, wy) => snapTo(wx, wy)}
             legendItems={[
               { label: 'F(x,y) = 0', style: 'sky' },
@@ -344,20 +424,32 @@ const IftCanvas: React.FC = () => {
         <div className="flex-1 min-h-[260px] flex flex-col">
           <InteractiveSpace3D
             cameraPosition={[4.8, 3.6, 4.8]}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Slice z → 0' }}
             hudItems={[
-              { label: 'Slice', value: 'z = F(x,y) ∩ z = 0', accent: 'sky' },
+              { label: 'Slice', value: `z = ${(sliceZ / 0.45).toFixed(2)}`, accent: Math.abs(sliceZ) < 0.08 ? 'emerald' : 'sky' },
               { label: 'F_y', value: ev.Fy.toFixed(3), accent: isNearFail ? 'rose' : 'emerald' },
             ]}
           >
             <MonochromeSurfaceMesh evalHeight={evalHeight} range={2.6} segments={36} showGroundProjection={false} />
-            {/* z = 0 slicing plane */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} renderOrder={1}>
+            {/* Animated horizontal slicing plane descending toward z = 0 */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, sliceZ, 0]} renderOrder={1}>
               <planeGeometry args={[5.4, 5.4]} />
-              <meshBasicMaterial color="#5CD0B3" transparent opacity={0.14} side={2} depthWrite={false} />
+              <meshBasicMaterial
+                color={Math.abs(sliceZ) < 0.08 ? '#83C167' : '#5CD0B3'}
+                transparent
+                opacity={Math.abs(sliceZ) < 0.08 ? 0.22 : 0.14}
+                side={2}
+                depthWrite={false}
+              />
             </mesh>
-            {/* Glowing level curve F(x,y)=0 on z=0 */}
-            {segments.map(([x1, y1, x2, y2], idx) => (
-              <Line key={idx} points={[to3(x1, y1, 0.02), to3(x2, y2, 0.02)]} color="#58C4DD" lineWidth={2.5} />
+            {/* Active intersection contour on z = sliceZ */}
+            {sliceSegments.map(([x1, y1, x2, y2], idx) => (
+              <Line
+                key={idx}
+                points={[to3(x1, y1, sliceZ + 0.02), to3(x2, y2, sliceZ + 0.02)]}
+                color={Math.abs(sliceZ) < 0.08 ? '#83C167' : '#58C4DD'}
+                lineWidth={2.5}
+              />
             ))}
             <mesh position={to3(x0, y0, 0.04)}>
               <sphereGeometry args={[0.1, 16, 16]} />
@@ -438,7 +530,10 @@ const IftControls: React.FC = () => {
         <ScrubbableNumberInput
           label="Glide θ (deg)"
           value={thetaDeg}
-          onChange={setThetaDeg}
+          onChange={(v) => {
+            useIftStore.setState({ playing: false })
+            setThetaDeg(v)
+          }}
           step={2}
           min={0}
           max={360}

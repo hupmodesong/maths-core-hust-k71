@@ -1,39 +1,112 @@
-import React from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { prefersReducedMotion } from '../../utils/tween'
 
-export const useChainStore = create<{
+interface ChainStoreState {
   mode: 'chain' | 'implicit'
   tDeg: number
   radius: number
-  setField: (patch: Partial<{ mode: 'chain' | 'implicit'; tDeg: number; radius: number }>) => void
-}>((set) => ({
+  playing: boolean
+  speed: number
+  setField: (patch: Partial<ChainStoreState>) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
+}
+
+export const useChainStore = create<ChainStoreState>((set) => ({
   mode: 'chain',
   tDeg: 40,
   radius: 1.8,
+  playing: false,
+  speed: 1,
   setField: (patch) => set(patch),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) return { playing: false }
+      return { playing: !s.playing }
+    }),
 }))
 
 // Chain rule: z = f(x,y) = 0.5 x^2 + y^2 along r(t) = (R cos t, R sin t)
 // Implicit:   F(x,y) = x^2 / 4 + y^2 / 1.5 - 1 = 0
 const ChainRuleImplicitCanvas: React.FC = () => {
-  const { mode, tDeg, radius } = useChainStore()
+  const { mode, tDeg, radius, playing, speed, setField, cycleSpeed, togglePlaying } = useChainStore()
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useChainStore.getState()
+      st.setField({ tDeg: Number(((st.tDeg + dt * 38 * st.speed) % 360).toFixed(1)) })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   const t = (tDeg * Math.PI) / 180
+  const aEll = 2.0
+  const bEll = Math.sqrt(1.5)
+
+  const chainX = radius * Math.cos(t)
+  const chainY = radius * Math.sin(t)
+  const dx = -radius * Math.sin(t)
+  const dy = radius * Math.cos(t)
+  const fx = chainX
+  const fy = 2 * chainY
+  const xContrib = fx * dx
+  const yContrib = fy * dy
+  const dzdt = xContrib + yContrib
+  const isStationary = Math.abs(dzdt) < 0.06
+
+  const impX = aEll * Math.cos(t)
+  const impY = bEll * Math.sin(t)
+  const Fx = (2 * impX) / (aEll * aEll)
+  const Fy = (2 * impY) / (bEll * bEll)
+  const isVertical = Math.abs(Fy) < 0.08
+  const dydx = Math.abs(Fy) > 1e-4 ? -Fx / Fy : Infinity
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      mode === 'chain'
+        ? {
+            id: 'chain-pt',
+            x: chainX,
+            y: chainY,
+            color: isStationary ? 'amber' : 'emerald',
+            label: `t=${Math.round(tDeg)}°`,
+            onDrag: (wx, wy) => {
+              const ang = (Math.atan2(wy, wx) * 180) / Math.PI
+              setField({ playing: false, tDeg: Math.round(((ang % 360) + 360) % 360) })
+            },
+          }
+        : {
+            id: 'imp-pt',
+            x: impX,
+            y: impY,
+            color: isVertical ? 'rose' : 'amber',
+            label: `t=${Math.round(tDeg)}°`,
+            onDrag: (wx, wy) => {
+              const ang = (Math.atan2(wy / bEll, wx / aEll) * 180) / Math.PI
+              setField({ playing: false, tDeg: Math.round(((ang % 360) + 360) % 360) })
+            },
+          },
+    ],
+    [mode, chainX, chainY, impX, impY, tDeg, isStationary, isVertical, aEll, bEll, setField],
+  )
 
   if (mode === 'chain') {
-    const x = radius * Math.cos(t)
-    const y = radius * Math.sin(t)
-    const dx = -radius * Math.sin(t)
-    const dy = radius * Math.cos(t)
-    const fx = x
-    const fy = 2 * y
-    const xContrib = fx * dx
-    const yContrib = fy * dy
-    const dzdt = xContrib + yContrib
+    const x = chainX
+    const y = chainY
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
@@ -48,10 +121,12 @@ const ChainRuleImplicitCanvas: React.FC = () => {
           <PlotCanvas2D
             cameraKey="chain"
             initialScale={74}
+            dragHandles={dragHandles}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Sweep t' }}
             hudItems={[
               { label: 'f_x · x′', value: xContrib.toFixed(3), accent: 'sky' },
               { label: 'f_y · y′', value: yContrib.toFixed(3), accent: 'amber' },
-              { label: 'dz/dt total', value: dzdt.toFixed(3), accent: 'emerald' },
+              { label: isStationary ? 'dz/dt ≈ 0 (stationary)' : 'dz/dt total', value: dzdt.toFixed(3), accent: isStationary ? 'amber' : 'emerald' },
             ]}
             legendItems={[
               { label: 'Path r(t)', style: 'dashed' },
@@ -130,7 +205,15 @@ const ChainRuleImplicitCanvas: React.FC = () => {
               ctx.lineTo(vx, vy)
               ctx.stroke()
 
-              ctx.fillStyle = '#83C167'
+              if (isStationary) {
+                ctx.strokeStyle = '#F4D03F'
+                ctx.lineWidth = 2.2
+                ctx.beginPath()
+                ctx.arc(px, py, 14, 0, Math.PI * 2)
+                ctx.stroke()
+              }
+
+              ctx.fillStyle = isStationary ? '#F4D03F' : '#83C167'
               ctx.beginPath()
               ctx.arc(px, py, 5, 0, Math.PI * 2)
               ctx.fill()
@@ -143,13 +226,10 @@ const ChainRuleImplicitCanvas: React.FC = () => {
   }
 
   // Implicit mode: ellipse x^2 / 4 + y^2 / 1.5 - 1 = 0
-  const a = 2.0
-  const b = Math.sqrt(1.5)
-  const x = a * Math.cos(t)
-  const y = b * Math.sin(t)
-  const Fx = (2 * x) / (a * a)
-  const Fy = (2 * y) / (b * b)
-  const dydx = Math.abs(Fy) > 1e-4 ? -Fx / Fy : Infinity
+  const a = aEll
+  const b = bEll
+  const x = impX
+  const y = impY
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -164,10 +244,12 @@ const ChainRuleImplicitCanvas: React.FC = () => {
         <PlotCanvas2D
           cameraKey="implicit"
           initialScale={78}
+          dragHandles={dragHandles}
+          animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Sweep t' }}
           hudItems={[
             { label: 'F_x', value: Fx.toFixed(3), accent: 'sky' },
-            { label: 'F_y', value: Fy.toFixed(3), accent: 'amber' },
-            { label: 'dy/dx = −F_x/F_y', value: Number.isFinite(dydx) ? dydx.toFixed(3) : 'Vertical', accent: 'emerald' },
+            { label: isVertical ? 'F_y ≈ 0 (vertical)' : 'F_y', value: Fy.toFixed(3), accent: isVertical ? 'rose' : 'amber' },
+            { label: 'dy/dx = −F_x/F_y', value: Number.isFinite(dydx) && !isVertical ? dydx.toFixed(3) : 'Vertical', accent: isVertical ? 'rose' : 'emerald' },
           ]}
           legendItems={[
             { label: 'F(x,y) = 0', style: 'solid' },
@@ -221,7 +303,15 @@ const ChainRuleImplicitCanvas: React.FC = () => {
             ctx.stroke()
             ctx.setLineDash([])
 
-            ctx.fillStyle = '#F4D03F'
+            if (isVertical) {
+              ctx.strokeStyle = '#FC6255'
+              ctx.lineWidth = 2.2
+              ctx.beginPath()
+              ctx.arc(px, py, 14, 0, Math.PI * 2)
+              ctx.stroke()
+            }
+
+            ctx.fillStyle = isVertical ? '#FC6255' : '#F4D03F'
             ctx.beginPath()
             ctx.arc(px, py, 5, 0, Math.PI * 2)
             ctx.fill()
@@ -256,9 +346,9 @@ const ChainRuleImplicitControls: React.FC = () => {
           accentColor="#83C167"
         />
       </div>
-      <ScrubbableNumberInput label="Angle t (deg)" value={tDeg} min={0} max={360} step={5} onChange={(v) => setField({ tDeg: v })} />
+      <ScrubbableNumberInput label="Angle t (deg)" value={tDeg} min={0} max={360} step={5} onChange={(v) => setField({ playing: false, tDeg: v })} />
       {mode === 'chain' && (
-        <ScrubbableNumberInput label="Path radius R" value={radius} min={0.6} max={2.5} step={0.1} onChange={(v) => setField({ radius: v })} />
+        <ScrubbableNumberInput label="Path radius R" value={radius} min={0.6} max={2.5} step={0.1} onChange={(v) => setField({ playing: false, radius: v })} />
       )}
     </div>
   )

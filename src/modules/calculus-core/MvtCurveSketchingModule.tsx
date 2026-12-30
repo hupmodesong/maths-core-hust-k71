@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
@@ -6,6 +6,7 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { findLagrangeMvtPoint } from '../../math/hustCalcExtras'
+import { prefersReducedMotion } from '../../utils/tween'
 
 type Tab = 'mvt' | 'asymptotes'
 type MvtPreset = 'cubic' | 'sin' | 'log'
@@ -37,11 +38,18 @@ interface MvtState {
   a: number
   b: number
   k: number
+  scanX: number
+  asymProbeX: number
+  playing: boolean
+  speed: number
   setTab: (tab: Tab) => void
   setMvtPreset: (p: MvtPreset) => void
   setA: (a: number) => void
   setB: (b: number) => void
   setK: (k: number) => void
+  setField: (patch: Partial<MvtState>) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
 }
 
 export const useMvtStore = create<MvtState>((set, get) => ({
@@ -50,16 +58,89 @@ export const useMvtStore = create<MvtState>((set, get) => ({
   a: -1,
   b: 2,
   k: 2,
-  setTab: (tab) => set({ tab }),
-  setMvtPreset: (mvtPreset) => set({ mvtPreset }),
-  setA: (a) => set({ a: Math.min(a, get().b - 0.3) }),
-  setB: (b) => set({ b: Math.max(b, get().a + 0.3) }),
-  setK: (k) => set({ k: Math.max(-4, Math.min(6, k)) }),
+  scanX: -0.2,
+  asymProbeX: 3.5,
+  playing: false,
+  speed: 1,
+  setTab: (tab) => set({ tab, playing: false }),
+  setMvtPreset: (mvtPreset) => {
+    const minA = mvtPreset === 'log' ? -1.9 : -2.5
+    const safeA = Math.max(minA, get().a)
+    set({ mvtPreset, a: safeA, scanX: safeA + 0.15, playing: false })
+  },
+  setA: (a) => set({ a: Math.min(a, get().b - 0.3), playing: false }),
+  setB: (b) => set({ b: Math.max(b, get().a + 0.3), playing: false }),
+  setK: (k) => set({ k: Math.max(-4, Math.min(6, k)), playing: false }),
+  setField: (patch) => set(patch),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) return { playing: false }
+      return { playing: !s.playing }
+    }),
 }))
 
 const MvtCanvas: React.FC = () => {
-  const { tab, mvtPreset, a, b, k, setA, setB } = useMvtStore()
+  const { tab, mvtPreset, a, b, k, scanX, asymProbeX, playing, speed, setA, setB, cycleSpeed, togglePlaying } = useMvtStore()
   const fnObjForHandles = MVT_FUNCS[mvtPreset]
+  const scanDirRef = useRef(1)
+  const kDirRef = useRef(1)
+  const pauseTimerRef = useRef(0)
+
+  const minAForAnim = mvtPreset === 'log' ? -1.9 : -2.5
+  const safeAForAnim = Math.max(minAForAnim, a)
+  const safeBForAnim = Math.max(safeAForAnim + 0.3, b)
+  const cTarget = useMemo(
+    () => findLagrangeMvtPoint(fnObjForHandles.f, fnObjForHandles.df, safeAForAnim, safeBForAnim),
+    [fnObjForHandles, safeAForAnim, safeBForAnim],
+  )
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    pauseTimerRef.current = 0
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useMvtStore.getState()
+      if (pauseTimerRef.current > 0) {
+        pauseTimerRef.current = Math.max(0, pauseTimerRef.current - dt)
+        rafId = window.requestAnimationFrame(tick)
+        return
+      }
+      if (st.tab === 'mvt') {
+        const fnO = MVT_FUNCS[st.mvtPreset]
+        const lo = Math.max(st.mvtPreset === 'log' ? -1.9 : -2.5, st.a)
+        const hi = Math.max(lo + 0.3, st.b)
+        const cNow = findLagrangeMvtPoint(fnO.f, fnO.df, lo, hi)
+        const prev = Math.max(lo, Math.min(hi, st.scanX))
+        let next = prev + scanDirRef.current * dt * 0.9 * st.speed
+        if (next >= hi) { next = hi; scanDirRef.current = -1 }
+        else if (next <= lo) { next = lo; scanDirRef.current = 1 }
+        if ((prev - cNow) * (next - cNow) <= 0 && Math.abs(next - cNow) < 0.08) {
+          next = cNow
+          pauseTimerRef.current = 0.55
+        }
+        st.setField({ scanX: Number(next.toFixed(3)) })
+      } else {
+        const prevK = st.k
+        let nextK = prevK + kDirRef.current * dt * 1.3 * st.speed
+        if (nextK >= 6) { nextK = 6; kDirRef.current = -1 }
+        else if (nextK <= -4) { nextK = -4; kDirRef.current = 1 }
+        if ((prevK + 1) * (nextK + 1) <= 0 && Math.abs(nextK + 1) < 0.14) {
+          nextK = -1
+          pauseTimerRef.current = 0.65
+        }
+        let nextPx = st.asymProbeX + dt * 2.2 * st.speed
+        if (nextPx > 10.5) nextPx = 2.0
+        st.setField({ k: Number(nextK.toFixed(2)), asymProbeX: Number(nextPx.toFixed(2)) })
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
 
   const mvtHandles = useMemo<PlotDragHandle[]>(() => {
     const minA = mvtPreset === 'log' ? -1.9 : -2.5
@@ -97,9 +178,13 @@ const MvtCanvas: React.FC = () => {
     const fa = fnObj.f(safeA)
     const fb = fnObj.f(safeB)
     const secantSlope = (fb - fa) / (safeB - safeA)
-    const c = findLagrangeMvtPoint(fnObj.f, fnObj.df, safeA, safeB)
+    const c = cTarget
     const fc = fnObj.f(c)
     const dfc = fnObj.df(c)
+    const clampedScan = Math.max(safeA, Math.min(safeB, scanX))
+    const fScan = fnObj.f(clampedScan)
+    const dfScan = fnObj.df(clampedScan)
+    const atMatch = Math.abs(clampedScan - c) < 0.04
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
@@ -116,6 +201,7 @@ const MvtCanvas: React.FC = () => {
             initialScale={64}
             initialOffset={[0.5, 0]}
             dragHandles={mvtHandles}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Scan tangent' }}
             legendItems={[
               { label: 'f(x)', style: 'sky' },
               { label: 'Secant chord [a, b]', style: 'amber' },
@@ -123,8 +209,8 @@ const MvtCanvas: React.FC = () => {
             ]}
             hudItems={[
               { label: 'Secant slope', value: secantSlope.toFixed(3), accent: 'amber' },
+              { label: atMatch ? "f'(x) = secant!" : `f'(${clampedScan.toFixed(2)})`, value: Number.isFinite(dfScan) ? dfScan.toFixed(3) : '—', accent: atMatch ? 'emerald' : 'sky' },
               { label: 'Point c', value: c.toFixed(3), accent: 'emerald' },
-              { label: "f'(c)", value: dfc.toFixed(3), accent: 'emerald' },
             ]}
             draw={({ ctx, width, toScreen, toWorld }) => {
               const [wxMin] = toWorld(0, 0)
@@ -170,12 +256,38 @@ const MvtCanvas: React.FC = () => {
               const [tx2, ty2] = toScreen(c + 1.4, fc + dfc * 1.4)
               ctx.save()
               ctx.strokeStyle = '#83c167'
-              ctx.lineWidth = 2.2
+              ctx.lineWidth = atMatch ? 3.0 : 2.0
+              ctx.globalAlpha = atMatch ? 1 : 0.65
               ctx.beginPath()
               ctx.moveTo(tx1, ty1)
               ctx.lineTo(tx2, ty2)
               ctx.stroke()
               ctx.restore()
+
+              // Scanning tangent probe
+              if (Number.isFinite(fScan) && Number.isFinite(dfScan)) {
+                const [sx1, sy1] = toScreen(clampedScan - 1.0, fScan - dfScan * 1.0)
+                const [sx2, sy2] = toScreen(clampedScan + 1.0, fScan + dfScan * 1.0)
+                const [spx, spy] = toScreen(clampedScan, fScan)
+                ctx.save()
+                ctx.strokeStyle = atMatch ? '#83c167' : '#ffffff'
+                ctx.lineWidth = atMatch ? 2.8 : 1.7
+                ctx.beginPath()
+                ctx.moveTo(sx1, sy1)
+                ctx.lineTo(sx2, sy2)
+                ctx.stroke()
+                if (atMatch) {
+                  ctx.fillStyle = '#83c16744'
+                  ctx.beginPath()
+                  ctx.arc(spx, spy, 15, 0, Math.PI * 2)
+                  ctx.fill()
+                }
+                ctx.fillStyle = atMatch ? '#83c167' : '#ffffff'
+                ctx.beginPath()
+                ctx.arc(spx, spy, 4.5, 0, Math.PI * 2)
+                ctx.fill()
+                ctx.restore()
+              }
 
               // Dots
               for (const [px, py, col] of [[ax, ay, '#f4d03f'], [bx, by, '#f4d03f'], [...toScreen(c, fc), '#83c167']] as [number, number, string][]) {
@@ -197,6 +309,8 @@ const MvtCanvas: React.FC = () => {
   // Asymptotes / Curve sketching mode: f(x) = (x² + k) / (x - 1) = x + 1 + (k + 1) / (x - 1)
   const r = k + 1
   const hasExtrema = r > 0.01
+  const isHole = Math.abs(k + 1) < 0.08
+  const probeY = Math.abs(asymProbeX - 1) > 0.1 ? (asymProbeX * asymProbeX + k) / (asymProbeX - 1) : NaN
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -211,17 +325,18 @@ const MvtCanvas: React.FC = () => {
         <PlotCanvas2D
           initialScale={38}
           initialOffset={[1, 2]}
+          animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Sweep k' }}
           legendItems={[
             { label: 'f(x)', style: 'sky' },
             { label: 'Vertical x = 1', style: 'rose' },
             { label: 'Oblique y = x + 1', style: 'emerald' },
           ]}
           hudItems={[
-            { label: 'Vertical', value: 'x = 1', accent: 'rose' },
+            { label: isHole ? 'Removable hole!' : 'Vertical', value: isHole ? '(1, 2) cancels' : 'x = 1', accent: isHole ? 'amber' : 'rose' },
             { label: 'Oblique', value: 'y = x + 1', accent: 'emerald' },
             {
-              label: 'Extrema',
-              value: hasExtrema ? `x = 1 ± ${Math.sqrt(r).toFixed(2)}` : 'None (monotone)',
+              label: `x=${asymProbeX.toFixed(1)} gap`,
+              value: Number.isFinite(probeY) ? Math.abs(probeY - (asymProbeX + 1)).toFixed(2) : '—',
               accent: hasExtrema ? 'amber' : 'sky',
             },
           ]}
@@ -294,6 +409,42 @@ const MvtCanvas: React.FC = () => {
                 ctx.lineWidth = 2
                 ctx.stroke()
               }
+            }
+
+            // Highlight removable hole at k = -1
+            if (isHole) {
+              const [hx, hy] = toScreen(1, 2)
+              ctx.beginPath()
+              ctx.arc(hx, hy, 12, 0, Math.PI * 2)
+              ctx.fillStyle = '#f4d03f33'
+              ctx.fill()
+              ctx.beginPath()
+              ctx.arc(hx, hy, 5.5, 0, Math.PI * 2)
+              ctx.fillStyle = '#000000'
+              ctx.fill()
+              ctx.strokeStyle = '#f4d03f'
+              ctx.lineWidth = 2.4
+              ctx.stroke()
+            }
+
+            // Gliding x → +∞ probe comparing f(x) vs oblique line y = x + 1
+            if (Number.isFinite(probeY)) {
+              const [px, pyF] = toScreen(asymProbeX, probeY)
+              const [, pyA] = toScreen(asymProbeX, asymProbeX + 1)
+              ctx.strokeStyle = '#83c167'
+              ctx.lineWidth = 1.6
+              ctx.beginPath()
+              ctx.moveTo(px, pyF)
+              ctx.lineTo(px, pyA)
+              ctx.stroke()
+              ctx.fillStyle = '#58c4dd'
+              ctx.beginPath()
+              ctx.arc(px, pyF, 5, 0, Math.PI * 2)
+              ctx.fill()
+              ctx.fillStyle = '#83c167'
+              ctx.beginPath()
+              ctx.arc(px, pyA, 4, 0, Math.PI * 2)
+              ctx.fill()
             }
           }}
         />

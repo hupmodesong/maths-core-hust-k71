@@ -1,24 +1,54 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { prefersReducedMotion } from '../../utils/tween'
 
-export const useLagStore = create<{
+interface LagState {
   thetaDeg: number
   radius: number
-  setField: (patch: Partial<{ thetaDeg: number; radius: number }>) => void
-}>((set) => ({
+  playing: boolean
+  speed: number
+  setField: (patch: Partial<LagState>) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
+}
+
+export const useLagStore = create<LagState>((set) => ({
   thetaDeg: 45,
   radius: 1.8,
+  playing: false,
+  speed: 1,
   setField: (patch) => set(patch),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) return { playing: false }
+      return { playing: !s.playing }
+    }),
 }))
 
 // Maximize f(x,y) = x*y subject to g(x,y) = x^2 + y^2 - r^2 = 0
 const LagrangeCanvas: React.FC = () => {
-  const { thetaDeg, radius, setField } = useLagStore()
+  const { thetaDeg, radius, playing, speed, setField, cycleSpeed, togglePlaying } = useLagStore()
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useLagStore.getState()
+      st.setField({ thetaDeg: (st.thetaDeg + dt * 42 * st.speed) % 360 })
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   const rad = (thetaDeg * Math.PI) / 180
   const x = radius * Math.cos(rad)
   const y = radius * Math.sin(rad)
@@ -29,6 +59,7 @@ const LagrangeCanvas: React.FC = () => {
   const gx = 2 * x
   const gy = 2 * y
   const tangencyDet = Math.abs(fx * gy - fy * gx)
+  const isExactTangent = tangencyDet < 0.08
   const isOptimal = tangencyDet < 0.18
   const lambdaEst = Math.abs(gx) + Math.abs(gy) > 1e-4 ? (fx * gx + fy * gy) / (gx * gx + gy * gy) : 0
 
@@ -42,7 +73,7 @@ const LagrangeCanvas: React.FC = () => {
         label: `θ=${Math.round(thetaDeg)}°`,
         onDrag: (wx, wy) => {
           const ang = (Math.atan2(wy, wx) * 180) / Math.PI
-          setField({ thetaDeg: Math.round(((ang % 360) + 360) % 360) })
+          setField({ playing: false, thetaDeg: Math.round(((ang % 360) + 360) % 360) })
         },
       },
     ],
@@ -54,6 +85,7 @@ const LagrangeCanvas: React.FC = () => {
       <PlotCanvas2D
         initialScale={74}
         dragHandles={dragHandles}
+        animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Orbit θ' }}
         hudItems={[
           { label: 'f(x,y) = xy', value: fVal.toFixed(3), accent: isOptimal ? 'emerald' : 'sky' },
           { label: '|f_x g_y − f_y g_x|', value: tangencyDet.toFixed(3), accent: isOptimal ? 'emerald' : 'rose' },
@@ -151,8 +183,19 @@ const LagrangeCanvas: React.FC = () => {
           ctx.lineTo(f2x, f2y)
           ctx.stroke()
 
-          // Probe point
+          // Probe point with crisp tangency halo when |f_x g_y - f_y g_x| < 0.08
           const [px, py] = toScreen(x, y)
+          if (isExactTangent) {
+            ctx.fillStyle = '#83c16744'
+            ctx.beginPath()
+            ctx.arc(px, py, 16, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.strokeStyle = '#83c167'
+            ctx.lineWidth = 2.0
+            ctx.beginPath()
+            ctx.arc(px, py, 12, 0, Math.PI * 2)
+            ctx.stroke()
+          }
           ctx.fillStyle = isOptimal ? '#83c167' : '#ffffff'
           ctx.beginPath()
           ctx.arc(px, py, 5.5, 0, Math.PI * 2)
@@ -166,44 +209,15 @@ const LagrangeCanvas: React.FC = () => {
 
 const LagrangeControls: React.FC = () => {
   const { thetaDeg, radius, setField } = useLagStore()
-  const [playing, setPlaying] = useState(false)
-
-  useEffect(() => {
-    if (!playing) return
-    let rafId = 0
-    let last = performance.now()
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      const cur = useLagStore.getState().thetaDeg
-      useLagStore.getState().setField({ thetaDeg: (cur + dt * 42) % 360 })
-      rafId = window.requestAnimationFrame(tick)
-    }
-    rafId = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(rafId)
-  }, [playing])
 
   return (
     <div className="space-y-2.5">
-      <button
-        type="button"
-        onClick={() => setPlaying((p) => !p)}
-        className="w-full h-7.5 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11.5px] font-medium cursor-pointer transition-colors"
-        style={{
-          borderColor: playing ? '#ffffff' : '#262626',
-          backgroundColor: playing ? '#ffffff' : '#0a0a0a',
-          color: playing ? '#000000' : '#d4d4d4',
-        }}
-      >
-        {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-        <span>{playing ? 'Pause orbit θ' : 'Animate orbit θ'}</span>
-      </button>
       <div className="text-[12px] text-[#a3a3a3] space-y-1">
         <div>Maximize <KaTeXBlock math={'f(x,y) = xy'} throttleMs={0} /></div>
         <div>on <KaTeXBlock math={'x^2 + y^2 = r^2'} throttleMs={0} /></div>
       </div>
-      <ScrubbableNumberInput label="Angle θ (deg)" value={thetaDeg} min={0} max={360} step={1} onChange={(v) => { setPlaying(false); setField({ thetaDeg: v }) }} />
-      <ScrubbableNumberInput label="Circle radius r" value={radius} min={0.8} max={2.6} step={0.1} onChange={(v) => { setPlaying(false); setField({ radius: v }) }} />
+      <ScrubbableNumberInput label="Angle θ (deg)" value={thetaDeg} min={0} max={360} step={1} onChange={(v) => setField({ playing: false, thetaDeg: v })} />
+      <ScrubbableNumberInput label="Circle radius r" value={radius} min={0.8} max={2.6} step={0.1} onChange={(v) => setField({ playing: false, radius: v })} />
     </div>
   )
 }

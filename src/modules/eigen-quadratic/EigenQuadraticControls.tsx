@@ -4,10 +4,10 @@ import { fmtNum } from '../../math/constants'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { MatrixEditor } from '../../components/primitives/MatrixEditor'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
-import { EIGEN_QUAD_PRESETS, useEigenQuadStore } from './store'
+import { bilinearUnitForm, EIGEN_QUAD_PRESETS, useEigenQuadStore } from './store'
 
 export const EigenQuadraticControls: React.FC = () => {
-  const { matrix, viewMode, thetaU, thetaV, activePresetId, setMatrix, setAngles, applyPreset } = useEigenQuadStore()
+  const { matrix, viewMode, thetaU, thetaV, activePresetId, setMatrix, setAngles, setPlaying, applyPreset } = useEigenQuadStore()
 
   const qf = useMemo(() => quadraticFormClassify(matrix), [matrix])
   const eigA = useMemo(() => eigen2x2(matrix), [matrix])
@@ -15,11 +15,7 @@ export const EigenQuadraticControls: React.FC = () => {
   const a = matrix[0][0]
   const bSym = 0.5 * (matrix[0][1] + matrix[1][0])
   const c = matrix[1][1]
-  const uVec = [Math.cos(thetaU), Math.sin(thetaU)]
-  const vVec = [Math.cos(thetaV), Math.sin(thetaV)]
-  const bilVal =
-    uVec[0] * (matrix[0][0] * vVec[0] + matrix[0][1] * vVec[1]) +
-    uVec[1] * (matrix[1][0] * vVec[0] + matrix[1][1] * vVec[1])
+  const bilVal = bilinearUnitForm(matrix, thetaU, thetaV)
   const quadLatex =
     viewMode === 'bilinear'
       ? `B(\\mathbf{u},\\mathbf{v}) = \\mathbf{u}^T A \\mathbf{v} = ${fmtNum(bilVal, 3)}`
@@ -53,7 +49,10 @@ export const EigenQuadraticControls: React.FC = () => {
                   max: 6.28,
                   step: 0.05,
                   accent: 'amber' as const,
-                  onChange: (tu: number) => setAngles(tu, thetaV),
+                  onChange: (tu: number) => {
+                    setPlaying(false)
+                    setAngles(tu, thetaV)
+                  },
                 },
                 {
                   id: 'eq-tv',
@@ -63,7 +62,10 @@ export const EigenQuadraticControls: React.FC = () => {
                   max: 6.28,
                   step: 0.05,
                   accent: 'emerald' as const,
-                  onChange: (tv: number) => setAngles(thetaU, tv),
+                  onChange: (tv: number) => {
+                    setPlaying(false)
+                    setAngles(thetaU, tv)
+                  },
                 },
               ]
             : []),

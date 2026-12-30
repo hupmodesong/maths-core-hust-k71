@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { Html, Line } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { ChevronDown, ChevronUp, Pause, Play } from 'lucide-react'
@@ -11,6 +11,7 @@ import {
   simpsonIntegral,
 } from '../../math/calculus'
 import { fmtNum } from '../../math/constants'
+import { prefersReducedMotion } from '../../utils/tween'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
@@ -44,13 +45,31 @@ export function evaluateCalcTotal(): CalcEvaluationResult {
   const activeAxis = mode.hasAxisToggle ? st.axis : (mode.defaultAxis ?? 'Ox')
 
   if (mode.id === 'area_fx') {
-    return { total: simpsonIntegral((u) => Math.abs(f(u) - g(u)), a, b), sliceCoord: u0 }
+    const total = simpsonIntegral((u) => Math.abs(f(u) - g(u)), a, b)
+    const N = Math.max(4, Math.round(stackN))
+    const du = (b - a) / N
+    let riemannApprox = 0
+    for (let i = 0; i < N; i++) {
+      const um = a + (i + 0.5) * du
+      const v = Math.abs(f(um) - g(um))
+      if (Number.isFinite(v)) riemannApprox += v * Math.abs(du)
+    }
+    return { total, riemannApprox, sliceCoord: u0 }
   }
   if (mode.id === 'area_polar') {
-    return {
-      total: 0.5 * simpsonIntegral((th) => Math.max(0, rOut(th) ** 2 - rIn(th) ** 2), a, b),
-      sliceCoord: u0,
+    const total = 0.5 * simpsonIntegral((th) => Math.max(0, rOut(th) ** 2 - rIn(th) ** 2), a, b)
+    const N = Math.max(4, Math.round(stackN))
+    const dth = (b - a) / N
+    let riemannApprox = 0
+    for (let i = 0; i < N; i++) {
+      const thm = a + (i + 0.5) * dth
+      const ro = rOut(thm)
+      const ri = rIn(thm)
+      if (Number.isFinite(ro) && Number.isFinite(ri)) {
+        riemannApprox += 0.5 * Math.max(0, ro * ro - ri * ri) * Math.abs(dth)
+      }
     }
+    return { total, riemannApprox, sliceCoord: u0 }
   }
   if (mode.id === 'arc_fx') {
     const total = simpsonIntegral((x) => Math.hypot(1, centralDerivative(f, x)), a, b)
@@ -115,10 +134,19 @@ export function evaluateCalcTotal(): CalcEvaluationResult {
   }
   if (mode.id === 'vol_shell_oy' || mode.id === 'vol_shell_ox') {
     const total = 2 * Math.PI * simpsonIntegral((u) => Math.abs(u) * Math.abs(f(u) - g(u)), a, b)
+    const N = Math.max(4, Math.min(36, Math.round(stackN)))
+    const duSum = (b - a) / N
+    let riemannApprox = 0
+    for (let i = 0; i < N; i++) {
+      const um = a + (i + 0.5) * duSum
+      const hv = Math.abs(f(um) - g(um))
+      if (Number.isFinite(hv)) riemannApprox += 2 * Math.PI * Math.abs(um) * hv * Math.abs(duSum)
+    }
     const h = Math.abs(f(u0) - g(u0))
     const du = Math.abs(b - a) / 24
     return {
       total,
+      riemannApprox,
       sliceCoord: u0,
       shellMetrics: computeCylindricalShellMetrics(Math.abs(u0), h, du),
     }
@@ -128,10 +156,22 @@ export function evaluateCalcTotal(): CalcEvaluationResult {
     activeAxis === 'Ox'
       ? 2 * Math.PI * simpsonIntegral((x) => Math.abs(f(x)) * Math.hypot(1, centralDerivative(f, x)), a, b)
       : 2 * Math.PI * simpsonIntegral((x) => Math.abs(x) * Math.hypot(1, centralDerivative(f, x)), a, b)
+  const N = Math.max(4, Math.min(36, Math.round(stackN)))
+  const dx = (b - a) / N
+  let riemannApprox = 0
+  for (let i = 0; i < N; i++) {
+    const xm = a + (i + 0.5) * dx
+    const rho = activeAxis === 'Ox' ? Math.abs(f(xm)) : Math.abs(xm)
+    const dsF = Math.hypot(1, centralDerivative(f, xm))
+    if (Number.isFinite(rho) && Number.isFinite(dsF)) {
+      riemannApprox += 2 * Math.PI * rho * dsF * Math.abs(dx)
+    }
+  }
   const sliceR = activeAxis === 'Ox' ? Math.abs(f(u0)) : Math.abs(u0)
   const sliceDsFactor = Math.hypot(1, centralDerivative(f, u0))
   return {
     total,
+    riemannApprox,
     sliceR: Number.isFinite(sliceR) ? sliceR : 0,
     sliceDsFactor: Number.isFinite(sliceDsFactor) ? sliceDsFactor : 1,
     sliceCoord: u0,
@@ -571,9 +611,10 @@ const RiemannDiskStack3D: React.FC = () => {
 }
 
 const FrustumRibbon3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
-  const { compiledExprs, a, b, sliceFrac, sweepDeg } = useCalcStudioStore()
+  const { compiledExprs, a, b, sliceFrac, sweepDeg, constructionStage } = useCalcStudioStore()
+  const isStrip = constructionStage === 'strip'
 
-  const { geo, edgeGeo } = useMemo(() => {
+  const { geo, edgeGeo, arcSegPts } = useMemo(() => {
     const buffer = new THREE.BufferGeometry()
     const positions: number[] = []
     const indices: number[] = []
@@ -605,7 +646,11 @@ const FrustumRibbon3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
     buffer.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
     buffer.setIndex(indices)
     buffer.computeVertexNormals()
-    return { geo: buffer, edgeGeo: new THREE.EdgesGeometry(buffer, 24) }
+    const seg: [number, number, number][] = [
+      [uStart, yStart, 0.04],
+      [uEnd, yEnd, 0.04],
+    ]
+    return { geo: buffer, edgeGeo: new THREE.EdgesGeometry(buffer, 24), arcSegPts: seg }
   }, [compiledExprs, a, b, sliceFrac, sweepDeg, axis])
 
   const { badgePos, rhoVal } = useMemo(() => {
@@ -631,12 +676,17 @@ const FrustumRibbon3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
 
   return (
     <group>
-      <mesh geometry={geo} renderOrder={5}>
-        <meshBasicMaterial color="#f4d03f" transparent opacity={0.56} side={THREE.DoubleSide} depthWrite={false} />
-      </mesh>
-      <lineSegments geometry={edgeGeo} renderOrder={6}>
-        <lineBasicMaterial color="#f4d03f" />
-      </lineSegments>
+      {!isStrip && (
+        <>
+          <mesh geometry={geo} renderOrder={5}>
+            <meshBasicMaterial color="#f4d03f" transparent opacity={0.56} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+          <lineSegments geometry={edgeGeo} renderOrder={6}>
+            <lineBasicMaterial color="#f4d03f" />
+          </lineSegments>
+        </>
+      )}
+      <Line points={arcSegPts} color="#f4d03f" lineWidth={4.2} />
       <Html position={badgePos} center zIndexRange={[10, 0]}>
         <div
           className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none"
@@ -646,9 +696,121 @@ const FrustumRibbon3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
             color: '#f4d03f',
           }}
         >
-          <KaTeXBlock math={`\\rho = ${fmtNum(rhoVal, 2)}`} throttleMs={0} />
+          <KaTeXBlock math={isStrip ? 'ds = \\sqrt{1+(f\')^2}\\,dx' : `\\rho = ${fmtNum(rhoVal, 2)}`} throttleMs={0} />
         </div>
       </Html>
+    </group>
+  )
+}
+
+const FrustumStack3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
+  const { compiledExprs, a, b, sweepDeg, stackN } = useCalcStudioStore()
+  const { geo, edgeGeo } = useMemo(() => {
+    const f = compiledExprs.f ?? (() => 0)
+    const N = Math.max(4, Math.min(36, Math.round(stackN)))
+    const phiMax = (Math.max(20, sweepDeg) * Math.PI) / 180
+    const phiSteps = N > 22 ? 16 : 24
+    const positions: number[] = []
+    const indices: number[] = []
+
+    for (let i = 0; i < N; i++) {
+      const u0 = a + (i / N) * (b - a)
+      const u1 = a + ((i + 1) / N) * (b - a)
+      const y0 = Number.isFinite(f(u0)) ? Math.max(-6, Math.min(6, f(u0))) : 0
+      const y1 = Number.isFinite(f(u1)) ? Math.max(-6, Math.min(6, f(u1))) : 0
+      const base = positions.length / 3
+      for (let j = 0; j <= phiSteps; j++) {
+        const phi = (j / phiSteps) * phiMax
+        const c = Math.cos(phi)
+        const s = Math.sin(phi)
+        if (axis === 'Ox') {
+          positions.push(u0, y0 * c, y0 * s, u1, y1 * c, y1 * s)
+        } else {
+          positions.push(u0 * c, y0, u0 * s, u1 * c, y1, u1 * s)
+        }
+      }
+      for (let j = 0; j < phiSteps; j++) {
+        const b0 = base + j * 2
+        indices.push(b0, b0 + 2, b0 + 3, b0, b0 + 3, b0 + 1)
+      }
+    }
+    const buf = new THREE.BufferGeometry()
+    buf.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    buf.setIndex(indices)
+    buf.computeVertexNormals()
+    return { geo: buf, edgeGeo: new THREE.EdgesGeometry(buf, 18) }
+  }, [compiledExprs, a, b, sweepDeg, stackN, axis])
+
+  useEffect(() => () => { geo.dispose(); edgeGeo.dispose() }, [geo, edgeGeo])
+
+  return (
+    <group>
+      <mesh geometry={geo} renderOrder={4}>
+        <meshBasicMaterial color="#58c4dd" transparent opacity={0.28} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <lineSegments geometry={edgeGeo} renderOrder={5}>
+        <lineBasicMaterial color="#58c4dd" transparent opacity={0.62} />
+      </lineSegments>
+    </group>
+  )
+}
+
+const NestedShellStack3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
+  const { compiledExprs, a, b, sliceFrac, sweepDeg, stackN } = useCalcStudioStore()
+  const { geo, edgeGeo } = useMemo(() => {
+    const f = compiledExprs.f ?? (() => 0)
+    const g = compiledExprs.g ?? (() => 0)
+    const N = Math.max(4, Math.min(36, Math.round(stackN)))
+    const activeIdx = Math.max(0, Math.min(N - 1, Math.floor(sliceFrac * N)))
+    const phiMax = (Math.max(20, sweepDeg) * Math.PI) / 180
+    const phiSteps = N > 22 ? 16 : 24
+    const positions: number[] = []
+    const indices: number[] = []
+
+    for (let i = 0; i < N; i++) {
+      if (i === activeIdx) continue
+      const u = a + ((i + 0.5) / N) * (b - a)
+      const r = Math.abs(u)
+      if (r < 0.04) continue
+      const y0 = f(u)
+      const y1 = g(u)
+      if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue
+      const lo = Math.min(y0, y1)
+      const hi = Math.max(y0, y1)
+      if (hi - lo < 0.02) continue
+      const base = positions.length / 3
+      for (let j = 0; j <= phiSteps; j++) {
+        const phi = (j / phiSteps) * phiMax
+        const c = Math.cos(phi)
+        const s = Math.sin(phi)
+        if (axis === 'Oy') {
+          positions.push(r * c, lo, r * s, r * c, hi, r * s)
+        } else {
+          positions.push(lo, r * c, r * s, hi, r * c, r * s)
+        }
+      }
+      for (let j = 0; j < phiSteps; j++) {
+        const b0 = base + j * 2
+        indices.push(b0, b0 + 2, b0 + 3, b0, b0 + 3, b0 + 1)
+      }
+    }
+    const buf = new THREE.BufferGeometry()
+    buf.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    buf.setIndex(indices)
+    buf.computeVertexNormals()
+    return { geo: buf, edgeGeo: new THREE.EdgesGeometry(buf, 22) }
+  }, [compiledExprs, a, b, sliceFrac, sweepDeg, stackN, axis])
+
+  useEffect(() => () => { geo.dispose(); edgeGeo.dispose() }, [geo, edgeGeo])
+
+  return (
+    <group>
+      <mesh geometry={geo} renderOrder={4}>
+        <meshBasicMaterial color="#58c4dd" transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <lineSegments geometry={edgeGeo} renderOrder={5}>
+        <lineBasicMaterial color="#58c4dd" transparent opacity={0.58} />
+      </lineSegments>
     </group>
   )
 }
@@ -665,10 +827,7 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
   useFrame((_, delta) => {
     const st = useCalcStudioStore.getState()
     if (st.playingUnroll) {
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      const next = reduced ? 1 : st.unrollFrac + Math.min(delta, 0.05) * 0.35
+      const next = prefersReducedMotion() ? 1 : st.unrollFrac + Math.min(delta, 0.05) * 0.35 * st.speed
       if (next >= 1) {
         st.setUnrollFrac(1)
         st.setPlayingUnroll(false)
@@ -773,22 +932,42 @@ const RevolutionSolidMesh: React.FC = () => {
   const mode = CALC_MODES.find((m) => m.id === subModeId) ?? CALC_MODES[0]
   const activeAxis = mode.hasAxisToggle ? axis : (mode.defaultAxis ?? 'Ox')
   const isShellOx = subModeId === 'vol_shell_ox'
+  const isShell = Boolean(mode.supportsShellUnroll)
+  const isSurface = subModeId === 'surf_fx'
   const isDiskOrWasher = subModeId === 'vol_disk_ox' || subModeId === 'vol_washer_ox'
-  const inStack = isDiskOrWasher && constructionStage === 'stack'
+  const inStack = constructionStage === 'stack'
+  const inStrip = constructionStage === 'strip'
+  const stackFloatRef = useRef(12)
 
-  // Animate 0° → 360° revolution sweep when playingSweep is active
+  // Animate 0° → 360° revolution sweep or Stage-3 N refinement
   useFrame((_, delta) => {
     const st = useCalcStudioStore.getState()
+    const dt = Math.min(delta, 0.05)
     if (st.playingSweep) {
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      const next = reduced ? 360 : st.sweepDeg + Math.min(delta, 0.05) * 95
+      const next = prefersReducedMotion() ? 360 : st.sweepDeg + dt * 95 * st.speed
       if (next >= 360) {
         st.setSweepDeg(360)
         st.setPlayingSweep(false)
       } else {
         st.setSweepDeg(next)
+      }
+    }
+    if (st.playingStack) {
+      const maxN = st.subModeId === 'vol_disk_ox' || st.subModeId === 'vol_washer_ox' ? 40 : 36
+      if (prefersReducedMotion()) {
+        st.setStackN(maxN)
+        st.setPlayingStack(false)
+        return
+      }
+      if (Math.abs(stackFloatRef.current - st.stackN) > 1.5) stackFloatRef.current = st.stackN
+      stackFloatRef.current += dt * 7.5 * st.speed
+      if (stackFloatRef.current >= maxN) {
+        stackFloatRef.current = maxN
+        st.setStackN(maxN)
+        st.setPlayingStack(false)
+      } else {
+        const rounded = Math.round(stackFloatRef.current)
+        if (rounded !== st.stackN) st.setStackN(rounded)
       }
     }
   })
@@ -899,9 +1078,9 @@ const RevolutionSolidMesh: React.FC = () => {
   const shellH = Math.abs(f(u0) - g(u0))
   const axisAnchor = Math.max(Math.abs(a), Math.abs(b))
 
-  const showSmoothSolid = !(isDiskOrWasher && sweepDeg <= 1)
-  const outerOpacity = inStack ? 0.12 : 0.3
-  const outerWireOpacity = inStack ? 0.14 : 0.32
+  const showSmoothSolid = !inStrip && !(isDiskOrWasher && sweepDeg <= 1)
+  const outerOpacity = inStack ? 0.1 : 0.3
+  const outerWireOpacity = inStack ? 0.12 : 0.32
 
   return (
     <group>
@@ -920,21 +1099,35 @@ const RevolutionSolidMesh: React.FC = () => {
           {innerSolidGeo && innerWireGeo && (
             <group>
               <mesh geometry={innerSolidGeo} renderOrder={2}>
-                <meshBasicMaterial vertexColors transparent opacity={inStack ? 0.12 : 0.28} side={THREE.DoubleSide} depthWrite={false} />
+                <meshBasicMaterial vertexColors transparent opacity={inStack ? 0.1 : 0.28} side={THREE.DoubleSide} depthWrite={false} />
               </mesh>
               <lineSegments geometry={innerWireGeo} renderOrder={3}>
-                <lineBasicMaterial color="#83c167" transparent opacity={inStack ? 0.18 : 0.45} />
+                <lineBasicMaterial color="#83c167" transparent opacity={inStack ? 0.16 : 0.45} />
               </lineSegments>
             </group>
           )}
         </group>
       )}
 
-      {inStack && <RiemannDiskStack3D />}
+      {isDiskOrWasher && inStack && <RiemannDiskStack3D />}
       {isDiskOrWasher && <DiskWasherSlice3D />}
-      {subModeId === 'surf_fx' && <FrustumRibbon3D axis={activeAxis} />}
+      {isSurface && inStack && <FrustumStack3D axis={activeAxis} />}
+      {isSurface && !inStack && <FrustumRibbon3D axis={activeAxis} />}
+      {isShell && inStack && <NestedShellStack3D axis={activeAxis} />}
 
-      {mode.supportsShellUnroll && (
+      {isShell && inStrip && (
+        <Line
+          points={
+            activeAxis === 'Ox'
+              ? [[shellBase, u0, 0.04], [shellBase + shellH, u0, 0.04]]
+              : [[u0, shellBase, 0.04], [u0, shellBase + shellH, 0.04]]
+          }
+          color="#f4d03f"
+          lineWidth={5}
+        />
+      )}
+
+      {mode.supportsShellUnroll && !inStrip && (
         <ShellUnroll3D
           r={shellR}
           h={shellH}
@@ -1145,10 +1338,22 @@ const CrossSectionInsetCard: React.FC<{
   )
 }
 
-const STAGE_OPTIONS: { id: ConstructionStage; label: string }[] = [
+const STAGE_OPTIONS_3D: { id: ConstructionStage; label: string }[] = [
   { id: 'strip', label: '1. 2D Strip' },
   { id: 'revolve', label: '2. Revolve φ' },
   { id: 'stack', label: '3. Stack N → ∫' },
+]
+
+const STAGE_OPTIONS_SURFACE: { id: ConstructionStage; label: string }[] = [
+  { id: 'strip', label: '1. Arc ds' },
+  { id: 'revolve', label: '2. Ribbon φ' },
+  { id: 'stack', label: '3. Stack N → ∫' },
+]
+
+const STAGE_OPTIONS_AREA: { id: ConstructionStage; label: string }[] = [
+  { id: 'strip', label: '1. Strip' },
+  { id: 'revolve', label: '2. N Slices' },
+  { id: 'stack', label: '3. Refine N → ∫' },
 ]
 
 export const CalculusStudioCanvas: React.FC = () => {
@@ -1157,6 +1362,53 @@ export const CalculusStudioCanvas: React.FC = () => {
   const activeAxis = mode.hasAxisToggle ? st.axis : (mode.defaultAxis ?? 'Ox')
   const modeNote = typeof mode.note === 'string' ? mode.note : mode.note[activeAxis]
   const modeFormula = typeof mode.formulaLatex === 'string' ? mode.formulaLatex : mode.formulaLatex[activeAxis]
+  const isArea2D = mode.id === 'area_fx' || mode.id === 'area_polar'
+  const isArc2D = mode.id === 'arc_fx' || mode.id === 'arc_param'
+
+  // 2D continuous animation loop for Area (sweep sliceFrac / refine N) and Arc (refine chordsN)
+  const animFloatRef = useRef(4)
+  useEffect(() => {
+    if (mode.is3D || !st.playing2D || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    let dir = 1
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const cur = useCalcStudioStore.getState()
+      if (cur.subModeId === 'arc_fx' || cur.subModeId === 'arc_param') {
+        if (Math.abs(animFloatRef.current - cur.chordsN) > 2) animFloatRef.current = cur.chordsN
+        animFloatRef.current += dt * 11 * cur.speed
+        if (animFloatRef.current >= 60) {
+          animFloatRef.current = 2
+          cur.setChordsN(2)
+        } else {
+          const r = Math.round(animFloatRef.current)
+          if (r !== cur.chordsN) cur.setChordsN(r)
+        }
+        cur.setSliceFrac(((cur.sliceFrac + dt * 0.25 * cur.speed) % 0.94) + 0.02)
+      } else if (cur.constructionStage === 'stack') {
+        if (Math.abs(animFloatRef.current - cur.stackN) > 2) animFloatRef.current = cur.stackN
+        animFloatRef.current += dt * 8 * cur.speed
+        if (animFloatRef.current >= 40) {
+          animFloatRef.current = 40
+          cur.setStackN(40)
+          cur.setPlaying2D(false)
+        } else {
+          const r = Math.round(animFloatRef.current)
+          if (r !== cur.stackN) cur.setStackN(r)
+        }
+      } else {
+        let nextF = cur.sliceFrac + dir * dt * 0.34 * cur.speed
+        if (nextF >= 0.96) { nextF = 0.96; dir = -1 }
+        else if (nextF <= 0.04) { nextF = 0.04; dir = 1 }
+        cur.setSliceFrac(Number(nextF.toFixed(3)))
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [mode.is3D, st.playing2D])
 
   const evalInfo = useMemo(() => evaluateCalcTotal(), [
     st.subModeId,
@@ -1213,16 +1465,25 @@ export const CalculusStudioCanvas: React.FC = () => {
       value: fmtNum(evalInfo.total, 4),
       accent: 'sky',
     },
-    ...(isDiskOrWasher && st.constructionStage === 'stack' && evalInfo.riemannApprox !== undefined
+    ...(st.constructionStage === 'stack' && evalInfo.riemannApprox !== undefined
       ? [
           {
-            label: `V_${st.stackN}`,
-            latex: `V_{${st.stackN}}`,
+            label: `${mode.tab === 'area' ? 'A' : mode.tab === 'surface' ? 'S' : 'V'}_${st.stackN}`,
+            latex: `${mode.tab === 'area' ? 'A' : mode.tab === 'surface' ? 'S' : 'V'}_{${st.stackN}}`,
             value: fmtNum(evalInfo.riemannApprox, 4),
             accent: 'amber' as const,
           },
         ]
-      : []),
+      : isArea2D && st.constructionStage === 'revolve' && evalInfo.riemannApprox !== undefined
+        ? [
+            {
+              label: `A_${st.stackN}`,
+              latex: `A_{${st.stackN}}`,
+              value: fmtNum(evalInfo.riemannApprox, 4),
+              accent: 'amber' as const,
+            },
+          ]
+        : []),
     ...(isDiskOrWasher && evalInfo.sliceArea !== undefined
       ? [
           {
@@ -1257,8 +1518,26 @@ export const CalculusStudioCanvas: React.FC = () => {
   ]
 
   const toggleSweepPlay = () => {
+    if (st.constructionStage === 'stack') {
+      if (st.playingStack) {
+        st.setPlayingStack(false)
+        return
+      }
+      const maxN = isDiskOrWasher ? 40 : 36
+      if (prefersReducedMotion()) {
+        st.setStackN(maxN)
+        return
+      }
+      if (st.stackN >= maxN - 1) st.setStackN(4)
+      st.setPlayingStack(true)
+      return
+    }
     if (st.playingSweep) {
       st.setPlayingSweep(false)
+      return
+    }
+    if (prefersReducedMotion()) {
+      st.setSweepDeg(360)
       return
     }
     if (st.sweepDeg >= 355 || st.constructionStage === 'strip') {
@@ -1268,12 +1547,35 @@ export const CalculusStudioCanvas: React.FC = () => {
     st.setPlayingSweep(true)
   }
 
+  const toggle2DPlay = () => {
+    if (st.playing2D) {
+      st.setPlaying2D(false)
+      return
+    }
+    if (prefersReducedMotion()) {
+      if (isArc2D) st.setChordsN(60)
+      else if (st.constructionStage === 'stack') st.setStackN(40)
+      return
+    }
+    if (isArea2D && st.constructionStage === 'stack' && st.stackN >= 39) st.setStackN(4)
+    st.setPlaying2D(true)
+  }
+
   if (mode.is3D) {
+    const stageOptions = mode.id === 'surf_fx' ? STAGE_OPTIONS_SURFACE : STAGE_OPTIONS_3D
+    const maxStackN = isDiskOrWasher ? 40 : 36
     return (
       <InteractiveSpace3D
         mathUpAxis="z"
         topLeftBanner={<GraphFormulaCard latex={liveEq} explanation={modeNote} />}
         hudItems={hudItems}
+        animation={{
+          playing: st.constructionStage === 'stack' ? st.playingStack : st.playingSweep,
+          onToggle: toggleSweepPlay,
+          speed: st.speed,
+          onCycleSpeed: st.cycleSpeed,
+          label: st.constructionStage === 'stack' ? 'Refine N → ∫' : 'Play φ',
+        }}
         bottomBar={
           <div className="flex flex-wrap items-center gap-1.5">
             <CrossSectionInsetCard
@@ -1282,62 +1584,50 @@ export const CalculusStudioCanvas: React.FC = () => {
               evalInfo={evalInfo}
             />
 
-            {isDiskOrWasher && (
-              <div
-                className="glass-panel rounded border px-1.5 py-1 flex flex-wrap items-center gap-1"
-                style={{ borderColor: 'var(--border-grid)' }}
-              >
-                {STAGE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => st.setConstructionStage(opt.id)}
-                    className="h-7.5 px-2.5 rounded text-[12px] font-medium cursor-pointer transition-colors"
-                    style={
-                      st.constructionStage === opt.id
-                        ? { backgroundColor: '#f4d03f', color: '#000000' }
-                        : { color: '#d4d4d4' }
-                    }
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+            <div
+              className="glass-panel rounded border px-1.5 py-1 flex flex-wrap items-center gap-1"
+              style={{ borderColor: 'var(--border-grid)' }}
+            >
+              {stageOptions.map((opt) => (
                 <button
+                  key={opt.id}
                   type="button"
-                  onClick={toggleSweepPlay}
-                  aria-label={st.playingSweep ? 'Pause revolution sweep' : 'Play revolution sweep'}
-                  className="h-7.5 px-2.5 rounded border flex items-center gap-1.5 text-[12px] font-medium cursor-pointer hover:bg-[#1a1a1a] transition-colors"
-                  style={{
-                    borderColor: 'var(--border-grid)',
-                    color: st.playingSweep ? '#58c4dd' : '#e5e5e5',
-                  }}
+                  onClick={() => st.setConstructionStage(opt.id)}
+                  className="h-7 px-2 rounded text-[11.5px] font-medium cursor-pointer transition-colors"
+                  style={
+                    st.constructionStage === opt.id
+                      ? { backgroundColor: '#ffffff', color: '#000000' }
+                      : { color: '#a3a3a3' }
+                  }
                 >
-                  {st.playingSweep ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                  <span>{st.playingSweep ? 'Pause' : 'Play φ'}</span>
+                  {opt.label}
                 </button>
-                {st.constructionStage === 'stack' && (
-                  <div className="flex items-center gap-1.5 pl-1 pr-0.5">
-                    <span className="text-[12px] text-[#a3a3a3]">
-                      <KaTeXBlock math="N" throttleMs={0} />
-                    </span>
-                    <input
-                      type="range"
-                      min={4}
-                      max={40}
-                      step={1}
-                      value={st.stackN}
-                      onChange={(e) => st.setStackN(Number(e.target.value))}
-                      className="w-20"
-                    />
-                    <span className="font-mono-num text-[12px] text-[#f4d03f] w-6 text-right">
-                      {st.stackN}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
+              ))}
+              {st.constructionStage === 'stack' && (
+                <div className="flex items-center gap-1.5 pl-1 pr-0.5">
+                  <span className="text-[11.5px] text-[#a3a3a3]">
+                    <KaTeXBlock math="N" throttleMs={0} />
+                  </span>
+                  <input
+                    type="range"
+                    min={4}
+                    max={maxStackN}
+                    step={1}
+                    value={Math.min(maxStackN, st.stackN)}
+                    onChange={(e) => {
+                      st.setPlayingStack(false)
+                      st.setStackN(Number(e.target.value))
+                    }}
+                    className="w-20"
+                  />
+                  <span className="font-mono-num text-[11.5px] text-white w-6 text-right">
+                    {Math.min(maxStackN, st.stackN)}
+                  </span>
+                </div>
+              )}
+            </div>
 
-            {mode.supportsShellUnroll && (
+            {mode.supportsShellUnroll && st.constructionStage !== 'strip' && (
               <div
                 className="glass-panel rounded border px-2 py-1 flex flex-wrap items-center gap-2"
                 style={{ borderColor: 'var(--border-grid)' }}
@@ -1348,13 +1638,14 @@ export const CalculusStudioCanvas: React.FC = () => {
                     if (st.unrollFrac >= 0.99) st.setUnrollFrac(0)
                     st.setPlayingUnroll(!st.playingUnroll)
                   }}
-                  className="h-7.5 text-[12px] px-2.5 rounded font-semibold cursor-pointer flex items-center gap-1"
+                  className="h-7 text-[11.5px] px-2.5 rounded font-semibold cursor-pointer flex items-center gap-1"
                   style={{
-                    backgroundColor: 'var(--hl-amber)',
-                    color: 'var(--hl-on-accent)',
+                    backgroundColor: '#ffffff',
+                    color: '#000000',
                   }}
                 >
-                  {st.playingUnroll ? 'Pause unroll' : 'Unroll shell'}
+                  {st.playingUnroll ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  <span>{st.playingUnroll ? 'Pause unroll' : 'Unroll shell'}</span>
                 </button>
                 <input
                   type="range"
@@ -1366,34 +1657,10 @@ export const CalculusStudioCanvas: React.FC = () => {
                     st.setPlayingUnroll(false)
                     st.setUnrollFrac(Number(e.target.value))
                   }}
-                  className="w-24"
+                  className="w-20"
                 />
-                <span className="font-mono-num text-[12px]" style={{ color: 'var(--hl-amber)' }}>
-                  {Math.round(st.unrollFrac * 100)}% flat
-                </span>
-              </div>
-            )}
-
-            {mode.id === 'surf_fx' && (
-              <div
-                className="glass-panel rounded border px-1.5 py-1 flex items-center gap-1.5"
-                style={{ borderColor: 'var(--border-grid)' }}
-              >
-                <button
-                  type="button"
-                  onClick={toggleSweepPlay}
-                  aria-label={st.playingSweep ? 'Pause surface sweep' : 'Play surface sweep'}
-                  className="h-7.5 px-2.5 rounded flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer"
-                  style={{
-                    backgroundColor: st.playingSweep ? '#58c4dd' : '#f4d03f',
-                    color: '#000000',
-                  }}
-                >
-                  {st.playingSweep ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                  <span>{st.playingSweep ? 'Pause φ' : 'Sweep φ'}</span>
-                </button>
-                <span className="font-mono-num text-[12px] text-[#a3a3a3]">
-                  {Math.round(st.sweepDeg)}°
+                <span className="font-mono-num text-[11.5px] text-[#d4d4d4]">
+                  {Math.round(st.unrollFrac * 100)}%
                 </span>
               </div>
             )}
@@ -1410,6 +1677,65 @@ export const CalculusStudioCanvas: React.FC = () => {
       polarGrid={mode.id.endsWith('polar')}
       topLeftBanner={<GraphFormulaCard latex={liveEq} explanation={modeNote} />}
       hudItems={hudItems}
+      animation={{
+        playing: st.playing2D,
+        onToggle: toggle2DPlay,
+        speed: st.speed,
+        onCycleSpeed: st.cycleSpeed,
+        label: isArc2D
+          ? 'Refine N → ∫'
+          : st.constructionStage === 'stack'
+            ? 'Refine N → ∫'
+            : mode.id === 'area_polar'
+              ? 'Sweep θ₀'
+              : 'Sweep x₀',
+      }}
+      bottomBar={
+        isArea2D ? (
+          <div
+            className="glass-panel rounded border px-1.5 py-1 flex flex-wrap items-center gap-1"
+            style={{ borderColor: 'var(--border-grid)' }}
+          >
+            {STAGE_OPTIONS_AREA.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => st.setConstructionStage(opt.id)}
+                className="h-7 px-2 rounded text-[11.5px] font-medium cursor-pointer transition-colors"
+                style={
+                  st.constructionStage === opt.id
+                    ? { backgroundColor: '#ffffff', color: '#000000' }
+                    : { color: '#a3a3a3' }
+                }
+              >
+                {opt.label}
+              </button>
+            ))}
+            {st.constructionStage !== 'strip' && (
+              <div className="flex items-center gap-1.5 pl-1 pr-0.5">
+                <span className="text-[11.5px] text-[#a3a3a3]">
+                  <KaTeXBlock math="N" throttleMs={0} />
+                </span>
+                <input
+                  type="range"
+                  min={4}
+                  max={40}
+                  step={1}
+                  value={st.stackN}
+                  onChange={(e) => {
+                    st.setPlaying2D(false)
+                    st.setStackN(Number(e.target.value))
+                  }}
+                  className="w-20"
+                />
+                <span className="font-mono-num text-[11.5px] text-white w-6 text-right">
+                  {st.stackN}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : undefined
+      }
       legendItems={[
         {
           label: 'Primary',
@@ -1487,24 +1813,53 @@ export const CalculusStudioCanvas: React.FC = () => {
             }
             ctx.stroke()
           }
+
+          // Stage 2 & 3: draw N Riemann rectangles between f and g
+          if (st.constructionStage !== 'strip') {
+            const N = Math.max(4, Math.min(40, Math.round(st.stackN)))
+            const dx = (b - a) / N
+            const activeIdx = Math.max(0, Math.min(N - 1, Math.floor(sliceFrac * N)))
+            for (let i = 0; i < N; i++) {
+              const x0 = a + i * dx
+              const xm = x0 + dx * 0.5
+              const fy = f(xm)
+              const gy = g(xm)
+              if (!Number.isFinite(fy) || !Number.isFinite(gy)) continue
+              const [sx0, syTop] = toScreen(x0, Math.max(fy, gy))
+              const [sx1, syBot] = toScreen(x0 + dx, Math.min(fy, gy))
+              const isActive = i === activeIdx
+              ctx.fillStyle = isActive ? 'rgba(244, 208, 63, 0.52)' : 'rgba(88, 196, 221, 0.2)'
+              ctx.strokeStyle = isActive ? '#f4d03f' : 'rgba(88, 196, 221, 0.55)'
+              ctx.lineWidth = isActive ? 1.8 : 0.9
+              const rx = Math.min(sx0, sx1)
+              const ry = Math.min(syTop, syBot)
+              const rw = Math.max(1, Math.abs(sx1 - sx0))
+              const rh = Math.max(1, Math.abs(syBot - syTop))
+              ctx.fillRect(rx, ry, rw, rh)
+              ctx.strokeRect(rx, ry, rw, rh)
+            }
+          }
+
           plotCurve(f, theme.sky)
           plotCurve(g, theme.emerald)
 
-          const fu0 = f(u0)
-          const gu0 = g(u0)
-          if (Number.isFinite(fu0) && Number.isFinite(gu0)) {
-            const du = (b - a) * 0.025
-            const pA = toScreen(u0 - du, fu0)
-            const pB = toScreen(u0 + du, gu0)
-            ctx.fillStyle = theme.amber
-            ctx.globalAlpha = 0.72
-            ctx.fillRect(
-              Math.min(pA[0], pB[0]),
-              Math.min(pA[1], pB[1]),
-              Math.max(4, Math.abs(pB[0] - pA[0])),
-              Math.max(3, Math.abs(pB[1] - pA[1])),
-            )
-            ctx.globalAlpha = 1
+          if (st.constructionStage === 'strip') {
+            const fu0 = f(u0)
+            const gu0 = g(u0)
+            if (Number.isFinite(fu0) && Number.isFinite(gu0)) {
+              const du = (b - a) * 0.025
+              const pA = toScreen(u0 - du, fu0)
+              const pB = toScreen(u0 + du, gu0)
+              ctx.fillStyle = theme.amber
+              ctx.globalAlpha = 0.72
+              ctx.fillRect(
+                Math.min(pA[0], pB[0]),
+                Math.min(pA[1], pB[1]),
+                Math.max(4, Math.abs(pB[0] - pA[0])),
+                Math.max(3, Math.abs(pB[1] - pA[1])),
+              )
+              ctx.globalAlpha = 1
+            }
           }
           return
         }
@@ -1558,19 +1913,70 @@ export const CalculusStudioCanvas: React.FC = () => {
             }
             ctx.stroke()
           }
+          // Stage 2 & 3: draw N polar fan sectors
+          if (st.constructionStage !== 'strip') {
+            const N = Math.max(4, Math.min(40, Math.round(st.stackN)))
+            const dth = (b - a) / N
+            const activeIdx = Math.max(0, Math.min(N - 1, Math.floor(sliceFrac * N)))
+            for (let i = 0; i < N; i++) {
+              const th0 = a + i * dth
+              const th1 = th0 + dth
+              const thm = 0.5 * (th0 + th1)
+              const ro = rOut(thm)
+              const ri = rIn(thm)
+              if (!Number.isFinite(ro) || !Number.isFinite(ri) || ro <= ri) continue
+              const isAct = i === activeIdx
+              ctx.beginPath()
+              for (let k = 0; k <= 8; k++) {
+                const th = th0 + (k / 8) * (th1 - th0)
+                const [sx, sy] = toScreen(ro * Math.cos(th), ro * Math.sin(th))
+                if (k === 0) ctx.moveTo(sx, sy)
+                else ctx.lineTo(sx, sy)
+              }
+              for (let k = 8; k >= 0; k--) {
+                const th = th0 + (k / 8) * (th1 - th0)
+                const [sx, sy] = toScreen(ri * Math.cos(th), ri * Math.sin(th))
+                ctx.lineTo(sx, sy)
+              }
+              ctx.closePath()
+              ctx.fillStyle = isAct ? 'rgba(244, 208, 63, 0.48)' : 'rgba(88, 196, 221, 0.14)'
+              ctx.strokeStyle = isAct ? '#f4d03f' : 'rgba(88, 196, 221, 0.45)'
+              ctx.lineWidth = isAct ? 1.8 : 0.9
+              ctx.fill()
+              ctx.stroke()
+            }
+          }
+
           drawPolarCurve(rOut, theme.sky)
           drawPolarCurve(rIn, theme.emerald)
 
-          const rSlice = rOut(u0)
-          if (Number.isFinite(rSlice)) {
-            const [ox, oy] = toScreen(0, 0)
-            const [rx, ry] = toScreen(rSlice * Math.cos(u0), rSlice * Math.sin(u0))
-            ctx.strokeStyle = theme.amber
-            ctx.lineWidth = 2.5
-            ctx.beginPath()
-            ctx.moveTo(ox, oy)
-            ctx.lineTo(rx, ry)
-            ctx.stroke()
+          // Highlight differential polar sector wedge dA = 1/2 (r_out^2 - r_in^2) dθ
+          if (st.constructionStage === 'strip') {
+            const halfDth = Math.max(0.06, Math.abs(b - a) * 0.03)
+            const ro = rOut(u0)
+            const ri = rIn(u0)
+            if (Number.isFinite(ro) && Number.isFinite(ri)) {
+              ctx.save()
+              ctx.beginPath()
+              for (let k = 0; k <= 12; k++) {
+                const th = u0 - halfDth + (k / 12) * 2 * halfDth
+                const [sx, sy] = toScreen(ro * Math.cos(th), ro * Math.sin(th))
+                if (k === 0) ctx.moveTo(sx, sy)
+                else ctx.lineTo(sx, sy)
+              }
+              for (let k = 12; k >= 0; k--) {
+                const th = u0 - halfDth + (k / 12) * 2 * halfDth
+                const [sx, sy] = toScreen(ri * Math.cos(th), ri * Math.sin(th))
+                ctx.lineTo(sx, sy)
+              }
+              ctx.closePath()
+              ctx.fillStyle = 'rgba(244, 208, 63, 0.42)'
+              ctx.strokeStyle = theme.amber
+              ctx.lineWidth = 2
+              ctx.fill()
+              ctx.stroke()
+              ctx.restore()
+            }
           }
           return
         }
@@ -1640,6 +2046,29 @@ export const CalculusStudioCanvas: React.FC = () => {
           ctx.moveTo(sx1, sy1)
           ctx.lineTo(sx2, sy2)
           ctx.stroke()
+
+          // Parametric tangent velocity vector (x'(t), y'(t)) at sliceFrac
+          if (mode.id === 'arc_param') {
+            const vx = centralDerivative(xt, u0)
+            const vy = centralDerivative(yt, u0)
+            const vMag = Math.hypot(vx, vy)
+            if (Number.isFinite(vMag) && vMag > 1e-4) {
+              const [ox, oy] = pt(u0)
+              const [psx, psy] = toScreen(ox, oy)
+              const scale = Math.min(1.2, 0.65 / Math.max(0.4, vMag * 0.4))
+              const [tsx, tsy] = toScreen(ox + vx * scale, oy + vy * scale)
+              ctx.strokeStyle = '#ffffff'
+              ctx.lineWidth = 2.2
+              ctx.beginPath()
+              ctx.moveTo(psx, psy)
+              ctx.lineTo(tsx, tsy)
+              ctx.stroke()
+              ctx.fillStyle = '#ffffff'
+              ctx.beginPath()
+              ctx.arc(tsx, tsy, 3.8, 0, Math.PI * 2)
+              ctx.fill()
+            }
+          }
           ctx.restore()
         }
       }}

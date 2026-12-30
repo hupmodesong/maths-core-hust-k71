@@ -1,15 +1,30 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pause, Play } from 'lucide-react'
 import { Line } from '@react-three/drei'
 import * as THREE from 'three'
 import type { MathModuleContract } from '../../types/curriculum'
 import { computeRrefSteps, type RowOpType } from '../../math/linearAlgebraCore'
+import { easeInOutCubic, prefersReducedMotion } from '../../utils/tween'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
+
+export function interpolateMatrix(prev: number[][], cur: number[][], t: number): number[][] {
+  const alpha = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 1))
+  if (prev.length !== cur.length) return cur.map((r) => r.map((v) => (Number.isFinite(v) ? v : 0)))
+  return cur.map((row, r) => {
+    const pRow = prev[r]
+    if (!pRow || pRow.length !== row.length) return row.map((v) => (Number.isFinite(v) ? v : 0))
+    return row.map((v, c) => {
+      const a = Number.isFinite(pRow[c]) ? pRow[c] : 0
+      const b = Number.isFinite(v) ? v : 0
+      return a + (b - a) * alpha
+    })
+  })
+}
 
 type DimMode = 2 | 3
 type ViewMode = 'space' | 'rows'
@@ -123,7 +138,7 @@ const OP_BADGE: Record<RowOpType, { label: string; color: string }> = {
 const to3 = (x: number, y: number, z: number): [number, number, number] => [x, z, -y]
 
 /** 3D Parallelepiped spanned by the 3 row vectors of leading 3×3 matrix */
-const Parallelepiped3D: React.FC<{ m: number[][]; det: number }> = ({ m, det }) => {
+const Parallelepiped3D: React.FC<{ m: number[][]; det: number; ghost?: boolean }> = ({ m, det, ghost = false }) => {
   const v1 = useMemo(() => new THREE.Vector3(...to3(m[0][0], m[0][1], m[0][2])), [m])
   const v2 = useMemo(() => new THREE.Vector3(...to3(m[1][0], m[1][1], m[1][2])), [m])
   const v3 = useMemo(() => new THREE.Vector3(...to3(m[2][0], m[2][1], m[2][2])), [m])
@@ -141,7 +156,7 @@ const Parallelepiped3D: React.FC<{ m: number[][]; det: number }> = ({ m, det }) 
   const s23 = s2.clone().add(s3)
   const s123 = s12.clone().add(s3)
 
-  const col = Math.abs(det) < 1e-6 ? '#FC6255' : det > 0 ? '#58C4DD' : '#FC6255'
+  const col = ghost ? '#666666' : Math.abs(det) < 1e-6 ? '#FC6255' : det > 0 ? '#58C4DD' : '#FC6255'
   const edges: [[number, number, number], [number, number, number]][] = [
     [O, s1], [O, s2], [O, s3],
     [s1, s12], [s1, s13], [s2, s12], [s2, s23], [s3, s13], [s3, s23],
@@ -173,6 +188,16 @@ const Parallelepiped3D: React.FC<{ m: number[][]; det: number }> = ({ m, det }) 
   }, [s1.x, s1.y, s1.z, s2.x, s2.y, s2.z, s3.x, s3.y, s3.z])
 
   React.useEffect(() => () => facesGeo.dispose(), [facesGeo])
+
+  if (ghost) {
+    return (
+      <group>
+        {edges.map((seg, i) => (
+          <Line key={i} points={seg} color="#666666" lineWidth={1.1} dashed dashSize={0.14} gapSize={0.1} />
+        ))}
+      </group>
+    )
+  }
 
   return (
     <group>
@@ -217,11 +242,66 @@ const EquationPlane3D: React.FC<{ a: number; b: number; c: number; d: number; co
 const GaussianRrefCanvas: React.FC = () => {
   const { dim, viewMode, matrix, stepIdx, setCell, setStepIdx } = useRrefStore()
   const [autoPlay, setAutoPlay] = useState(false)
+  const [speed, setSpeed] = useState<number>(1)
+  const [morphT, setMorphT] = useState(1)
   const res = useMemo(() => computeRrefSteps(matrix, dim), [matrix, dim])
   const clampedIdx = Math.min(stepIdx, res.steps.length - 1)
   const cur = res.steps[clampedIdx]
   const prev = res.steps[Math.max(0, clampedIdx - 1)]
   const badge = OP_BADGE[cur.opType]
+
+  const fromMatrixRef = useRef<number[][]>(cur.matrix)
+  const displayMatrixRef = useRef<number[][]>(cur.matrix)
+  const prevKeyRef = useRef<string>(`${dim}-${clampedIdx}`)
+
+  const stepKey = `${dim}-${clampedIdx}`
+  useEffect(() => {
+    if (stepKey === prevKeyRef.current) {
+      fromMatrixRef.current = cur.matrix
+      displayMatrixRef.current = cur.matrix
+      setMorphT(1)
+      return
+    }
+    prevKeyRef.current = stepKey
+    if (prefersReducedMotion()) {
+      fromMatrixRef.current = cur.matrix
+      displayMatrixRef.current = cur.matrix
+      setMorphT(1)
+      return
+    }
+    fromMatrixRef.current = displayMatrixRef.current.map((r) => [...r])
+    setMorphT(0)
+    let rafId = 0
+    let elapsed = 0
+    let last = performance.now()
+    const duration = 0.48 / speed
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      elapsed += dt
+      const u = Math.min(1, elapsed / duration)
+      setMorphT(u)
+      if (u < 1) {
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [stepKey, cur.matrix, speed])
+
+  const displayMatrix = useMemo(() => {
+    const m = interpolateMatrix(fromMatrixRef.current, cur.matrix, easeInOutCubic(morphT))
+    displayMatrixRef.current = m
+    return m
+  }, [cur.matrix, morphT])
+
+  const cycleSpeed = () => setSpeed((s) => (s === 0.5 ? 1 : s === 1 ? 2 : 0.5))
+  const toggleAutoPlay = () => {
+    if (!autoPlay && clampedIdx >= res.steps.length - 1) {
+      setStepIdx(0)
+    }
+    setAutoPlay((p) => !p)
+  }
 
   useEffect(() => {
     if (!autoPlay) return
@@ -233,9 +313,9 @@ const GaussianRrefCanvas: React.FC = () => {
       } else {
         s.setStepIdx(s.stepIdx + 1)
       }
-    }, 1250)
+    }, Math.max(450, Math.round(1450 / speed)))
     return () => window.clearInterval(timer)
-  }, [autoPlay])
+  }, [autoPlay, speed])
 
   // Unique solution pin (when full rank)
   const solutionPt = useMemo((): [number, number, number] | null => {
@@ -279,19 +359,14 @@ const GaussianRrefCanvas: React.FC = () => {
         <div className="flex items-center gap-1 font-mono-num text-[10.5px]">
           <button
             type="button"
-            onClick={() => {
-              if (!autoPlay && clampedIdx >= res.steps.length - 1) {
-                setStepIdx(0)
-              }
-              setAutoPlay((p) => !p)
-            }}
+            onClick={toggleAutoPlay}
             title={autoPlay ? 'Pause elimination' : 'Auto-eliminate'}
             aria-label={autoPlay ? 'Pause elimination' : 'Auto-eliminate'}
             className="h-7 px-2 rounded border flex items-center gap-1 cursor-pointer transition-colors"
             style={{
-              borderColor: autoPlay ? '#58C4DD66' : '#2e2e2e',
-              backgroundColor: autoPlay ? '#58C4DD14' : '#0a0a0a',
-              color: autoPlay ? '#58C4DD' : '#e5e5e5',
+              borderColor: autoPlay ? '#ffffff' : '#2e2e2e',
+              backgroundColor: autoPlay ? '#ffffff' : '#0a0a0a',
+              color: autoPlay ? '#000000' : '#e5e5e5',
             }}
           >
             {autoPlay ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -356,6 +431,7 @@ const GaussianRrefCanvas: React.FC = () => {
           {dim === 2 && viewMode === 'space' && (
             <PlotCanvas2D
               initialScale={64}
+              animation={{ playing: autoPlay, onToggle: toggleAutoPlay, speed, onCycleSpeed: cycleSpeed, label: 'Auto-step' }}
               legendItems={[
                 { label: 'Unit square', style: 'dashed' },
                 { label: 'r₁ vector', style: 'sky' },
@@ -366,8 +442,8 @@ const GaussianRrefCanvas: React.FC = () => {
                 { label: 'Op factor', value: `×${fmtDet(cur.detFactor)}`, accent: cur.opType === 'shear' ? 'emerald' : cur.opType === 'swap' ? 'amber' : 'sky' },
               ]}
               draw={({ ctx, toScreen }) => {
-                const r1: [number, number] = [cur.matrix[0][0], cur.matrix[0][1]]
-                const r2: [number, number] = [cur.matrix[1][0], cur.matrix[1][1]]
+                const r1: [number, number] = [displayMatrix[0][0], displayMatrix[0][1]]
+                const r2: [number, number] = [displayMatrix[1][0], displayMatrix[1][1]]
                 const pr1: [number, number] = [prev.matrix[0][0], prev.matrix[0][1]]
                 const pr2: [number, number] = [prev.matrix[1][0], prev.matrix[1][1]]
 
@@ -440,6 +516,7 @@ const GaussianRrefCanvas: React.FC = () => {
           {dim === 2 && viewMode === 'rows' && (
             <PlotCanvas2D
               initialScale={56}
+              animation={{ playing: autoPlay, onToggle: toggleAutoPlay, speed, onCycleSpeed: cycleSpeed, label: 'Auto-step' }}
               legendItems={[
                 { label: 'Row 1 line', style: 'sky' },
                 { label: 'Row 2 line', style: 'amber' },
@@ -472,8 +549,8 @@ const GaussianRrefCanvas: React.FC = () => {
                   ctx.stroke()
                   ctx.restore()
                 }
-                drawLine(cur.matrix[0][0], cur.matrix[0][1], cur.matrix[0][2], '#58C4DD')
-                drawLine(cur.matrix[1][0], cur.matrix[1][1], cur.matrix[1][2], '#F4D03F')
+                drawLine(displayMatrix[0][0], displayMatrix[0][1], displayMatrix[0][2], '#58C4DD')
+                drawLine(displayMatrix[1][0], displayMatrix[1][1], displayMatrix[1][2], '#F4D03F')
                 if (solutionPt) {
                   const [px, py] = toScreen(solutionPt[0], solutionPt[1])
                   ctx.save()
@@ -493,18 +570,21 @@ const GaussianRrefCanvas: React.FC = () => {
           {dim === 3 && viewMode === 'space' && (
             <InteractiveSpace3D
               cameraPosition={[5.2, 4.0, 5.2]}
+              animation={{ playing: autoPlay, onToggle: toggleAutoPlay, speed, onCycleSpeed: cycleSpeed, label: 'Auto-step' }}
               hudItems={[
                 { label: 'Volume = det', value: fmtDet(cur.detCurrent), accent: Math.abs(cur.detCurrent) < 1e-6 ? 'rose' : cur.detCurrent > 0 ? 'sky' : 'rose' },
                 { label: 'Op factor', value: `×${fmtDet(cur.detFactor)}`, accent: cur.opType === 'shear' ? 'emerald' : cur.opType === 'swap' ? 'amber' : 'sky' },
               ]}
             >
-              <Parallelepiped3D m={cur.matrix} det={cur.detCurrent} />
+              {clampedIdx > 0 && <Parallelepiped3D m={prev.matrix} det={prev.detCurrent} ghost />}
+              <Parallelepiped3D m={displayMatrix} det={cur.detCurrent} />
             </InteractiveSpace3D>
           )}
 
           {dim === 3 && viewMode === 'rows' && (
             <InteractiveSpace3D
               cameraPosition={[5.4, 4.2, 5.4]}
+              animation={{ playing: autoPlay, onToggle: toggleAutoPlay, speed, onCycleSpeed: cycleSpeed, label: 'Auto-step' }}
               hudItems={[
                 { label: 'Rank / Null', value: `${res.rank} / ${res.nullity}`, accent: 'sky' },
                 {
@@ -514,9 +594,9 @@ const GaussianRrefCanvas: React.FC = () => {
                 },
               ]}
             >
-              <EquationPlane3D a={cur.matrix[0][0]} b={cur.matrix[0][1]} c={cur.matrix[0][2]} d={cur.matrix[0][3]} color="#58C4DD" />
-              <EquationPlane3D a={cur.matrix[1][0]} b={cur.matrix[1][1]} c={cur.matrix[1][2]} d={cur.matrix[1][3]} color="#F4D03F" />
-              <EquationPlane3D a={cur.matrix[2][0]} b={cur.matrix[2][1]} c={cur.matrix[2][2]} d={cur.matrix[2][3]} color="#83C167" />
+              <EquationPlane3D a={displayMatrix[0][0]} b={displayMatrix[0][1]} c={displayMatrix[0][2]} d={displayMatrix[0][3]} color="#58C4DD" />
+              <EquationPlane3D a={displayMatrix[1][0]} b={displayMatrix[1][1]} c={displayMatrix[1][2]} d={displayMatrix[1][3]} color="#F4D03F" />
+              <EquationPlane3D a={displayMatrix[2][0]} b={displayMatrix[2][1]} c={displayMatrix[2][2]} d={displayMatrix[2][3]} color="#83C167" />
               {solutionPt && (
                 <mesh position={to3(solutionPt[0], solutionPt[1], solutionPt[2])}>
                   <sphereGeometry args={[0.14, 16, 16]} />
@@ -540,7 +620,10 @@ const GaussianRrefCanvas: React.FC = () => {
                         key={`${r}-${c}`}
                         type="number"
                         value={val}
-                        onChange={(e) => setCell(r, c, parseFloat(e.target.value))}
+                        onChange={(e) => {
+                          setAutoPlay(false)
+                          setCell(r, c, parseFloat(e.target.value))
+                        }}
                         className={`w-10 h-7 rounded border text-center font-mono-num text-[11px] bg-black text-white outline-none focus:border-white ${
                           c === dim ? 'ml-1.5 border-[#F4D03F44]' : 'border-[#262626]'
                         }`}

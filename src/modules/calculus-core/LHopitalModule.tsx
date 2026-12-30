@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { numericDerivative } from '../../math/calculusTechniques'
+import { prefersReducedMotion } from '../../utils/tween'
 
 interface LhPreset {
   id: string
@@ -80,41 +81,123 @@ const LH_PRESETS: LhPreset[] = [
   },
 ]
 
-export const useLhStore = create<{ id: string; setId: (id: string) => void }>((set) => ({
+interface LhState {
+  id: string
+  probeX: number
+  playing: boolean
+  speed: number
+  setId: (id: string) => void
+  setProbeX: (x: number) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
+}
+
+export const useLhStore = create<LhState>((set) => ({
   id: 'sinc',
-  setId: (id) => set({ id }),
+  probeX: 1.4,
+  playing: false,
+  speed: 1,
+  setId: (id) => {
+    const preset = LH_PRESETS.find((x) => x.id === id) ?? LH_PRESETS[0]
+    const isInf = !Number.isFinite(preset.a)
+    set({ id, probeX: isInf ? 1.5 : preset.a + 1.4, playing: false })
+  },
+  setProbeX: (probeX) => set({ probeX, playing: false }),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) return { playing: false }
+      return { playing: !s.playing }
+    }),
 }))
 
 const LHopitalCanvas: React.FC = () => {
-  const { id } = useLhStore()
+  const { id, probeX, playing, speed, setProbeX, cycleSpeed, togglePlaying } = useLhStore()
   const p = LH_PRESETS.find((x) => x.id === id) ?? LH_PRESETS[0]
   const isInf = !Number.isFinite(p.a)
+  const twiceApplied = p.id === 'one-minus-cos' || p.id === 'exp-linear'
   const lim = Number(p.limitText)
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useLhStore.getState()
+      const pr = LH_PRESETS.find((x) => x.id === st.id) ?? LH_PRESETS[0]
+      if (!Number.isFinite(pr.a)) {
+        let next = st.probeX + dt * 3.0 * st.speed
+        if (next > 14) next = 0.8
+        useLhStore.setState({ probeX: Number(next.toFixed(2)) })
+      } else {
+        let next = st.probeX - dt * 0.72 * st.speed
+        if (next < pr.a + 0.03) next = pr.a + 1.8
+        useLhStore.setState({ probeX: Number(next.toFixed(3)) })
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
+  const ratio0 = p.f(probeX) / p.g(probeX)
+  const dfAt = (x: number) => numericDerivative(p.f, x)
+  const dgAt = (x: number) => numericDerivative(p.g, x)
+  const ratio1 = dfAt(probeX) / dgAt(probeX)
+  const ratio2 = twiceApplied ? numericDerivative(dfAt, probeX) / numericDerivative(dgAt, probeX) : NaN
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'lh-probe',
+        x: probeX,
+        y: Number.isFinite(ratio0) ? Math.max(-4, Math.min(8, ratio0)) : lim,
+        color: 'sky',
+        label: `x=${probeX.toFixed(2)}`,
+        axisLock: 'x',
+        onDrag: (wx) => {
+          const clamped = isInf
+            ? Math.max(0.5, Math.min(18, wx))
+            : Math.max(p.a + 0.03, Math.min(p.a + 3.0, wx))
+          setProbeX(Number(clamped.toFixed(2)))
+        },
+      },
+    ],
+    [probeX, ratio0, lim, isInf, p.a, setProbeX],
+  )
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock math={p.latex} displayMode throttleMs={0} />
       </div>
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
+          cameraKey={`lh-${p.id}`}
           initialScale={isInf ? 42 : 75}
           initialOffset={isInf ? [5, lim * 0.6] : [p.a, 0.5]}
+          dragHandles={dragHandles}
+          animation={{
+            playing,
+            onToggle: togglePlaying,
+            speed,
+            onCycleSpeed: cycleSpeed,
+            label: isInf ? 'Glide x → +∞' : 'Glide x → a',
+          }}
           legendItems={[
             { label: 'f(x)/g(x)', style: 'sky' },
             { label: "f'(x)/g'(x)", style: 'amber' },
+            ...(twiceApplied ? [{ label: "f''(x)/g''(x)", style: 'emerald' as const }] : []),
             ...(isInf ? [{ label: `Asymptote y = ${lim.toFixed(1)}`, style: 'emerald' as const }] : []),
           ]}
           hudItems={[
-            { label: 'Form', value: p.form, accent: 'rose' },
-            {
-              label: p.id === 'one-pow-inf' ? 'Exponent limit' : 'Limit',
-              value: p.limitText,
-              accent: 'emerald',
-            },
-            ...(p.id === 'one-pow-inf'
-              ? [{ label: 'exp(limit)', value: `e³ ≈ ${Math.exp(3).toFixed(3)}`, accent: 'emerald' as const }]
-              : []),
+            { label: 'f/g', value: Number.isFinite(ratio0) ? ratio0.toFixed(3) : '—', accent: 'sky' },
+            { label: "f'/g'", value: Number.isFinite(ratio1) ? ratio1.toFixed(3) : '—', accent: 'amber' },
+            ...(twiceApplied
+              ? [{ label: "f''/g''", value: Number.isFinite(ratio2) ? ratio2.toFixed(3) : '—', accent: 'emerald' as const }]
+              : [{ label: p.id === 'one-pow-inf' ? 'Exp lim' : 'Limit L', value: p.limitText, accent: 'emerald' as const }]),
           ]}
           draw={({ ctx, width, toScreen, toWorld }) => {
             const [wxMin] = toWorld(0, 0)
@@ -153,6 +236,38 @@ const LHopitalCanvas: React.FC = () => {
 
             plot((x) => p.f(x) / p.g(x), '#58c4dd', 2.4)
             plot((x) => numericDerivative(p.f, x) / numericDerivative(p.g, x), '#f4d03f', 1.8)
+            if (twiceApplied) {
+              ctx.save()
+              ctx.setLineDash([5, 4])
+              plot((x) => numericDerivative(dfAt, x) / numericDerivative(dgAt, x), '#83c167', 1.7)
+              ctx.restore()
+            }
+
+            // Live probe comparison dots at x = probeX
+            const [px] = toScreen(probeX, 0)
+            if (Number.isFinite(ratio0) && Number.isFinite(ratio1)) {
+              const [, y0] = toScreen(probeX, ratio0)
+              const [, y1] = toScreen(probeX, ratio1)
+              ctx.save()
+              ctx.setLineDash([3, 3])
+              ctx.strokeStyle = '#666666'
+              ctx.lineWidth = 1.2
+              ctx.beginPath()
+              ctx.moveTo(px, y0)
+              ctx.lineTo(px, y1)
+              ctx.stroke()
+              ctx.setLineDash([])
+              ctx.fillStyle = '#58c4dd'
+              ctx.beginPath(); ctx.arc(px, y0, 4.5, 0, Math.PI * 2); ctx.fill()
+              ctx.fillStyle = '#f4d03f'
+              ctx.beginPath(); ctx.arc(px, y1, 4.5, 0, Math.PI * 2); ctx.fill()
+              if (twiceApplied && Number.isFinite(ratio2)) {
+                const [, y2] = toScreen(probeX, ratio2)
+                ctx.fillStyle = '#83c167'
+                ctx.beginPath(); ctx.arc(px, y2, 4.5, 0, Math.PI * 2); ctx.fill()
+              }
+              ctx.restore()
+            }
 
             if (isInf) {
               const [ax1, ay] = toScreen(wxMin, lim)

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import { Line } from '@react-three/drei'
 import type { MathModuleContract } from '../../types/curriculum'
@@ -16,8 +16,10 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { MathText } from '../../components/common/MathText'
+import { prefersReducedMotion } from '../../utils/tween'
 
 type PathKind = 'line' | 'parabola' | 'polar'
+type AnimMode = 'approach' | 'sweep'
 
 interface MvLimitState {
   presetId: MultivarLimitPresetId
@@ -26,7 +28,13 @@ interface MvLimitState {
   parabK: number
   angleDeg: number
   showCandidatePlane: boolean
+  approachT: number
+  animMode: AnimMode
+  playing: boolean
+  speed: number
   setField: (patch: Partial<MvLimitState>) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
 }
 
 export const useMvLimitStore = create<MvLimitState>((set) => ({
@@ -36,13 +44,76 @@ export const useMvLimitStore = create<MvLimitState>((set) => ({
   parabK: 1,
   angleDeg: 45,
   showCandidatePlane: false,
+  approachT: 1.0,
+  animMode: 'approach',
+  playing: false,
+  speed: 1,
   setField: (patch) => set(patch),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) {
+        return {
+          playing: false,
+          approachT: 0.05,
+        }
+      }
+      return { playing: !s.playing }
+    }),
 }))
 
 const to3 = (x: number, y: number, z: number): [number, number, number] => [x, z, -y]
 
 const MultivarLimitsCanvas: React.FC = () => {
-  const { presetId, pathKind, slope, parabK, angleDeg, showCandidatePlane } = useMvLimitStore()
+  const {
+    presetId,
+    pathKind,
+    slope,
+    parabK,
+    angleDeg,
+    showCandidatePlane,
+    approachT,
+    animMode,
+    playing,
+    speed,
+    cycleSpeed,
+    togglePlaying,
+  } = useMvLimitStore()
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    let sweepDir = 1
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useMvLimitStore.getState()
+      if (st.animMode === 'approach') {
+        let nextT = st.approachT - dt * 0.65 * st.speed
+        if (nextT < 0.03) nextT = 1.4
+        st.setField({ approachT: Number(nextT.toFixed(3)) })
+      } else if (st.pathKind === 'line') {
+        let next = st.slope + sweepDir * dt * 1.4 * st.speed
+        if (next >= 3.2) { next = 3.2; sweepDir = -1 }
+        else if (next <= -3.2) { next = -3.2; sweepDir = 1 }
+        st.setField({ slope: Number(next.toFixed(2)) })
+      } else if (st.pathKind === 'parabola') {
+        let next = st.parabK + sweepDir * dt * 1.4 * st.speed
+        if (next >= 3.2) { next = 3.2; sweepDir = -1 }
+        else if (next <= -3.2) { next = -3.2; sweepDir = 1 }
+        st.setField({ parabK: Number(next.toFixed(2)) })
+      } else {
+        let next = st.angleDeg + dt * 55 * st.speed
+        if (next > 180) next -= 360
+        st.setField({ angleDeg: Math.round(next) })
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
   const info = useMemo(() => evalMultivarLimitPreset(presetId), [presetId])
   const isDiffMode = presetId === 'partials-not-diff'
   const rad = (angleDeg * Math.PI) / 180
@@ -57,6 +128,11 @@ const MultivarLimitsCanvas: React.FC = () => {
     const [x, y] = pathPoint(t)
     return info.evalAt(x, y)
   }
+
+  const [beadX, beadY] = pathPoint(approachT)
+  const beadRawZ = evalPath(approachT)
+  const beadZ = Number.isFinite(beadRawZ) ? Math.max(-1.6, Math.min(1.6, beadRawZ)) : 0
+  const beadPos3D = to3(beadX, beadY, beadZ + 0.04)
 
   const pathCurve3D = useMemo(() => {
     const pts: [number, number, number][] = []
@@ -118,16 +194,41 @@ const MultivarLimitsCanvas: React.FC = () => {
         <div className="min-h-[280px] flex flex-col border-b xl:border-b-0 xl:border-r" style={{ borderColor: '#1f1f1f' }}>
           <InteractiveSpace3D
             cameraPosition={[4.6, 3.2, 4.6]}
+            animation={{
+              playing,
+              onToggle: togglePlaying,
+              speed,
+              onCycleSpeed: cycleSpeed,
+              label: animMode === 'approach' ? 'Approach t → 0' : 'Sweep path',
+            }}
             hudItems={[
               {
                 label: pathKind === 'line' ? `y = ${slope.toFixed(1)}x` : pathKind === 'parabola' ? `y = ${parabK.toFixed(1)}x²` : `θ = ${angleDeg}°`,
                 value: Number.isFinite(currentLimitVal) ? `→ ${currentLimitVal.toFixed(3)}` : '→ 0',
                 accent: isDiffMode || !info.limitExists ? 'rose' : 'emerald',
               },
+              {
+                label: `t = ${approachT.toFixed(2)}`,
+                value: Number.isFinite(beadRawZ) ? `f = ${beadRawZ.toFixed(3)}` : '—',
+                accent: 'amber',
+              },
             ]}
           >
             <MonochromeSurfaceMesh evalHeight={evalHeight} range={2.1} segments={38} showGroundProjection={false} />
             {pathCurve3D.length > 1 && <Line points={pathCurve3D} color="#F4D03F" lineWidth={3.5} />}
+            {/* Synchronized glowing approach bead */}
+            {Math.abs(beadX) <= 2.2 && Math.abs(beadY) <= 2.2 && (
+              <group position={beadPos3D}>
+                <mesh>
+                  <sphereGeometry args={[0.095, 16, 16]} />
+                  <meshBasicMaterial color="#FFFFFF" />
+                </mesh>
+                <mesh>
+                  <sphereGeometry args={[0.16, 16, 16]} />
+                  <meshBasicMaterial color="#F4D03F" transparent opacity={0.35} depthWrite={false} />
+                </mesh>
+              </group>
+            )}
             {(isDiffMode || showCandidatePlane) && (
               <>
                 <Line points={axisX3D} color="#58C4DD" lineWidth={2.5} />
@@ -193,6 +294,31 @@ const MultivarLimitsCanvas: React.FC = () => {
               ctx.strokeStyle = info.limitExists ? '#000000' : '#FC6255'
               ctx.lineWidth = 2
               ctx.stroke()
+
+              // Synchronized approach bead on 2D graph
+              if (Number.isFinite(beadRawZ) && Math.abs(beadRawZ) <= 4) {
+                const [bx, by] = toScreen(approachT, beadRawZ)
+                const [gx, gy] = toScreen(approachT, 0)
+                ctx.setLineDash([3, 3])
+                ctx.strokeStyle = '#F4D03F66'
+                ctx.lineWidth = 1.2
+                ctx.beginPath()
+                ctx.moveTo(gx, gy)
+                ctx.lineTo(bx, by)
+                ctx.stroke()
+                ctx.setLineDash([])
+                ctx.beginPath()
+                ctx.arc(bx, by, 9, 0, Math.PI * 2)
+                ctx.fillStyle = '#F4D03F33'
+                ctx.fill()
+                ctx.beginPath()
+                ctx.arc(bx, by, 5, 0, Math.PI * 2)
+                ctx.fillStyle = '#FFFFFF'
+                ctx.fill()
+                ctx.strokeStyle = '#F4D03F'
+                ctx.lineWidth = 2
+                ctx.stroke()
+              }
               ctx.restore()
             }}
           />
@@ -213,7 +339,7 @@ const MultivarLimitsCanvas: React.FC = () => {
 }
 
 const MultivarLimitsControls: React.FC = () => {
-  const { presetId, pathKind, slope, parabK, angleDeg, showCandidatePlane, setField } = useMvLimitStore()
+  const { presetId, pathKind, slope, parabK, angleDeg, approachT, animMode, showCandidatePlane, setField } = useMvLimitStore()
 
   const iconFor = (id: MultivarLimitPresetId) => {
     if (id === 'saddle-ratio') return PresetIcons.ridge('#FC6255')
@@ -273,14 +399,45 @@ const MultivarLimitsControls: React.FC = () => {
 
       <div className="space-y-2.5 pt-1">
         {pathKind === 'line' && (
-          <ScrubbableNumberInput label="m" value={slope} min={-4} max={4} step={0.1} precision={1} onChange={(v) => setField({ slope: v })} />
+          <ScrubbableNumberInput label="m" value={slope} min={-4} max={4} step={0.1} precision={1} onChange={(v) => setField({ playing: false, slope: v })} />
         )}
         {pathKind === 'parabola' && (
-          <ScrubbableNumberInput label="k" value={parabK} min={-4} max={4} step={0.1} precision={1} onChange={(v) => setField({ parabK: v })} />
+          <ScrubbableNumberInput label="k" value={parabK} min={-4} max={4} step={0.1} precision={1} onChange={(v) => setField({ playing: false, parabK: v })} />
         )}
         {pathKind === 'polar' && (
-          <ScrubbableNumberInput label="θ (deg)" value={angleDeg} min={-180} max={180} step={5} precision={0} onChange={(v) => setField({ angleDeg: v })} />
+          <ScrubbableNumberInput label="θ (deg)" value={angleDeg} min={-180} max={180} step={5} precision={0} onChange={(v) => setField({ playing: false, angleDeg: v })} />
         )}
+        <ScrubbableNumberInput label="Approach t" value={approachT} min={0.03} max={1.4} step={0.02} precision={2} onChange={(v) => setField({ playing: false, approachT: v })} />
+      </div>
+
+      <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: '#1f1f1f' }}>
+        <div className="font-mono-num text-[10px] text-[#737373]">Animation mode</div>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => setField({ animMode: 'approach' })}
+            className="h-7 rounded border text-[11px] font-medium cursor-pointer transition-colors"
+            style={{
+              borderColor: animMode === 'approach' ? '#ffffff' : '#262626',
+              backgroundColor: animMode === 'approach' ? '#ffffff' : '#0a0a0a',
+              color: animMode === 'approach' ? '#000000' : '#a3a3a3',
+            }}
+          >
+            Approach t → 0
+          </button>
+          <button
+            type="button"
+            onClick={() => setField({ animMode: 'sweep' })}
+            className="h-7 rounded border text-[11px] font-medium cursor-pointer transition-colors"
+            style={{
+              borderColor: animMode === 'sweep' ? '#ffffff' : '#262626',
+              backgroundColor: animMode === 'sweep' ? '#ffffff' : '#0a0a0a',
+              color: animMode === 'sweep' ? '#000000' : '#a3a3a3',
+            }}
+          >
+            Path sweep
+          </button>
+        </div>
       </div>
 
       <label className="flex items-center gap-2 text-[11.5px] text-[#a3a3a3] cursor-pointer pt-1">

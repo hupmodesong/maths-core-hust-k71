@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { compileSafeExpr, type ScalarFn } from '../../math/calculus'
+import { prefersReducedMotion } from '../../utils/tween'
 import { CALC_MODES, type CalcMainTab, type CalcSubMode } from './modes'
 
 export type ConstructionStage = 'strip' | 'revolve' | 'stack'
@@ -21,7 +22,10 @@ interface CalcStudioStore {
   sweepDeg: number
   constructionStage: ConstructionStage
   stackN: number
+  speed: number
   playingSweep: boolean
+  playingStack: boolean
+  playing2D: boolean
   showCrossSection: boolean
   unrollFrac: number
   playingUnroll: boolean
@@ -38,7 +42,10 @@ interface CalcStudioStore {
   setSweepDeg: (deg: number) => void
   setConstructionStage: (stage: ConstructionStage) => void
   setStackN: (n: number) => void
+  cycleSpeed: () => void
   setPlayingSweep: (p: boolean) => void
+  setPlayingStack: (p: boolean) => void
+  setPlaying2D: (p: boolean) => void
   setShowCrossSection: (show: boolean) => void
   setUnrollFrac: (f: number) => void
   setPlayingUnroll: (p: boolean) => void
@@ -92,7 +99,10 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
   sweepDeg: 270,
   constructionStage: 'revolve',
   stackN: 12,
+  speed: 1,
   playingSweep: false,
+  playingStack: false,
+  playing2D: false,
   showCrossSection: true,
   unrollFrac: 0.0,
   playingUnroll: false,
@@ -118,6 +128,8 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
       constructionStage: 'revolve',
       sweepDeg: cur.sweepDeg === 0 ? 270 : cur.sweepDeg,
       playingSweep: false,
+      playingStack: false,
+      playing2D: false,
       unrollFrac: 0,
       playingUnroll: false,
     }))
@@ -143,6 +155,8 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
       constructionStage: 'revolve',
       sweepDeg: cur.sweepDeg === 0 ? 270 : cur.sweepDeg,
       playingSweep: false,
+      playingStack: false,
+      playing2D: false,
       unrollFrac: 0,
       playingUnroll: false,
     }))
@@ -183,24 +197,45 @@ export const useCalcStudioStore = create<CalcStudioStore>((set, get) => ({
   setSweepDeg: (sweepDeg) => set({ sweepDeg: Math.max(0, Math.min(360, sweepDeg)) }),
   setConstructionStage: (stage) => {
     const cur = get()
+    const mode = CALC_MODES.find((m) => m.id === cur.subModeId) ?? CALC_MODES[0]
+    const reduced = prefersReducedMotion()
     if (stage === 'strip') {
-      set({ constructionStage: 'strip', playingSweep: false, sweepDeg: 0 })
+      set({
+        constructionStage: 'strip',
+        playingSweep: false,
+        playingStack: false,
+        playing2D: false,
+        sweepDeg: 0,
+      })
     } else if (stage === 'revolve') {
       set({
         constructionStage: 'revolve',
-        sweepDeg: cur.sweepDeg < 15 || cur.sweepDeg >= 355 ? 15 : cur.sweepDeg,
-        playingSweep: true,
+        playingStack: false,
+        playing2D: false,
+        sweepDeg: mode.is3D
+          ? reduced
+            ? 270
+            : cur.sweepDeg < 15 || cur.sweepDeg >= 355
+              ? 15
+              : cur.sweepDeg
+          : cur.sweepDeg,
+        playingSweep: mode.is3D && !reduced,
       })
     } else {
       set({
         constructionStage: 'stack',
         playingSweep: false,
-        sweepDeg: cur.sweepDeg < 180 ? 300 : cur.sweepDeg,
+        playingStack: false,
+        playing2D: false,
+        sweepDeg: mode.is3D && cur.sweepDeg < 180 ? 300 : cur.sweepDeg,
       })
     }
   },
   setStackN: (stackN) => set({ stackN: Math.max(4, Math.min(40, Math.round(stackN))) }),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
   setPlayingSweep: (playingSweep) => set({ playingSweep }),
+  setPlayingStack: (playingStack) => set({ playingStack }),
+  setPlaying2D: (playing2D) => set({ playing2D }),
   setShowCrossSection: (showCrossSection) => set({ showCrossSection }),
   setUnrollFrac: (unrollFrac) => set({ unrollFrac }),
   setPlayingUnroll: (playingUnroll) => set({ playingUnroll }),

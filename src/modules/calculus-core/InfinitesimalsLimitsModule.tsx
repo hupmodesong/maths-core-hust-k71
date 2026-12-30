@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { prefersReducedMotion } from '../../utils/tween'
 
 type InfMode = 'table' | 'hust-inf-zero' | 'one-pow-inf' | 'trap'
 type PairId = 'sin' | 'ln1p' | 'expm1' | 'cos' | 'arctan' | 'pow'
@@ -30,23 +31,84 @@ interface InfState {
   mode: InfMode
   pairId: PairId
   uVal: number
+  probeX: number
+  playing: boolean
+  speed: number
   setMode: (mode: InfMode) => void
   setPairId: (pairId: PairId) => void
   setUVal: (uVal: number) => void
+  cycleSpeed: () => void
+  togglePlaying: () => void
 }
 
 export const useInfStore = create<InfState>((set) => ({
   mode: 'table',
   pairId: 'ln1p',
   uVal: 0.25,
-  setMode: (mode) => set({ mode }),
+  probeX: 2.0,
+  playing: false,
+  speed: 1,
+  setMode: (mode) =>
+    set({
+      mode,
+      playing: false,
+      probeX: mode === 'trap' ? 1.6 : 1.5,
+    }),
   setPairId: (pairId) => set({ pairId }),
-  setUVal: (uVal) => set({ uVal: Math.max(0.01, Math.min(1.5, uVal)) }),
+  setUVal: (uVal) => set({ uVal: Math.max(0.01, Math.min(1.5, uVal)), playing: false }),
+  cycleSpeed: () => set((s) => ({ speed: s.speed === 0.5 ? 1 : s.speed === 1 ? 2 : 0.5 })),
+  togglePlaying: () =>
+    set((s) => {
+      if (!s.playing && prefersReducedMotion()) return { playing: false }
+      return { playing: !s.playing }
+    }),
 }))
 
 const InfCanvas: React.FC = () => {
-  const { mode, pairId, uVal } = useInfStore()
+  const { mode, pairId, uVal, probeX, playing, speed, setUVal, cycleSpeed, togglePlaying } = useInfStore()
   const pair = INF_PAIRS.find((p) => p.id === pairId) ?? INF_PAIRS[0]
+
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return
+    let rafId = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const st = useInfStore.getState()
+      if (st.mode === 'table') {
+        let next = st.uVal - dt * 0.52 * st.speed
+        if (next < 0.015) next = 1.35
+        useInfStore.setState({ uVal: Number(next.toFixed(3)) })
+      } else if (st.mode === 'trap') {
+        let next = st.probeX - dt * 0.65 * st.speed
+        if (next < 0.02) next = 1.8
+        useInfStore.setState({ probeX: Number(next.toFixed(3)) })
+      } else {
+        let next = st.probeX + dt * 3.4 * st.speed
+        if (next > 16) next = 0.8
+        useInfStore.setState({ probeX: Number(next.toFixed(2)) })
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [playing])
+
+  const uHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'inf-u',
+        x: uVal,
+        y: Number.isFinite(pair.f(uVal)) ? pair.f(uVal) : 0,
+        color: 'sky',
+        label: `u=${uVal.toFixed(2)}`,
+        axisLock: 'x',
+        onDrag: (wx) => setUVal(Number(Math.max(0.01, Math.min(1.5, wx)).toFixed(3))),
+      },
+    ],
+    [uVal, pair, setUVal],
+  )
 
   if (mode === 'table') {
     const fv = pair.f(uVal)
@@ -63,8 +125,11 @@ const InfCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
+            cameraKey="inf-table"
             initialScale={120}
             initialOffset={[0.3, 0.25]}
+            dragHandles={uHandles}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Decay u → 0' }}
             legendItems={[
               { label: 'Actual f(u)', style: 'sky' },
               { label: 'Equivalent g(u)', style: 'amber' },
@@ -129,6 +194,7 @@ const InfCanvas: React.FC = () => {
   }
 
   if (mode === 'hust-inf-zero') {
+    const pyNow = probeX >= 0.3 ? probeX * probeX * Math.log(1 + 5 / (probeX * probeX)) : NaN
     return (
       <div className="flex-1 flex flex-col min-h-0">
         <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
@@ -140,14 +206,16 @@ const InfCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
+            cameraKey="inf-hust"
             initialScale={42}
             initialOffset={[5, 3]}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Glide x → +∞' }}
             legendItems={[
               { label: 'x²[ln(x²+5) − 2 ln x]', style: 'sky' },
               { label: 'Horizontal limit y = 5', style: 'emerald' },
             ]}
             hudItems={[
-              { label: 'Form', value: '∞ · 0 → 0/0', accent: 'rose' },
+              { label: `x = ${probeX.toFixed(1)}`, value: Number.isFinite(pyNow) ? pyNow.toFixed(4) : '—', accent: 'sky' },
               { label: 'Exact Limit', value: '5.000', accent: 'emerald' },
             ]}
             draw={({ ctx, width, toScreen, toWorld }) => {
@@ -187,6 +255,18 @@ const InfCanvas: React.FC = () => {
               }
               ctx.stroke()
               ctx.restore()
+
+              if (Number.isFinite(pyNow)) {
+                const [px, py] = toScreen(probeX, pyNow)
+                const [, pa] = toScreen(probeX, 5)
+                ctx.save()
+                ctx.strokeStyle = '#83c167'
+                ctx.lineWidth = 1.4
+                ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, pa); ctx.stroke()
+                ctx.fillStyle = '#58c4dd'
+                ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill()
+                ctx.restore()
+              }
             }}
           />
         </div>
@@ -196,6 +276,7 @@ const InfCanvas: React.FC = () => {
 
   if (mode === 'one-pow-inf') {
     const e3 = Math.exp(3)
+    const pyNow = probeX >= 0.3 ? Math.pow(1 + 3 / probeX, probeX) : NaN
     return (
       <div className="flex-1 flex flex-col min-h-0">
         <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
@@ -207,14 +288,16 @@ const InfCanvas: React.FC = () => {
         </div>
         <div className="flex-1 min-h-[260px]">
           <PlotCanvas2D
+            cameraKey="inf-1pow"
             initialScale={18}
             initialOffset={[10, 12]}
+            animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Glide x → +∞' }}
             legendItems={[
               { label: '(1 + 3/x)^x', style: 'sky' },
               { label: 'Asymptote y = e³', style: 'emerald' },
             ]}
             hudItems={[
-              { label: 'Form', value: '1^∞', accent: 'rose' },
+              { label: `x = ${probeX.toFixed(1)}`, value: Number.isFinite(pyNow) ? pyNow.toFixed(3) : '—', accent: 'sky' },
               { label: 'Exact Limit', value: e3.toFixed(3), accent: 'emerald' },
             ]}
             draw={({ ctx, width, toScreen, toWorld }) => {
@@ -253,6 +336,18 @@ const InfCanvas: React.FC = () => {
               }
               ctx.stroke()
               ctx.restore()
+
+              if (Number.isFinite(pyNow)) {
+                const [px, py] = toScreen(probeX, pyNow)
+                const [, pa] = toScreen(probeX, e3)
+                ctx.save()
+                ctx.strokeStyle = '#83c167'
+                ctx.lineWidth = 1.4
+                ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, pa); ctx.stroke()
+                ctx.fillStyle = '#58c4dd'
+                ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill()
+                ctx.restore()
+              }
             }}
           />
         </div>
@@ -261,6 +356,8 @@ const InfCanvas: React.FC = () => {
   }
 
   // trap mode: (sin x - x) / x^3 → -1/6
+  const trapX = Math.max(0.02, probeX)
+  const trapY = (Math.sin(trapX) - trapX) / (trapX * trapX * trapX)
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
@@ -272,13 +369,16 @@ const InfCanvas: React.FC = () => {
       </div>
       <div className="flex-1 min-h-[260px]">
         <PlotCanvas2D
+          cameraKey="inf-trap"
           initialScale={130}
           initialOffset={[0, -0.1]}
+          animation={{ playing, onToggle: togglePlaying, speed, onCycleSpeed: cycleSpeed, label: 'Glide x → 0' }}
           legendItems={[
             { label: 'Actual (sin x − x)/x³', style: 'rose' },
             { label: 'Illegal naive substitution (0)', style: 'amber' },
           ]}
           hudItems={[
+            { label: `x = ${trapX.toFixed(2)}`, value: trapY.toFixed(4), accent: 'rose' },
             { label: 'Wrong Naive', value: '0.000', accent: 'amber' },
             { label: 'True Limit', value: '−0.1667 (−1/6)', accent: 'emerald' },
           ]}
@@ -328,6 +428,19 @@ const InfCanvas: React.FC = () => {
             ctx.strokeStyle = '#83c167'
             ctx.lineWidth = 2.2
             ctx.stroke()
+
+            // Divergence probe showing error vs naive 0
+            const [px, py] = toScreen(trapX, trapY)
+            const [, p0] = toScreen(trapX, 0)
+            ctx.save()
+            ctx.strokeStyle = '#fc6255'
+            ctx.lineWidth = 2.0
+            ctx.beginPath(); ctx.moveTo(px, p0); ctx.lineTo(px, py); ctx.stroke()
+            ctx.fillStyle = '#f4d03f'
+            ctx.beginPath(); ctx.arc(px, p0, 4, 0, Math.PI * 2); ctx.fill()
+            ctx.fillStyle = '#fc6255'
+            ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill()
+            ctx.restore()
           }}
         />
       </div>
