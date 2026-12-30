@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { AppLanguage } from '../types/curriculum'
 
 const safeStorage = createJSONStorage(() => ({
   getItem: (name: string) => {
@@ -45,6 +44,7 @@ function snapshotFromState(s: {
   viewMode: AppViewMode
   activeCourseCode: string
   activeModuleId: string
+  graphSelectedCourseCode: string
   activeWorkspaceTab: WorkspaceTab
 }): NavSnapshot {
   return {
@@ -96,7 +96,6 @@ export interface ProgressBackup {
 interface AppState {
   /** Pure-black 3B1B studio is permanently dark. */
   theme: ThemeMode
-  language: AppLanguage
   storyBarOpen: boolean
   practiceDrawerOpen: boolean
   courseIntroOpen: boolean
@@ -113,6 +112,7 @@ interface AppState {
   viewMode: AppViewMode
   activeCourseCode: string
   activeModuleId: string
+  graphSelectedCourseCode: string
   navHistory: NavSnapshot[]
   lastNavDirection: 'forward' | 'backward'
   hoveredTermId: string | null
@@ -126,8 +126,6 @@ interface AppState {
 
   toggleTheme: () => void
   setTheme: (theme: ThemeMode) => void
-  setLanguage: (lang: AppLanguage) => void
-  toggleLanguage: () => void
   toggleStoryBar: () => void
   setStoryBarOpen: (open: boolean) => void
   setPracticeDrawerOpen: (open: boolean) => void
@@ -148,11 +146,18 @@ interface AppState {
   setShortcutsModalOpen: (open: boolean) => void
   setActiveWorkspaceTab: (tab: WorkspaceTab) => void
   setViewMode: (mode: AppViewMode) => void
+  setGraphSelectedCourseCode: (code: string) => void
   applyRouteSnapshot: (snap: Partial<NavSnapshot>, recordHistory?: boolean) => void
   goBack: () => void
   setHoveredTermId: (termId: string | null) => void
-  selectCourse: (courseCode: string, defaultModuleId: string, direction?: 'forward' | 'backward') => void
+  selectCourse: (
+    courseCode: string,
+    defaultModuleId: string,
+    direction?: 'forward' | 'backward',
+    workspaceTab?: WorkspaceTab,
+  ) => void
   selectModule: (moduleId: string, direction?: 'forward' | 'backward') => void
+  openModulePractice: () => void
   toggleGuidedStep: (stepId: string) => void
   markChallengeSolved: (challengeId: string, solved?: boolean) => void
   markProblemSolved: (problemId: string, solved?: boolean) => void
@@ -175,10 +180,9 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       theme: 'dark',
-      language: 'en',
       storyBarOpen: true,
       practiceDrawerOpen: false,
-      courseIntroOpen: true,
+      courseIntroOpen: false,
       beginnerMode: true,
       sidebarGrouping: 'semester',
       sidebarOpen:
@@ -193,6 +197,7 @@ export const useAppStore = create<AppState>()(
       viewMode: 'overview',
       activeCourseCode: 'MI1111E',
       activeModuleId: 'limits-epsilon-delta',
+      graphSelectedCourseCode: 'MI1111E',
       navHistory: [],
       lastNavDirection: 'forward',
       hoveredTermId: null,
@@ -206,9 +211,6 @@ export const useAppStore = create<AppState>()(
 
       toggleTheme: () => set({ theme: 'dark' }),
       setTheme: () => set({ theme: 'dark' }),
-      setLanguage: (language) => set({ language }),
-      toggleLanguage: () =>
-        set((s) => ({ language: s.language === 'en' ? 'vi' : 'en' })),
       toggleStoryBar: () =>
         set((s) => ({ storyBarOpen: !s.storyBarOpen })),
       setStoryBarOpen: (storyBarOpen) => set({ storyBarOpen }),
@@ -252,9 +254,12 @@ export const useAppStore = create<AppState>()(
           const next = { ...prev, viewMode }
           return {
             viewMode,
+            practiceDrawerOpen: false,
             navHistory: pushNavSnapshot(s.navHistory, prev, next),
           }
         }),
+      setGraphSelectedCourseCode: (graphSelectedCourseCode) =>
+        set({ graphSelectedCourseCode }),
       applyRouteSnapshot: (snap, recordHistory = false) =>
         set((s) => {
           const prev = snapshotFromState(s)
@@ -298,22 +303,39 @@ export const useAppStore = create<AppState>()(
           return s
         }),
       setHoveredTermId: (hoveredTermId) => set({ hoveredTermId }),
-      selectCourse: (activeCourseCode, activeModuleId, direction = 'forward') =>
+      selectCourse: (activeCourseCode, activeModuleId, direction = 'forward', workspaceTab = 'learn') =>
         set((s) => {
           const prev = snapshotFromState(s)
           const next: NavSnapshot = {
             viewMode: 'module',
             courseCode: activeCourseCode,
             moduleId: activeModuleId,
-            workspaceTab: 'learn',
+            workspaceTab,
           }
           return {
             activeCourseCode,
             activeModuleId,
             hoveredTermId: null,
             viewMode: 'module',
-            activeWorkspaceTab: 'learn',
+            activeWorkspaceTab: workspaceTab,
+            practiceDrawerOpen: false,
             lastNavDirection: direction,
+            navHistory: pushNavSnapshot(s.navHistory, prev, next),
+          }
+        }),
+      openModulePractice: () =>
+        set((s) => {
+          const prev = snapshotFromState(s)
+          const next: NavSnapshot = {
+            viewMode: 'module',
+            courseCode: s.activeCourseCode,
+            moduleId: s.activeModuleId,
+            workspaceTab: 'learn',
+          }
+          return {
+            viewMode: 'module',
+            activeWorkspaceTab: 'learn',
+            practiceDrawerOpen: true,
             navHistory: pushNavSnapshot(s.navHistory, prev, next),
           }
         }),
@@ -331,6 +353,7 @@ export const useAppStore = create<AppState>()(
             hoveredTermId: null,
             viewMode: 'module',
             activeWorkspaceTab: 'learn',
+            practiceDrawerOpen: false,
             lastNavDirection: direction,
             navHistory: pushNavSnapshot(s.navHistory, prev, next),
           }
@@ -460,7 +483,6 @@ export const useAppStore = create<AppState>()(
       name: 'maths_core_hust_k71_v3',
       storage: safeStorage,
       partialize: (s) => ({
-        language: s.language,
         storyBarOpen: s.storyBarOpen,
         courseIntroOpen: s.courseIntroOpen,
         viewMode: s.viewMode,
@@ -471,6 +493,7 @@ export const useAppStore = create<AppState>()(
         activeWorkspaceTab: s.activeWorkspaceTab,
         activeCourseCode: s.activeCourseCode,
         activeModuleId: s.activeModuleId,
+        graphSelectedCourseCode: s.graphSelectedCourseCode,
         completedStepIds: s.completedStepIds,
         completedChallengeIds: s.completedChallengeIds,
         solvedProblemIds: s.solvedProblemIds,
@@ -482,16 +505,23 @@ export const useAppStore = create<AppState>()(
       merge: (persistedState, currentState) => {
     const persisted = (persistedState ?? {}) as Partial<AppState> & {
       activeWorkspaceTab?: string
+      language?: unknown
     }
+    const { language: _legacyLang, ...safePersisted } = persisted
+    void _legacyLang
     const isNarrow =
       typeof window !== 'undefined' && window.innerWidth < 1024
     return {
       ...currentState,
-      ...persisted,
+      ...safePersisted,
       theme: 'dark',
-      language: persisted.language === 'vi' ? 'vi' : 'en',
+      graphSelectedCourseCode:
+        typeof persisted.graphSelectedCourseCode === 'string' &&
+        persisted.graphSelectedCourseCode
+          ? persisted.graphSelectedCourseCode
+          : 'MI1111E',
       storyBarOpen: persisted.storyBarOpen ?? true,
-      courseIntroOpen: persisted.courseIntroOpen ?? true,
+      courseIntroOpen: persisted.courseIntroOpen ?? false,
       practiceDrawerOpen: false,
       shortcutsModalOpen: false,
       completedChallengeIds:

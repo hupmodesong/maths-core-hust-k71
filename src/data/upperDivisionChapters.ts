@@ -171,8 +171,8 @@ export const UPPER_DIVISION_CHAPTER_MODULES: MathModuleContract[] = [
     ],
     theoryLatex: ['\\kappa_2(A) = \\sigma_{\\max}(A) / \\sigma_{\\min}(A)'],
     hypotheses: ['Always reformulate subtractive formulas (e.g. quadratic formula) to avoid cancellation.'],
-    linkedVisualizerId: 'numerical-analysis',
-    linkedVisualizerLabel: 'Root-Finding & Interpolation Lab',
+    linkedVisualizerId: 'matrix-norms-conditioning',
+    linkedVisualizerLabel: 'Matrix Norms & Conditioning Lab',
     takeaways: ['Ill-conditioning is a property of the problem, not the solver', 'Orthogonal matrices have optimal condition number κ₂ = 1'],
   }),
   createSyllabusChapterModule({
@@ -203,8 +203,8 @@ export const UPPER_DIVISION_CHAPTER_MODULES: MathModuleContract[] = [
     ],
     theoryLatex: ['A = LU,\\quad P A = LU \\text{ (with partial pivoting)}'],
     hypotheses: ['Partial pivoting stabilizes LU factorization against small pivots.'],
-    linkedVisualizerId: 'numerical-analysis',
-    linkedVisualizerLabel: 'Root-Finding & Interpolation Lab',
+    linkedVisualizerId: 'lu-cholesky-decomp',
+    linkedVisualizerLabel: 'LU & Cholesky Factorization Lab',
     takeaways: ['Strict diagonal dominance guarantees both Jacobi and Gauss-Seidel converge'],
   }),
 
@@ -236,8 +236,8 @@ export const UPPER_DIVISION_CHAPTER_MODULES: MathModuleContract[] = [
     ],
     theoryLatex: ['\\exists!\\, x^* \\in X : T(x^*) = x^*'],
     hypotheses: ['Space (X, d) must be nonempty AND complete.'],
-    linkedVisualizerId: 'functional-lp',
-    linkedVisualizerLabel: 'Lᵖ Norms & Projections Lab',
+    linkedVisualizerId: 'banach-fixed-point',
+    linkedVisualizerLabel: 'Banach Contraction Cobweb Lab',
     takeaways: ['Powers Picard-Lindelöf existence proofs and Newton-type solvers'],
   }),
   createSyllabusChapterModule({
@@ -267,8 +267,8 @@ export const UPPER_DIVISION_CHAPTER_MODULES: MathModuleContract[] = [
     ],
     theoryLatex: ['\\|Tx\\| \\le \\|T\\|\\,\\|x\\|'],
     hypotheses: ['Hahn-Banach extends bounded linear functionals without increasing their norm.'],
-    linkedVisualizerId: 'functional-lp',
-    linkedVisualizerLabel: 'Lᵖ Norms & Projections Lab',
+    linkedVisualizerId: 'dual-space-annihilator',
+    linkedVisualizerLabel: 'Dual Space & Linear Functionals Lab',
     takeaways: ['Closed unit ball is NOT compact in infinite-dimensional normed spaces'],
   }),
 

@@ -218,7 +218,6 @@ export const CombinatorialOptModule: MathModuleContract = {
   id: 'combinatorial-tsp',
   courseCode: 'MI3611E',
   title: 'Combinatorial Optimization: TSP & Simulated Annealing',
-  subtitleVi: 'Tối ưu tổ hợp & Thuật toán tiến hóa / Luyện kim',
   beginnerSummary:
     'For NP-hard routing problems like the Traveling Salesman Problem, exact search scales factorially; 2-opt local swaps and Simulated Annealing escape greedy local traps to approach global minimum tour length.',
   guidedSteps: [

@@ -1,5 +1,6 @@
 import React from 'react'
 import { KaTeXBlock } from '../common/KaTeXBlock'
+import { MathText } from '../common/MathText'
 
 export interface VisualPresetButtonProps {
   active?: boolean
@@ -59,21 +60,21 @@ export const VisualPresetButton: React.FC<VisualPresetButtonProps> = ({
       )}
       <span className="min-w-0 flex-1 flex flex-col justify-center leading-tight">
         {latex && (
-          <span className="truncate overflow-x-auto max-w-full">
+          <span className="no-scrollbar overflow-x-auto overflow-y-visible py-0.5 max-w-full">
             <KaTeXBlock math={latex} throttleMs={0} />
           </span>
         )}
         {label && (
           <span
             className={`truncate ${
-              latex ? 'text-[9.5px] text-[#808080]' : 'text-[11px] font-medium'
+              latex ? 'text-[11px] text-[#8a8a8a]' : 'text-[12.5px] font-medium'
             }`}
           >
-            {label}
+            <MathText text={label} />
           </span>
         )}
         {subLatex && (
-          <span className="truncate text-[10px] opacity-80">
+          <span className="no-scrollbar overflow-x-auto overflow-y-visible py-0.5 text-[11.5px] opacity-85">
             <KaTeXBlock math={subLatex} throttleMs={0} />
           </span>
         )}

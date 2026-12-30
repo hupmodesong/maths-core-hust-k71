@@ -176,7 +176,7 @@ const IntegrationTechniquesCanvas: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           <div className={`rounded border px-2 py-2 transition-all ${step === 1 ? 'anim-term-pop' : ''}`} style={{ borderColor: '#58C4DD66' }}>
-            <div className="text-[10px] text-[#58C4DD]"><KaTeXBlock math={'u \\;(\\text{diff})'} throttleMs={0} /></div>
+            <div className="text-[10px] text-[#8a8a8a]"><KaTeXBlock math={'u \\;(\\text{diff})'} throttleMs={0} /></div>
             <KaTeXBlock math={`\\textcolor{#58C4DD}{${ex.uLatex}}`} throttleMs={0} />
           </div>
           <div className={`rounded border px-2 py-2 transition-all ${step === 1 ? 'anim-term-pop' : ''}`} style={{ borderColor: '#F4D03F66' }}>
@@ -306,7 +306,7 @@ const IntegrationTechniquesControls: React.FC = () => {
   const { id, setId } = useIbpStore()
   return (
     <div className="space-y-3">
-      <div className="font-mono-num text-[10px] text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#8a8a8a]">
         Choose Integral
       </div>
       <div className="space-y-1.5">
@@ -322,7 +322,7 @@ const IntegrationTechniquesControls: React.FC = () => {
         ))}
       </div>
       <div className="rounded-md border p-3 space-y-1.5" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a]">
           LIATE Priority Rule for u
         </div>
         <div className="text-[11.5px] text-[#a3a3a3] space-y-1">

@@ -4,7 +4,7 @@ import type { MathModuleContract, PracticeDifficulty } from '../../types/curricu
 import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practiceProblems'
 import { getModulesForCourse } from '../../modules/registry'
 import { gradePracticeAnswer } from '../../math/practiceGrader'
-import { UI_TEXT, pickText } from '../../data/i18n'
+import { UI_TEXT } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
 import { KaTeXBlock } from '../common/KaTeXBlock'
 import { MathText } from '../common/MathText'
@@ -25,7 +25,6 @@ const INPUT_CHIPS = [
 export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
   const practiceDrawerOpen = useAppStore((s) => s.practiceDrawerOpen)
   const setPracticeDrawerOpen = useAppStore((s) => s.setPracticeDrawerOpen)
-  const language = useAppStore((s) => s.language)
   const solvedProblemIds = useAppStore((s) => s.solvedProblemIds)
   const markProblemSolved = useAppStore((s) => s.markProblemSolved)
 
@@ -52,6 +51,15 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
     setHintLevel(0)
     setShowSolution(false)
   }, [module.id])
+
+  useEffect(() => {
+    if (!practiceDrawerOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPracticeDrawerOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [practiceDrawerOpen, setPracticeDrawerOpen])
 
   const filtered = useMemo(() => {
     if (diffFilter === 'all') return problems
@@ -81,50 +89,50 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end no-print">
+    <div className="fixed inset-0 z-50 flex justify-end no-print" role="dialog" aria-label={UI_TEXT.practiceTitle}>
       <div
         className="absolute inset-0 backdrop-blur-[2px] anim-backdrop-enter"
         style={{ backgroundColor: 'rgba(0, 0, 0, 0.72)' }}
         onClick={() => setPracticeDrawerOpen(false)}
       />
 
-      <aside className="relative z-10 w-full max-w-[440px] h-full border-l border-[#242424] bg-[#040404] flex flex-col shadow-2xl anim-drawer-right">
+      <aside className="relative z-10 w-full max-w-[460px] h-full border-l border-[#242424] bg-[#040404] flex flex-col shadow-2xl anim-drawer-right">
         {/* Header */}
-        <div className="px-4 py-2.5 border-b border-[#1a1a1a] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-3 border-b border-[#1a1a1a] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-[13px] font-semibold text-white truncate">
-                {pickText(UI_TEXT.practiceTitle, language)}
+              <h2 className="text-[15px] font-semibold text-white truncate">
+                {UI_TEXT.practiceTitle}
               </h2>
-              <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#242424] text-[#83c167]">
+              <span className="font-mono-num text-[11.5px] px-1.5 py-0.5 rounded border border-[#242424] text-[#d4d4d4]">
                 {solvedInSet}/{problems.length}
               </span>
             </div>
-            <div className="text-[10.5px] text-[#808080] truncate">{module.title}</div>
+            <div className="text-[12.5px] text-[#8a8a8a] truncate">
+              <MathText text={module.title} />
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setPracticeDrawerOpen(false)}
             aria-label="Close practice drawer"
-            className="h-7 w-7 rounded flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
+            className="h-8 w-8 rounded flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Language & Difficulty Controls */}
-        <div className="px-4 py-2 border-b border-[#1a1a1a] space-y-1.5 shrink-0">
-          {(language === 'vi' || isCourseFallback) && (
-            <div className="text-[10.5px] text-[#a3a3a3]">
-              {isCourseFallback
-                ? pickText(UI_TEXT.courseFallbackNote, language)
-                : pickText(UI_TEXT.viExamNote, language)}
+        {/* Difficulty Controls */}
+        <div className="px-4 py-2.5 border-b border-[#1a1a1a] space-y-2 shrink-0">
+          {isCourseFallback && (
+            <div className="text-[12px] text-[#a3a3a3]">
+              {UI_TEXT.courseFallbackNote}
             </div>
           )}
 
           {problems.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(['all', 'core', 'exam', 'challenge'] as const).map((d) => {
                 const label =
                   d === 'all'
@@ -142,14 +150,14 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                       setDiffFilter(d)
                       setProblemIdx(0)
                     }}
-                    className="h-5.5 px-2 rounded border text-[10.5px] cursor-pointer transition-colors"
+                    className="h-7 px-2.5 rounded border text-[12px] font-medium cursor-pointer transition-colors"
                     style={{
                       backgroundColor: diffFilter === d ? '#ffffff' : '#0a0a0a',
                       color: diffFilter === d ? '#000000' : '#a3a3a3',
                       borderColor: diffFilter === d ? '#ffffff' : '#242424',
                     }}
                   >
-                    {pickText(label, language)}
+                    {label}
                   </button>
                 )
               })}
@@ -158,15 +166,17 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           {!activeProblem ? (
-            <div className="py-10 text-center text-[12px] text-[#808080]">
-              {pickText(UI_TEXT.noPracticeYet, language)}
+            <div className="py-10 text-center text-[13.5px] text-[#8a8a8a]">
+              {problems.length > 0
+                ? 'No problems match this difficulty filter.'
+                : UI_TEXT.noPracticeYet}
             </div>
           ) : (
             <>
               {/* Problem Switcher Pills */}
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {filtered.map((p, idx) => {
                   const isSolved = Boolean(solvedProblemIds[p.id])
                   const isActive = p.id === activeProblem.id
@@ -175,41 +185,37 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                       key={p.id}
                       type="button"
                       onClick={() => setProblemIdx(idx)}
-                      className="h-6 min-w-[26px] px-1.5 rounded border font-mono-num text-[10px] inline-flex items-center justify-center gap-0.5 cursor-pointer"
+                      className="h-7 min-w-[30px] px-2 rounded border font-mono-num text-[11.5px] inline-flex items-center justify-center gap-0.5 cursor-pointer"
                       style={{
-                        backgroundColor: isActive ? '#1b1b1b' : '#080808',
-                        borderColor: isSolved
-                          ? '#83c16766'
-                          : isActive
-                            ? '#58c4dd88'
-                            : '#222222',
-                        color: isSolved ? '#83c167' : isActive ? '#ffffff' : '#808080',
+                        backgroundColor: isActive ? '#ffffff' : '#080808',
+                        borderColor: isActive ? '#ffffff' : isSolved ? '#737373' : '#222222',
+                        color: isActive ? '#000000' : isSolved ? '#ffffff' : '#8a8a8a',
                       }}
                     >
-                      {isSolved ? <Check className="w-2.5 h-2.5" /> : idx + 1}
+                      {isSolved ? <Check className="w-3 h-3" /> : idx + 1}
                     </button>
                   )
                 })}
               </div>
 
               {/* Prompt Card */}
-              <div className="rounded-md border border-[#1f1f1f] bg-[#080808] p-3 space-y-2">
+              <div className="rounded-md border border-[#1f1f1f] bg-[#080808] p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-num text-[10px] text-[#a3a3a3]">
+                  <span className="font-mono-num text-[11.5px] text-[#a3a3a3]">
                     #{problemIdx + 1} · {activeProblem.difficulty} · {activeProblem.kind}
                   </span>
                   {solvedProblemIds[activeProblem.id] && (
-                    <span className="font-mono-num text-[10px] text-[#83c167] inline-flex items-center gap-1">
-                      <Check className="w-3 h-3" />
-                      {pickText(UI_TEXT.solved, language)}
+                    <span className="font-mono-num text-[11.5px] text-white inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" />
+                      {UI_TEXT.solved}
                     </span>
                   )}
                 </div>
-                <p className="text-[12.5px] leading-relaxed text-[#e5e5e5]">
+                <p className="text-[14.5px] leading-relaxed text-[#e5e5e5]">
                   <MathText text={activeProblem.promptText} />
                 </p>
                 {activeProblem.promptLatex && (
-                  <div className="overflow-x-auto py-1 text-[0.95em]">
+                  <div className="overflow-x-auto py-1 text-[1em]">
                     <KaTeXBlock math={activeProblem.promptLatex} displayMode throttleMs={0} />
                   </div>
                 )}
@@ -217,7 +223,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
 
               {/* Answer Input */}
               {activeProblem.kind === 'mcq' && activeProblem.options ? (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {activeProblem.options.map((opt) => {
                     const selected = answer === opt.id
                     return (
@@ -225,16 +231,23 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                         key={opt.id}
                         type="button"
                         onClick={() => setAnswer(opt.id)}
-                        className="w-full text-left rounded border px-3 py-2 flex items-center gap-2.5 cursor-pointer transition-colors hover:bg-[#121212]"
+                        className="w-full text-left rounded border px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors hover:bg-[#121212]"
                         style={{
-                          borderColor: selected ? '#58c4dd' : '#222222',
-                          backgroundColor: selected ? '#58c4dd14' : '#050505',
+                          borderColor: selected ? '#ffffff' : '#222222',
+                          backgroundColor: selected ? '#181818' : '#050505',
                         }}
                       >
-                        <span className="font-mono-num text-[10.5px] w-5 h-5 rounded-full border border-[#333333] flex items-center justify-center shrink-0 text-white">
+                        <span
+                          className="font-mono-num text-[12px] w-6 h-6 rounded-full border flex items-center justify-center shrink-0"
+                          style={{
+                            borderColor: selected ? '#ffffff' : '#333333',
+                            backgroundColor: selected ? '#ffffff' : 'transparent',
+                            color: selected ? '#000000' : '#ffffff',
+                          }}
+                        >
                           {opt.id}
                         </span>
-                        <div className="text-[12px] text-[#e5e5e5] min-w-0 overflow-x-auto">
+                        <div className="text-[14px] text-[#e5e5e5] min-w-0 overflow-x-auto">
                           {opt.latex ? (
                             <KaTeXBlock math={opt.latex} throttleMs={0} />
                           ) : (
@@ -246,7 +259,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                   })}
                 </div>
               ) : (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <input
                     type="text"
                     value={answer}
@@ -254,17 +267,17 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleCheck()
                     }}
-                    placeholder={pickText(UI_TEXT.answerPlaceholder, language)}
+                    placeholder={UI_TEXT.answerPlaceholder}
                     spellCheck={false}
-                    className="w-full px-3 py-2 rounded border border-[#2a2a2a] bg-black font-mono-num text-[12px] text-white outline-none focus:border-[#58c4dd]"
+                    className="w-full px-3.5 py-2.5 rounded border border-[#2a2a2a] bg-black font-mono-num text-[14px] text-white outline-none focus:border-white"
                   />
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {INPUT_CHIPS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => setAnswer((a) => `${a}${c.value}`)}
-                        className="px-2 py-0.5 rounded border border-[#222222] bg-[#0a0a0a] text-[10.5px] text-[#d4d4d4] hover:text-white hover:border-[#444444] cursor-pointer transition-colors"
+                        className="px-2.5 py-1 rounded border border-[#222222] bg-[#0a0a0a] text-[12px] text-[#d4d4d4] hover:text-white hover:border-[#444444] cursor-pointer transition-colors"
                       >
                         <KaTeXBlock math={c.latex} throttleMs={0} />
                       </button>
@@ -278,35 +291,35 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                 <button
                   type="button"
                   onClick={handleCheck}
-                  className="h-7 px-3 rounded bg-white text-black text-[11.5px] font-semibold cursor-pointer hover:opacity-90"
+                  className="h-8.5 px-3.5 rounded bg-white text-black text-[13px] font-semibold cursor-pointer hover:opacity-90"
                 >
-                  {pickText(UI_TEXT.checkAnswer, language)}
+                  {UI_TEXT.checkAnswer}
                 </button>
                 {activeProblem.hints.length > 0 && hintLevel < activeProblem.hints.length && (
                   <button
                     type="button"
                     onClick={() => setHintLevel((h) => h + 1)}
-                    className="h-7 px-2.5 rounded border border-[#2a2a2a] text-[11px] text-[#f4d03f] inline-flex items-center gap-1 cursor-pointer hover:bg-[#141414]"
+                    className="h-8.5 px-3 rounded border border-[#2a2a2a] text-[12.5px] text-[#d4d4d4] hover:text-white inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#141414]"
                   >
-                    <Lightbulb className="w-3 h-3" />
+                    <Lightbulb className="w-3.5 h-3.5" />
                     <span>
-                      {pickText(UI_TEXT.hint, language)} ({hintLevel}/{activeProblem.hints.length})
+                      {UI_TEXT.hint} ({hintLevel}/{activeProblem.hints.length})
                     </span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowSolution((s) => !s)}
-                  className="h-7 px-2.5 rounded border border-[#2a2a2a] text-[11px] text-[#a3a3a3] hover:text-white cursor-pointer hover:bg-[#141414]"
+                  className="h-8.5 px-3 rounded border border-[#2a2a2a] text-[12.5px] text-[#a3a3a3] hover:text-white cursor-pointer hover:bg-[#141414]"
                 >
-                  {pickText(showSolution ? UI_TEXT.hideSolution : UI_TEXT.showSolution, language)}
+                  {showSolution ? UI_TEXT.hideSolution : UI_TEXT.showSolution}
                 </button>
               </div>
 
-              {/* Feedback */}
+              {/* Feedback (intentional semantic green/red grading) */}
               {feedback && (
                 <div
-                  className={`rounded border px-3 py-2 text-[11.5px] leading-snug anim-panel-reveal ${
+                  className={`rounded border px-3.5 py-2.5 text-[13px] leading-snug anim-panel-reveal ${
                     feedback.correct ? 'anim-solve-pulse' : ''
                   }`}
                   style={{
@@ -316,7 +329,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                   }}
                 >
                   <strong className="mr-1.5">
-                    {pickText(feedback.correct ? UI_TEXT.correctBadge : UI_TEXT.tryAgainBadge, language)}:
+                    {feedback.correct ? UI_TEXT.correctBadge : UI_TEXT.tryAgainBadge}:
                   </strong>
                   <span>{feedback.text}</span>
                 </div>
@@ -328,10 +341,10 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
                   {activeProblem.hints.slice(0, hintLevel).map((h, i) => (
                     <div
                       key={i}
-                      className="rounded border border-[#f4d03f33] bg-[#f4d03f0d] px-3 py-1.5 text-[11.5px] text-[#e5e5e5]"
+                      className="rounded border border-[#2a2a2a] bg-[#0a0a0a] px-3.5 py-2 text-[13px] text-[#e5e5e5]"
                     >
-                      <span className="font-mono-num text-[10px] text-[#f4d03f] mr-1.5">
-                        {pickText(UI_TEXT.hint, language)} {i + 1}:
+                      <span className="font-mono-num text-[11.5px] text-[#a3a3a3] mr-1.5">
+                        {UI_TEXT.hint} {i + 1}:
                       </span>
                       <MathText text={h} />
                     </div>
@@ -341,14 +354,14 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({ module }) => {
 
               {/* Worked Solution */}
               {showSolution && (
-                <div className="rounded border border-[#242424] bg-[#080808] p-3 space-y-2">
-                  <div className="text-[11px] font-medium text-[#58c4dd]">
-                    {pickText(UI_TEXT.workedDerivation, language)}
+                <div className="rounded border border-[#242424] bg-[#080808] p-3.5 space-y-2.5">
+                  <div className="text-[12.5px] font-medium text-[#8a8a8a]">
+                    {UI_TEXT.workedDerivation}
                   </div>
-                  <div className="overflow-x-auto text-[0.92em]">
+                  <div className="overflow-x-auto text-[0.98em]">
                     <KaTeXBlock math={activeProblem.solutionLatex} displayMode throttleMs={0} />
                   </div>
-                  <p className="text-[11.5px] text-[#c4c4c4] leading-relaxed">
+                  <p className="text-[13.5px] text-[#d4d4d4] leading-relaxed">
                     <MathText text={activeProblem.solutionText} />
                   </p>
                 </div>

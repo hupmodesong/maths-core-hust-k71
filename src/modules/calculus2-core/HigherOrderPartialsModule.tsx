@@ -9,6 +9,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
 import {
   evalHigherPartialPreset,
   type HigherPartialPresetId,
@@ -84,8 +85,8 @@ const ColoredPatchMesh: React.FC<{
   React.useEffect(() => () => geo.dispose(), [geo])
 
   return (
-    <mesh geometry={geo}>
-      <meshBasicMaterial color={color} transparent opacity={opacity} side={THREE.DoubleSide} wireframe={false} />
+    <mesh geometry={geo} renderOrder={1}>
+      <meshBasicMaterial color={color} transparent opacity={opacity} side={THREE.DoubleSide} wireframe={false} depthWrite={false} />
     </mesh>
   )
 }
@@ -196,23 +197,23 @@ const HopCanvas: React.FC = () => {
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="px-2 py-1 rounded border flex justify-between" style={{ borderColor: '#1f1f1f' }}>
-          <span className="text-[#666666]">f<sub>xx</sub></span>
-          <span className="text-[#58c4dd]">{info.fxx.toFixed(3)}</span>
+          <span className="text-[#8a8a8a]">f<sub>xx</sub></span>
+          <span className="text-[#8a8a8a]">{info.fxx.toFixed(3)}</span>
         </div>
         <div className="px-2 py-1 rounded border flex justify-between" style={{ borderColor: info.schwarzHolds ? '#1f1f1f' : '#fc625588' }}>
-          <span className="text-[#666666]">f<sub>xy</sub></span>
+          <span className="text-[#8a8a8a]">f<sub>xy</sub></span>
           <span style={{ color: info.schwarzHolds ? '#83c167' : '#fc6255' }}>{info.fxy.toFixed(3)}</span>
         </div>
         <div className="px-2 py-1 rounded border flex justify-between" style={{ borderColor: info.schwarzHolds ? '#1f1f1f' : '#fc625588' }}>
-          <span className="text-[#666666]">f<sub>yx</sub></span>
+          <span className="text-[#8a8a8a]">f<sub>yx</sub></span>
           <span style={{ color: info.schwarzHolds ? '#83c167' : '#fc6255' }}>{info.fyx.toFixed(3)}</span>
         </div>
         <div className="px-2 py-1 rounded border flex justify-between" style={{ borderColor: '#1f1f1f' }}>
-          <span className="text-[#666666]">f<sub>yy</sub></span>
+          <span className="text-[#8a8a8a]">f<sub>yy</sub></span>
           <span className="text-[#f4d03f]">{info.fyy.toFixed(3)}</span>
         </div>
         <div className="col-span-2 sm:col-span-1 px-2 py-1 rounded border flex items-center justify-center" style={{ borderColor: info.schwarzHolds ? '#83c16744' : '#fc625588', color: info.schwarzHolds ? '#83c167' : '#fc6255' }}>
-          {info.schwarzHolds ? 'f_xy = f_yx' : '−1 ≠ +1'}
+          {info.schwarzHolds ? <MathText text="f_xy = f_yx" /> : '−1 ≠ +1'}
         </div>
       </div>
     </div>

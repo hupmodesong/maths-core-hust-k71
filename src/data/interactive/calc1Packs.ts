@@ -41,25 +41,16 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     liveNarration: () => {
       const r = limPasses()
       if (r.passed) {
-        return {
-          en: `Valid δ = ${r.delta.toFixed(2)}: every point in (c − δ, c + δ) stays trapped inside L ± ${r.eps.toFixed(2)}.`,
-          vi: `δ = ${r.delta.toFixed(2)} hợp lệ: toàn bộ điểm trong (c − δ, c + δ) đều nằm gọn trong dải L ± ${r.eps.toFixed(2)}.`,
-        }
+        return `Valid δ = ${r.delta.toFixed(2)}: every point in (c − δ, c + δ) stays trapped inside L ± ${r.eps.toFixed(2)}.`
       }
-      return {
-        en: `δ = ${r.delta.toFixed(2)} is too wide — the curve escapes the green ε = ${r.eps.toFixed(2)} band. Shrink δ further!`,
-        vi: `δ = ${r.delta.toFixed(2)} vẫn quá rộng — đồ thị đang lọt ra ngoài dải xanh ε = ${r.eps.toFixed(2)}. Hãy thu nhỏ δ thêm!`,
-      }
+      return `δ = ${r.delta.toFixed(2)} is too wide — the curve escapes the green ε = ${r.eps.toFixed(2)} band. Shrink δ further!`
     },
     storySteps: [
       {
         id: 'lim-st-1',
-        title: { en: '1. Set the challenge ε', vi: '1. Đặt thử thách ε' },
+        title: '1. Set the challenge ε',
         highlightTermId: 'ed-eps',
-        body: {
-          en: 'You pick a vertical target band L ± ε. Right now δ is wide so the blue curve escapes outside the green strip.',
-          vi: 'Bạn chọn dải dọc mục tiêu L ± ε. Hiện δ đang rộng nên đường cong xanh thoát ra khỏi dải xanh lá.',
-        },
+        body: 'You pick a vertical target band L ± ε. Right now δ is wide so the blue curve escapes outside the green strip.',
         applyState: () => {
           const st = useLimStore.getState()
           st.setExpr('p*x^2')
@@ -80,12 +71,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'lim-st-2',
-        title: { en: '2. Shrink δ to win', vi: '2. Thu nhỏ δ để thắng' },
+        title: '2. Shrink δ to win',
         highlightTermId: 'ed-del',
-        body: {
-          en: 'By shrinking δ to 0.22, every single x in c ± δ lands inside L ± ε. The dashed box turns green!',
-          vi: 'Khi thu nhỏ δ xuống 0.22, mọi x trong c ± δ đều rơi vào bên trong L ± ε. Hộp nét đứt chuyển sang xanh lá!',
-        },
+        body: 'By shrinking δ to 0.22, every single x in c ± δ lands inside L ± ε. The dashed box turns green!',
         applyState: () => {
           const st = useLimStore.getState()
           tweenValues({
@@ -102,12 +90,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'lim-st-3',
-        title: { en: '3. Holes still have limits', vi: '3. Lỗ thủng vẫn có giới hạn' },
+        title: '3. Holes still have limits',
         highlightTermId: 'ed-L',
-        body: {
-          en: '(x² − 1)/(x − 1) is undefined right at x = 1, yet the limit L = 2 exists because ε–δ ignores x = c.',
-          vi: '(x² − 1)/(x − 1) không xác định tại x = 1, nhưng giới hạn L = 2 vẫn tồn tại vì ε–δ không xét đúng điểm x = c.',
-        },
+        body: '(x² − 1)/(x − 1) is undefined right at x = 1, yet the limit L = 2 exists because ε–δ ignores x = c.',
         applyState: () => {
           const st = useLimStore.getState()
           st.setExpr('p*(x^2 - 1)/(x - 1)')
@@ -120,12 +105,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'lim-st-4',
-        title: { en: '4. When limits fail', vi: '4. Khi giới hạn không tồn tại' },
+        title: '4. When limits fail',
         highlightTermId: 'ed-eps',
-        body: {
-          en: 'Near 0, sin(2/x) whips from −1 to +1 infinitely often. No matter how tiny δ gets, it always escapes ε = 0.5.',
-          vi: 'Gần 0, sin(2/x) dao động vô hạn giữa −1 và +1. Dù δ nhỏ đến đâu, đồ thị vẫn luôn văng ra ngoài dải ε = 0.5.',
-        },
+        body: 'Near 0, sin(2/x) whips from −1 to +1 infinitely often. No matter how tiny δ gets, it always escapes ε = 0.5.',
         applyState: () => {
           const st = useLimStore.getState()
           st.setExpr('sin(p / x)')
@@ -140,15 +122,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     challenges: [
       {
         id: 'ch-lim-trap',
-        title: { en: 'Trap the parabola', vi: 'Nhốt đường cong' },
-        goal: {
-          en: 'With ε = 0.24, drag the amber δ handle small enough to trap f(x) inside L ± ε.',
-          vi: 'Với ε = 0.24, kéo điểm vàng δ đủ nhỏ để nhốt gọn f(x) trong dải L ± ε.',
-        },
-        hint: {
-          en: 'Try dragging δ below 0.14 on the graph (or use the δ slider).',
-          vi: 'Hãy kéo δ nhỏ hơn 0.14 ngay trên đồ thị (hoặc kéo thanh trượt δ).',
-        },
+        title: 'Trap the parabola',
+        goal: 'With ε = 0.24, drag the amber δ handle small enough to trap f(x) inside L ± ε.',
+        hint: 'Try dragging δ below 0.14 on the graph (or use the δ slider).',
         setup: () => {
           const st = useLimStore.getState()
           st.setExpr('p*x^2')
@@ -165,8 +141,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed: r.passed && r.eps <= 0.25,
             progress: prog,
             status: r.passed
-              ? { en: `Trapped cleanly with δ = ${r.delta.toFixed(2)}!`, vi: `Đã nhốt gọn với δ = ${r.delta.toFixed(2)}!` }
-              : { en: `Still escaping (δ = ${r.delta.toFixed(2)}) — shrink more.`, vi: `Vẫn thoát ra ngoài (δ = ${r.delta.toFixed(2)}) — thu nhỏ thêm.` },
+              ? `Trapped cleanly with δ = ${r.delta.toFixed(2)}!`
+              : `Still escaping (δ = ${r.delta.toFixed(2)}) — shrink more.`,
           }
         },
         solve: () => {
@@ -192,61 +168,38 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       const { presetId, nMax, eps } = useSeqStore.getState()
       const res = evalSequencePreset(presetId, nMax, eps)
       if (!res.converges) {
-        return {
-          en: `Tail spread is ${res.cauchyTailSpread.toFixed(3)} — the terms do not settle inside a single tiny band.`,
-          vi: `Độ trải đuôi là ${res.cauchyTailSpread.toFixed(3)} — các số hạng không ổn định vào một dải nhỏ duy nhất.`,
-        }
+        return `Tail spread is ${res.cauchyTailSpread.toFixed(3)} — the terms do not settle inside a single tiny band.`
       }
-      return {
-        en: res.firstNInsideEps
+      return res.firstNInsideEps
           ? `After N(ε) = ${res.firstNInsideEps}, every term stays inside L ± ${eps.toFixed(2)}.`
-          : `Increase nMax beyond ${nMax} to watch the sequence enter L ± ${eps.toFixed(2)}.`,
-        vi: res.firstNInsideEps
-          ? `Từ N(ε) = ${res.firstNInsideEps} trở đi, mọi số hạng đều lọt gọn vào dải L ± ${eps.toFixed(2)}.`
-          : `Tăng nMax lớn hơn ${nMax} để thấy dãy bắt đầu rơi vào dải L ± ${eps.toFixed(2)}.`,
-      }
+          : `Increase nMax beyond ${nMax} to watch the sequence enter L ± ${eps.toFixed(2)}.`
     },
     storySteps: [
       {
         id: 'seq-st-1',
-        title: { en: '1. Oscillate to zero', vi: '1. Dao động về 0' },
-        body: {
-          en: '(-1)ⁿ / n jumps above and below 0, yet the jumps shrink until all terms stay inside ±ε.',
-          vi: '(-1)ⁿ / n nhảy qua lại quanh 0, nhưng biên độ thu nhỏ dần cho đến khi nằm gọn trong ±ε.',
-        },
+        title: '1. Oscillate to zero',
+        body: '(-1)ⁿ / n jumps above and below 0, yet the jumps shrink until all terms stay inside ±ε.',
         applyState: () => tweenStoreFields(useSeqStore, { presetId: 'alt-harmonic', nMax: 24, eps: 0.15 }, { key: 'sequences-cauchy-bw' }),
       },
       {
         id: 'seq-st-2',
-        title: { en: '2. Monotone to e', vi: '2. Đơn điệu tiến tới e' },
-        body: {
-          en: '(1 + 1/n)ⁿ climbs steadily and stays bounded above — guaranteed to converge by Monotone Convergence.',
-          vi: '(1 + 1/n)ⁿ tăng dần và bị chặn trên — chắc chắn hội tụ theo định lý Weierstrass về dãy đơn điệu.',
-        },
+        title: '2. Monotone to e',
+        body: '(1 + 1/n)ⁿ climbs steadily and stays bounded above — guaranteed to converge by Monotone Convergence.',
         applyState: () => tweenStoreFields(useSeqStore, { presetId: 'euler-e', nMax: 28, eps: 0.15 }, { key: 'sequences-cauchy-bw' }),
       },
       {
         id: 'seq-st-3',
-        title: { en: '3. Bounded ≠ convergent', vi: '3. Bị chặn ≠ hội tụ' },
-        body: {
-          en: 'sin(n) stays trapped inside [−1, 1], yet never settles down — it only has convergent subsequences (Bolzano–Weierstrass).',
-          vi: 'sin(n) nằm gọn trong [−1, 1] nhưng không bao giờ ổn định — chỉ có các dãy con hội tụ (Bolzano–Weierstrass).',
-        },
+        title: '3. Bounded ≠ convergent',
+        body: 'sin(n) stays trapped inside [−1, 1], yet never settles down — it only has convergent subsequences (Bolzano–Weierstrass).',
         applyState: () => tweenStoreFields(useSeqStore, { presetId: 'sin-bounded', nMax: 28, eps: 0.2 }, { key: 'sequences-cauchy-bw' }),
       },
     ],
     challenges: [
       {
         id: 'ch-seq-tight',
-        title: { en: 'Capture (-1)ⁿ/n inside ε = 0.08', vi: 'Thu gọn (-1)ⁿ/n vào ε = 0.08' },
-        goal: {
-          en: 'Increase nMax until N(ε) appears for ε = 0.08.',
-          vi: 'Tăng nMax cho đến khi xuất hiện chỉ số N(ε) với ε = 0.08.',
-        },
-        hint: {
-          en: 'We need 1/n < 0.08, so n must be at least 13.',
-          vi: 'Ta cần 1/n < 0.08, tức n ít nhất phải bằng 13.',
-        },
+        title: 'Capture (-1)ⁿ/n inside ε = 0.08',
+        goal: 'Increase nMax until N(ε) appears for ε = 0.08.',
+        hint: 'We need 1/n < 0.08, so n must be at least 13.',
         setup: () => useSeqStore.getState().setField({ presetId: 'alt-harmonic', nMax: 8, eps: 0.08 }),
         check: () => {
           const { presetId, nMax, eps } = useSeqStore.getState()
@@ -256,8 +209,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed: ok,
             progress: Math.min(1, nMax / 15),
             status: ok
-              ? { en: `Found N(ε) = ${res.firstNInsideEps}!`, vi: `Đã tìm thấy N(ε) = ${res.firstNInsideEps}!` }
-              : { en: `nMax = ${nMax} — keep stepping forward.`, vi: `nMax = ${nMax} — hãy tăng thêm.` },
+              ? `Found N(ε) = ${res.firstNInsideEps}!`
+              : `nMax = ${nMax} — keep stepping forward.`,
           }
         },
         solve: () => tweenStoreFields(useSeqStore, { presetId: 'alt-harmonic', nMax: 20, eps: 0.08 }, { key: 'sequences-cauchy-bw' }),
@@ -270,28 +223,19 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     liveNarration: () => {
       const st = useDerivStore.getState()
       if (st.tab !== 'zoom') {
-        return {
-          en: `Geometric rule view: notice the amber strips grow linearly with dx while the rose corner scales like dx².`,
-          vi: `Chế độ hình học: dải màu vàng tăng tuyến tính theo dx, còn góc đỏ chỉ cỡ dx² nên biến mất khi dx → 0.`,
-        }
+        return `Geometric rule view: notice the amber strips grow linearly with dx while the rose corner scales like dx².`
       }
       const sec = (st.compiledFn(st.x0 + st.dx) - st.compiledFn(st.x0)) / Math.max(1e-4, st.dx)
       const exact = centralDerivative(st.compiledFn, st.x0)
       const gap = Math.abs(sec - exact)
-      return {
-        en: `Secant slope ${sec.toFixed(3)} vs true f'(x₀) = ${exact.toFixed(3)} (gap ${gap.toFixed(3)}).`,
-        vi: `Độ dốc cát tuyến ${sec.toFixed(3)} so với f'(x₀) = ${exact.toFixed(3)} (lệch ${gap.toFixed(3)}).`,
-      }
+      return `Secant slope ${sec.toFixed(3)} vs true f'(x₀) = ${exact.toFixed(3)} (gap ${gap.toFixed(3)}).`
     },
     storySteps: [
       {
         id: 'der-st-1',
-        title: { en: '1. Wide secant line', vi: '1. Cát tuyến còn lệch' },
+        title: '1. Wide secant line',
         highlightTermId: 'dg-h',
-        body: {
-          en: 'With a large step h = 1.0, the amber secant line averages change over a wide span instead of touching the curve.',
-          vi: 'Với bước h = 1.0 lớn, đường cát tuyến vàng chỉ đo độ dốc trung bình trên đoạn dài chứ chưa sát tiếp tuyến.',
-        },
+        body: 'With a large step h = 1.0, the amber secant line averages change over a wide span instead of touching the curve.',
         applyState: () => {
           const st = useDerivStore.getState()
           st.setTab('zoom')
@@ -309,12 +253,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'der-st-2',
-        title: { en: '2. Snap to tangent', vi: '2. Khớp khít tiếp tuyến' },
+        title: '2. Snap to tangent',
         highlightTermId: 'dg-fp',
-        body: {
-          en: 'At h = 0.04, rise/run almost perfectly equals the green derivative curve f\'(x₀).',
-          vi: 'Tại h = 0.04, tỉ số Δf/h gần như trùng khít giá trị của đường đạo hàm xanh f\'(x₀).',
-        },
+        body: 'At h = 0.04, rise/run almost perfectly equals the green derivative curve f\'(x₀).',
         applyState: () => {
           const st = useDerivStore.getState()
           tweenValues({
@@ -327,26 +268,17 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'der-st-3',
-        title: { en: '3. Why d(x²) = 2x dx', vi: '3. Vì sao d(x²) = 2x dx' },
-        body: {
-          en: 'Expanding a square adds two amber strips (2x·dx) plus a tiny rose corner (dx)² that vanishes fastest as dx → 0.',
-          vi: 'Phóng rộng hình vuông cạnh x tạo ra 2 dải vàng (2x·dx) và góc vuông đỏ rất nhỏ (dx)² biến mất nhanh nhất khi dx → 0.',
-        },
+        title: '3. Why d(x²) = 2x dx',
+        body: 'Expanding a square adds two amber strips (2x·dx) plus a tiny rose corner (dx)² that vanishes fastest as dx → 0.',
         applyState: () => useDerivStore.getState().setTab('power'),
       },
     ],
     challenges: [
       {
         id: 'ch-der-snap',
-        title: { en: 'Snap secant to tangent', vi: 'Kéo cát tuyến thành tiếp tuyến' },
-        goal: {
-          en: 'Drag the amber h handle close to x₀ until the slope error is under 0.05.',
-          vi: 'Kéo điểm vàng h sát vào x₀ cho đến khi sai số độ dốc nhỏ hơn 0.05.',
-        },
-        hint: {
-          en: 'Shrink h below 0.08 or press "h → 0" to watch it converge.',
-          vi: 'Thu nhỏ h xuống dưới 0.08 hoặc bấm nút chạy "h → 0".',
-        },
+        title: 'Snap secant to tangent',
+        goal: 'Drag the amber h handle close to x₀ until the slope error is under 0.05.',
+        hint: 'Shrink h below 0.08 or press "h → 0" to watch it converge.',
         setup: () => {
           const st = useDerivStore.getState()
           st.setTab('zoom')
@@ -363,8 +295,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed: ok,
             progress: Math.max(0, Math.min(1, 1 - gap / 0.8)),
             status: ok
-              ? { en: `Locked onto tangent! Error = ${gap.toFixed(3)}`, vi: `Đã khớp tiếp tuyến! Sai số = ${gap.toFixed(3)}` }
-              : { en: `Slope gap = ${gap.toFixed(3)} — drag h closer.`, vi: `Độ lệch dốc = ${gap.toFixed(3)} — kéo h gần hơn.` },
+              ? `Locked onto tangent! Error = ${gap.toFixed(3)}`
+              : `Slope gap = ${gap.toFixed(3)} — drag h closer.`,
           }
         },
         solve: () => {
@@ -387,20 +319,14 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       const st = useFtcStore.getState()
       const fVal = st.compiledFn(st.xUpper)
       const area = simpsonIntegral(st.compiledFn, 0, st.xUpper, 60)
-      return {
-        en: `At x = ${st.xUpper.toFixed(2)}: area A(x) = ${area.toFixed(2)} and its slope is exactly f(x) = ${fVal.toFixed(2)}.`,
-        vi: `Tại x = ${st.xUpper.toFixed(2)}: diện tích A(x) = ${area.toFixed(2)} và độ dốc của nó đúng bằng f(x) = ${fVal.toFixed(2)}.`,
-      }
+      return `At x = ${st.xUpper.toFixed(2)}: area A(x) = ${area.toFixed(2)} and its slope is exactly f(x) = ${fVal.toFixed(2)}.`
     },
     storySteps: [
       {
         id: 'ftc-st-1',
-        title: { en: '1. Positive f grows area', vi: '1. f dương làm tăng diện tích' },
+        title: '1. Positive f grows area',
         highlightTermId: 'ftc-f',
-        body: {
-          en: 'While blue f(t) stays above the axis, every step dx adds positive amber area, so green A(x) climbs.',
-          vi: 'Khi đường xanh f(t) nằm trên trục hoành, mỗi bước dx cộng thêm diện tích dương nên A(x) đi lên.',
-        },
+        body: 'While blue f(t) stays above the axis, every step dx adds positive amber area, so green A(x) climbs.',
         applyState: () =>
           tweenValues({
             from: { xUpper: useFtcStore.getState().xUpper },
@@ -411,12 +337,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'ftc-st-2',
-        title: { en: '2. Zero f = peak of A', vi: '2. f = 0 tạo đỉnh của A' },
+        title: '2. Zero f = peak of A',
         highlightTermId: 'ftc-res',
-        body: {
-          en: 'Near x ≈ 1.31 where cos(1.2x) crosses zero, the tangent slope on A(x) flattens to 0 — a local maximum!',
-          vi: 'Gần x ≈ 1.31 khi cos(1.2x) cắt trục hoành, tiếp tuyến của A(x) nằm ngang — đạt cực đại địa phương!',
-        },
+        body: 'Near x ≈ 1.31 where cos(1.2x) crosses zero, the tangent slope on A(x) flattens to 0 — a local maximum!',
         applyState: () =>
           tweenValues({
             from: { xUpper: useFtcStore.getState().xUpper },
@@ -427,12 +350,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'ftc-st-3',
-        title: { en: '3. Negative f subtracts', vi: '3. f âm trừ bớt diện tích' },
+        title: '3. Negative f subtracts',
         highlightTermId: 'ftc-x',
-        body: {
-          en: 'Past the root, f(x) is negative so green A(x) bends downward with negative slope f(x).',
-          vi: 'Qua nghiệm, f(x) âm nên đường A(x) đi xuống với độ dốc âm đúng bằng f(x).',
-        },
+        body: 'Past the root, f(x) is negative so green A(x) bends downward with negative slope f(x).',
         applyState: () =>
           tweenValues({
             from: { xUpper: useFtcStore.getState().xUpper },
@@ -445,15 +365,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     challenges: [
       {
         id: 'ch-ftc-peak',
-        title: { en: 'Find the peak of A(x)', vi: 'Tìm đỉnh của diện tích A(x)' },
-        goal: {
-          en: 'Drag x along the axis until the slope A\'(x) = f(x) is within ±0.08 of zero (with x > 0.5).',
-          vi: 'Kéo điểm x trên trục hoành đến chỗ độ dốc A\'(x) = f(x) nằm trong ±0.08 (với x > 0.5).',
-        },
-        hint: {
-          en: 'Look where the blue curve f(t) crosses the x-axis around x ≈ 1.31.',
-          vi: 'Nhìn chỗ đường xanh f(t) cắt trục hoành quanh x ≈ 1.31.',
-        },
+        title: 'Find the peak of A(x)',
+        goal: 'Drag x along the axis until the slope A\'(x) = f(x) is within ±0.08 of zero (with x > 0.5).',
+        hint: 'Look where the blue curve f(t) crosses the x-axis around x ≈ 1.31.',
         setup: () => useFtcStore.getState().setVal('xUpper', 0.4),
         check: () => {
           const st = useFtcStore.getState()
@@ -463,8 +377,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed: ok,
             progress: Math.max(0, Math.min(1, 1 - fVal / 1.5)),
             status: ok
-              ? { en: `Peak found! f(${st.xUpper.toFixed(2)}) ≈ 0.`, vi: `Tìm đúng đỉnh! f(${st.xUpper.toFixed(2)}) ≈ 0.` }
-              : { en: `Current slope f(x) = ${st.compiledFn(st.xUpper).toFixed(2)}`, vi: `Độ dốc hiện tại f(x) = ${st.compiledFn(st.xUpper).toFixed(2)}` },
+              ? `Peak found! f(${st.xUpper.toFixed(2)}) ≈ 0.`
+              : `Current slope f(x) = ${st.compiledFn(st.xUpper).toFixed(2)}`,
           }
         },
         solve: () => {
@@ -485,52 +399,34 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     liveNarration: () => {
       const { target, degree, probeX } = useTaylorStore.getState()
       const err = Math.abs(evalTaylorTarget(target, probeX) - evalTaylorPoly(target, probeX, degree))
-      return {
-        en: `Degree N = ${degree} matches the exact curve with error |Rₙ| = ${err.toExponential(2)} at x = ${probeX.toFixed(2)}.`,
-        vi: `Bậc N = ${degree} bám sát đường cong gốc với sai số |Rₙ| = ${err.toExponential(2)} tại x = ${probeX.toFixed(2)}.`,
-      }
+      return `Degree N = ${degree} matches the exact curve with error |Rₙ| = ${err.toExponential(2)} at x = ${probeX.toFixed(2)}.`
     },
     storySteps: [
       {
         id: 'tay-st-1',
-        title: { en: '1. Linear approximation', vi: '1. Xấp xỉ tuyến tính' },
-        body: {
-          en: 'At N = 1, T₁(x) = x only matches slope at 0 — it peels away fast as |x| grows.',
-          vi: 'Ở N = 1, T₁(x) = x chỉ khớp độ dốc tại 0 nên tách khỏi sin(x) rất nhanh khi |x| tăng.',
-        },
+        title: '1. Linear approximation',
+        body: 'At N = 1, T₁(x) = x only matches slope at 0 — it peels away fast as |x| grows.',
         applyState: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 1, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
       {
         id: 'tay-st-2',
-        title: { en: '2. Add curvature', vi: '2. Thêm độ cong' },
-        body: {
-          en: 'Adding the cubic term bends T₃(x) back toward sin(x), cutting the error drastically.',
-          vi: 'Thêm số hạng bậc 3 giúp T₃(x) uốn cong theo sin(x), giảm sai số rõ rệt.',
-        },
+        title: '2. Add curvature',
+        body: 'Adding the cubic term bends T₃(x) back toward sin(x), cutting the error drastically.',
         applyState: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 3, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
       {
         id: 'tay-st-3',
-        title: { en: '3. High-degree hug', vi: '3. Bám khít ở bậc cao' },
-        body: {
-          en: 'By N = 9, the polynomial hugs the entire wave across [−4, 4] almost invisibly.',
-          vi: 'Tới bậc N = 9, đa thức ôm sát toàn bộ sóng sin trên [−4, 4] gần như không thấy sai lệch.',
-        },
+        title: '3. High-degree hug',
+        body: 'By N = 9, the polynomial hugs the entire wave across [−4, 4] almost invisibly.',
         applyState: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 9, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
       },
     ],
     challenges: [
       {
         id: 'ch-tay-acc',
-        title: { en: 'Beat 0.01 error at x = 2', vi: 'Đạt sai số < 0.01 tại x = 2' },
-        goal: {
-          en: 'Increase Taylor degree N until |sin(2) − Tₙ(2)| < 0.01.',
-          vi: 'Tăng bậc Taylor N cho tới khi |sin(2) − Tₙ(2)| < 0.01.',
-        },
-        hint: {
-          en: 'Step N up past 5 — or hit "Step N" to watch the curve snap on!',
-          vi: 'Tăng N lên trên 5 — hoặc bấm chạy "Step N" để xem đồ thị bám sát.',
-        },
+        title: 'Beat 0.01 error at x = 2',
+        goal: 'Increase Taylor degree N until |sin(2) − Tₙ(2)| < 0.01.',
+        hint: 'Step N up past 5 — or hit "Step N" to watch the curve snap on!',
         setup: () => useTaylorStore.getState().setField({ target: 'sin', degree: 1, probeX: 2.0 }),
         check: () => {
           const { target, degree, probeX } = useTaylorStore.getState()
@@ -540,8 +436,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed: ok,
             progress: Math.max(0, Math.min(1, 1 - Math.min(1, err / 1.0))),
             status: ok
-              ? { en: `Error = ${err.toExponential(2)} (< 0.01)!`, vi: `Sai số = ${err.toExponential(2)} (< 0.01)!` }
-              : { en: `Error = ${err.toFixed(4)} — increase N.`, vi: `Sai số = ${err.toFixed(4)} — hãy tăng N.` },
+              ? `Error = ${err.toExponential(2)} (< 0.01)!`
+              : `Error = ${err.toFixed(4)} — increase N.`,
           }
         },
         solve: () => tweenStoreFields(useTaylorStore, { target: 'sin', degree: 7, probeX: 2.0 }, { key: 'taylor-maclaurin' }),
@@ -553,19 +449,13 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     subscribe: (listener) => useMvtStore.subscribe(listener),
     liveNarration: () => {
       const { a, b } = useMvtStore.getState()
-      return {
-        en: `Interval [${a.toFixed(2)}, ${b.toFixed(2)}]: Lagrange guarantees a parallel tangent line inside this window.`,
-        vi: `Trên đoạn [${a.toFixed(2)}, ${b.toFixed(2)}]: định lý Lagrange đảm bảo luôn có tiếp tuyến song song cát tuyến.`,
-      }
+      return `Interval [${a.toFixed(2)}, ${b.toFixed(2)}]: Lagrange guarantees a parallel tangent line inside this window.`
     },
     storySteps: [
       {
         id: 'mvt-st-1',
-        title: { en: '1. Secant = average speed', vi: '1. Cát tuyến = vận tốc TB' },
-        body: {
-          en: 'Drag the amber a and b handles on the curve: the green tangent always stays parallel to the amber chord.',
-          vi: 'Kéo hai điểm vàng a, b trên đồ thị: tiếp tuyến xanh lá luôn tự động song song với cát tuyến vàng.',
-        },
+        title: '1. Secant = average speed',
+        body: 'Drag the amber a and b handles on the curve: the green tangent always stays parallel to the amber chord.',
         applyState: () => {
           const st = useMvtStore.getState()
           st.setTab('mvt')
@@ -583,11 +473,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'mvt-st-2',
-        title: { en: '2. Rolle special case', vi: '2. Trường hợp riêng Rolle' },
-        body: {
-          en: 'When f(a) = f(b) (like sin on [0, π]), the secant is flat and the tangent hits a peak or valley!',
-          vi: 'Khi f(a) = f(b) (như sin trên [0, π]), cát tuyến nằm ngang nên tiếp tuyến chạm đúng cực trị!',
-        },
+        title: '2. Rolle special case',
+        body: 'When f(a) = f(b) (like sin on [0, π]), the secant is flat and the tangent hits a peak or valley!',
         applyState: () => {
           const st = useMvtStore.getState()
           st.setTab('mvt')
@@ -611,11 +498,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     storySteps: [
       {
         id: 'inf-st-1',
-        title: { en: '1. Equivalent ratios → 1', vi: '1. Tỉ số tương đương → 1' },
-        body: {
-          en: 'As u → 0, the ratio f(u)/g(u) locks onto 1, so you can swap complex functions for tiny polynomials.',
-          vi: 'Khi u → 0, tỉ số f(u)/g(u) tiến về 1 nên bạn có thể thay hàm phức tạp bằng đa thức cực gọn.',
-        },
+        title: '1. Equivalent ratios → 1',
+        body: 'As u → 0, the ratio f(u)/g(u) locks onto 1, so you can swap complex functions for tiny polynomials.',
         applyState: () => {
           const st = useInfStore.getState()
           st.setMode('table')
@@ -630,11 +514,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     storySteps: [
       {
         id: 'ift-st-1',
-        title: { en: '1. Safe smooth point', vi: '1. Điểm trơn an toàn' },
-        body: {
-          en: 'When ∂F/∂y ≠ 0, zooming into F(x, y) = 0 looks like an ordinary smooth graph y = g(x).',
-          vi: 'Khi ∂F/∂y ≠ 0, phóng to quanh điểm trên F(x, y) = 0 cho ta một đồ thị hàm trơn y = g(x).',
-        },
+        title: '1. Safe smooth point',
+        body: 'When ∂F/∂y ≠ 0, zooming into F(x, y) = 0 looks like an ordinary smooth graph y = g(x).',
         applyState: () => useIftStore.getState().setPreset('circle'),
       },
     ],
@@ -646,19 +527,13 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       const { uId, n, builtLevel } = useLeibnizStore.getState()
       const deg = uId === 'x3' ? 3 : uId === 'x2' ? 2 : 1
       const alive = Math.min(builtLevel, deg) + 1
-      return {
-        en: `At level ${builtLevel}/${n}: ${alive} surviving term${alive === 1 ? '' : 's'} (derivatives of u past order ${deg} vanish to 0).`,
-        vi: `Ở cấp ${builtLevel}/${n}: còn ${alive} hạng tử khác 0 (đạo hàm của u vượt bậc ${deg} đều bằng 0).`,
-      }
+      return `At level ${builtLevel}/${n}: ${alive} surviving term${alive === 1 ? '' : 's'} (derivatives of u past order ${deg} vanish to 0).`
     },
     storySteps: [
       {
         id: 'lb-st-1',
-        title: { en: '1. First split (Product Rule)', vi: '1. Tách lần 1 (Quy tắc tích)' },
-        body: {
-          en: 'Differentiating u·v sends one blue arrow left (u′v) and one gold arrow right (uv′).',
-          vi: 'Đạo hàm u·v tách ra nhánh xanh bên trái (u′v) và nhánh vàng bên phải (uv′).',
-        },
+        title: '1. First split (Product Rule)',
+        body: 'Differentiating u·v sends one blue arrow left (u′v) and one gold arrow right (uv′).',
         applyState: () =>
           useLeibnizStore.getState().setField({
             uId: 'x2',
@@ -674,12 +549,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'lb-st-2',
-        title: { en: '2. Path collision → Pascal 2', vi: '2. Gộp nhánh → hệ số 2' },
+        title: '2. Path collision → Pascal 2',
         highlightTermId: 'lb-b',
-        body: {
-          en: 'Differentiating a second time merges two routes into u′v′, creating the binomial weight 1 + 1 = 2!',
-          vi: 'Đạo hàm lần 2 khiến hai nhánh đổ chung vào u′v′, tạo hệ số nhị thức 1 + 1 = 2!',
-        },
+        body: 'Differentiating a second time merges two routes into u′v′, creating the binomial weight 1 + 1 = 2!',
         applyState: () =>
           useLeibnizStore.getState().setField({
             uId: 'x2',
@@ -695,12 +567,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'lb-st-3',
-        title: { en: '3. Polynomial truncation', vi: '3. Cắt cụt đa thức' },
+        title: '3. Polynomial truncation',
         highlightTermId: 'lb-u',
-        body: {
-          en: 'At n = 3 for u = x², the leftmost branch hits u‴ = 0 and disappears — only 3 terms survive.',
-          vi: 'Tới n = 3 với u = x², nhánh trái cùng chạm u‴ = 0 nên bị gạch bỏ — chỉ còn 3 hạng tử.',
-        },
+        body: 'At n = 3 for u = x², the leftmost branch hits u‴ = 0 and disappears — only 3 terms survive.',
         applyState: () =>
           useLeibnizStore.getState().setField({
             uId: 'x2',
@@ -716,11 +585,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'lb-st-4',
-        title: { en: '4. Concrete substitution', vi: '4. Thế hàm cụ thể' },
-        body: {
-          en: 'Substitute u = x² and v = sin x to read the finished expansion immediately in exact KaTeX.',
-          vi: 'Thay trực tiếp u = x² và v = sin x để đọc ngay khai triển hoàn chỉnh.',
-        },
+        title: '4. Concrete substitution',
+        body: 'Substitute u = x² and v = sin x to read the finished expansion immediately in exact KaTeX.',
         applyState: () =>
           useLeibnizStore.getState().setField({
             showConcrete: true,
@@ -736,15 +602,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     challenges: [
       {
         id: 'ch-leibniz-cubic',
-        title: { en: 'Build the cubic truncation', vi: 'Tạo phép cắt cụt bậc 3' },
-        goal: {
-          en: 'Select u(x) = x³ and step to level n = 4 so k = 4 vanishes while 4 terms survive.',
-          vi: 'Chọn u(x) = x³ và tăng lên cấp n = 4 để hạng tử k = 4 biến mất, còn lại 4 hạng tử.',
-        },
-        hint: {
-          en: 'Click x³ in Slot u(x), set target order n = 4, and step to level 4.',
-          vi: 'Chọn x³ ở ô u(x), đặt bậc n = 4 rồi bấm Tiếp tới cấp 4.',
-        },
+        title: 'Build the cubic truncation',
+        goal: 'Select u(x) = x³ and step to level n = 4 so k = 4 vanishes while 4 terms survive.',
+        hint: 'Click x³ in Slot u(x), set target order n = 4, and step to level 4.',
         setup: () =>
           useLeibnizStore.getState().setField({
             uId: 'x2',
@@ -764,8 +624,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed,
             progress: prog,
             status: passed
-              ? { en: 'Perfect! u⁽⁴⁾ = 0 cuts off the 5th term.', vi: 'Chính xác! u⁽⁴⁾ = 0 cắt bỏ hạng tử thứ 5.' }
-              : { en: `u = ${st.uId}, level = ${st.builtLevel}/4`, vi: `u = ${st.uId}, cấp = ${st.builtLevel}/4` },
+              ? 'Perfect! u⁽⁴⁾ = 0 cuts off the 5th term.'
+              : `u = ${st.uId}, level = ${st.builtLevel}/4`,
           }
         },
         solve: () =>
@@ -798,10 +658,7 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           ? Math.PI * simpsonIntegral((x) => Math.max(0, f(x) ** 2 - g(x) ** 2), st.a, st.b)
           : Math.PI * simpsonIntegral((x) => f(x) ** 2, st.a, st.b)
         if (st.constructionStage === 'strip') {
-          return {
-            en: `Stage 1 (2D Strip): vertical slice at x₀ = ${u0.toFixed(2)} in the xy-plane before revolving around Ox.`,
-            vi: `Bước 1 (Dải 2D): dải đứng tại x₀ = ${u0.toFixed(2)} trên mặt phẳng xy trước khi quay quanh Ox.`,
-          }
+          return `Stage 1 (2D Strip): vertical slice at x₀ = ${u0.toFixed(2)} in the xy-plane before revolving around Ox.`
         }
         if (st.constructionStage === 'stack') {
           const N = Math.max(4, Math.round(st.stackN))
@@ -816,25 +673,16 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             }
           }
           const err = Math.abs(approx - exact)
-          return {
-            en: `Stacking ${N} ${isWasher ? 'washers' : 'disks'} around Ox: V_${N} = ${approx.toFixed(3)} vs exact V = ${exact.toFixed(3)} (|error| = ${err.toFixed(3)}).`,
-            vi: `Xếp chồng ${N} ${isWasher ? 'vòng đệm' : 'đĩa tròn'} quanh Ox: V_${N} = ${approx.toFixed(3)} so với V = ${exact.toFixed(3)} (sai số = ${err.toFixed(3)}).`,
-          }
+          return `Stacking ${N} ${isWasher ? 'washers' : 'disks'} around Ox: V_${N} = ${approx.toFixed(3)} vs exact V = ${exact.toFixed(3)} (|error| = ${err.toFixed(3)}).`
         }
-        return {
-          en: `Revolving φ = ${Math.round(st.sweepDeg)}° around Ox turns the slice at x₀ = ${u0.toFixed(2)} into a ${isWasher ? 'washer π(R² − r²)dx' : 'disk πR²dx'}. Exact V = ${exact.toFixed(3)}.`,
-          vi: `Quay góc φ = ${Math.round(st.sweepDeg)}° quanh Ox biến dải tại x₀ = ${u0.toFixed(2)} thành ${isWasher ? 'vòng đệm π(R² − r²)dx' : 'đĩa tròn πR²dx'}. V = ${exact.toFixed(3)}.`,
-        }
+        return `Revolving φ = ${Math.round(st.sweepDeg)}° around Ox turns the slice at x₀ = ${u0.toFixed(2)} into a ${isWasher ? 'washer π(R² − r²)dx' : 'disk πR²dx'}. Exact V = ${exact.toFixed(3)}.`
       }
 
       if (mode.id === 'vol_shell_ox' || mode.id === 'vol_shell_oy') {
         const ax = mode.id === 'vol_shell_ox' ? 'Ox' : 'Oy'
         const du = ax === 'Ox' ? 'dy' : 'dx'
         const pct = Math.round(st.unrollFrac * 100)
-        return {
-          en: `Shell around ${ax} (${pct}% unrolled): thin tube at radius ${Math.abs(u0).toFixed(2)} flattens into a 2πr × h × ${du} slab.`,
-          vi: `Vỏ trụ quanh ${ax} (mở phẳng ${pct}%): ống mỏng bán kính ${Math.abs(u0).toFixed(2)} trải thành tấm 2πr × h × ${du}.`,
-        }
+        return `Shell around ${ax} (${pct}% unrolled): thin tube at radius ${Math.abs(u0).toFixed(2)} flattens into a 2πr × h × ${du} slab.`
       }
 
       if (mode.id === 'surf_fx') {
@@ -843,26 +691,17 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
           ax === 'Ox'
             ? 2 * Math.PI * simpsonIntegral((x) => Math.abs(f(x)) * Math.hypot(1, centralDerivative(f, x)), st.a, st.b)
             : 2 * Math.PI * simpsonIntegral((x) => Math.abs(x) * Math.hypot(1, centralDerivative(f, x)), st.a, st.b)
-        return {
-          en: `Surface of revolution around ${ax}: amber frustum ribbon dS = 2π${ax === 'Ox' ? '|f(x)|' : '|x|'}ds integrates to S = ${total.toFixed(3)}.`,
-          vi: `Diện tích mặt tròn xoay quanh ${ax}: dải hình nón cụt dS = 2π${ax === 'Ox' ? '|f(x)|' : '|x|'}ds cho S = ${total.toFixed(3)}.`,
-        }
+        return `Surface of revolution around ${ax}: amber frustum ribbon dS = 2π${ax === 'Ox' ? '|f(x)|' : '|x|'}ds integrates to S = ${total.toFixed(3)}.`
       }
 
-      return {
-        en: `Adjust the slice slider or bounds to see how infinitesimal elements accumulate across [${st.a.toFixed(2)}, ${st.b.toFixed(2)}].`,
-        vi: `Kéo thanh lát cắt hoặc thay đổi cận để xem các vi phân tích lũy trên [${st.a.toFixed(2)}, ${st.b.toFixed(2)}].`,
-      }
+      return `Adjust the slice slider or bounds to see how infinitesimal elements accumulate across [${st.a.toFixed(2)}, ${st.b.toFixed(2)}].`
     },
     storySteps: [
       {
         id: 'cs-st-1',
-        title: { en: '1. 2D Strip around Ox', vi: '1. Dải 2D quanh Ox' },
+        title: '1. 2D Strip around Ox',
         highlightTermId: 'cs-disk',
-        body: {
-          en: 'Start with a single vertical strip of height R = f(x₀) and width dx sitting in the xy-plane along the Ox axis.',
-          vi: 'Bắt đầu với một dải đứng chiều cao R = f(x₀) và bề rộng dx nằm trên mặt phẳng xy dọc trục Ox.',
-        },
+        body: 'Start with a single vertical strip of height R = f(x₀) and width dx sitting in the xy-plane along the Ox axis.',
         applyState: () => {
           const st = useCalcStudioStore.getState()
           st.setSubMode('vol_disk_ox')
@@ -873,12 +712,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'cs-st-2',
-        title: { en: '2. Revolve into a Disk (Ox)', vi: '2. Quay thành Đĩa tròn (Ox)' },
+        title: '2. Revolve into a Disk (Ox)',
         highlightTermId: 'cs-disk',
-        body: {
-          en: 'Spin the strip φ = 300° around Ox. It sweeps out a circular disk of area πR² and volume dV = πR²dx.',
-          vi: 'Quay dải một góc φ = 300° quanh Ox. Nó quét thành đĩa tròn diện tích πR² và thể tích dV = πR²dx.',
-        },
+        body: 'Spin the strip φ = 300° around Ox. It sweeps out a circular disk of area πR² and volume dV = πR²dx.',
         applyState: () => {
           const st = useCalcStudioStore.getState()
           st.setSubMode('vol_disk_ox')
@@ -894,12 +730,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'cs-st-3',
-        title: { en: '3. Stack N Disks → ∫', vi: '3. Xếp chồng N đĩa → ∫' },
+        title: '3. Stack N Disks → ∫',
         highlightTermId: 'cs-disk',
-        body: {
-          en: 'Stack N = 16 midpoint disks from a to b. Their sum V₁₆ approaches the exact integral V = π∫[f(x)]²dx as N grows.',
-          vi: 'Xếp chồng N = 16 đĩa trung điểm từ a đến b. Tổng V₁₆ hội tụ về tích phân chính xác V = π∫[f(x)]²dx khi N tăng.',
-        },
+        body: 'Stack N = 16 midpoint disks from a to b. Their sum V₁₆ approaches the exact integral V = π∫[f(x)]²dx as N grows.',
         applyState: () => {
           const st = useCalcStudioStore.getState()
           st.setSubMode('vol_disk_ox')
@@ -915,12 +748,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'cs-st-4',
-        title: { en: '4. Washer (Ox) & Shell Unroll', vi: '4. Vòng đệm (Ox) & Mở vỏ trụ' },
+        title: '4. Washer (Ox) & Shell Unroll',
         highlightTermId: 'cs-shell',
-        body: {
-          en: 'Switch to Washer (Ox) to subtract the inner hole πr², or open Shell (Oy)/(Ox) to unroll a tube into a 2πr × h × du slab.',
-          vi: 'Chuyển sang Washer (Ox) để trừ lỗ rỗng πr², hoặc mở Shell (Oy)/(Ox) để trải ống trụ thành tấm 2πr × h × du.',
-        },
+        body: 'Switch to Washer (Ox) to subtract the inner hole πr², or open Shell (Oy)/(Ox) to unroll a tube into a 2πr × h × du slab.',
         applyState: () => {
           const st = useCalcStudioStore.getState()
           st.setSubMode('vol_washer_ox')
@@ -937,15 +767,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
     challenges: [
       {
         id: 'ch-calc-disk-stack',
-        title: { en: 'Converge the Disk (Ox) stack', vi: 'Hội tụ chồng đĩa (Ox)' },
-        goal: {
-          en: 'In Disk (Ox) Stack stage, raise the number of disks to N ≥ 24 so V_N hugs the exact integral.',
-          vi: 'Ở chế độ Stack của Disk (Ox), tăng số đĩa lên N ≥ 24 để V_N bám sát tích phân chính xác.',
-        },
-        hint: {
-          en: 'Click 3. Stack N → ∫ and slide N past 24.',
-          vi: 'Chọn 3. Stack N → ∫ rồi kéo N lên ≥ 24.',
-        },
+        title: 'Converge the Disk (Ox) stack',
+        goal: 'In Disk (Ox) Stack stage, raise the number of disks to N ≥ 24 so V_N hugs the exact integral.',
+        hint: 'Click 3. Stack N → ∫ and slide N past 24.',
         setup: () => {
           const st = useCalcStudioStore.getState()
           st.setSubMode('vol_disk_ox')
@@ -966,8 +790,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed,
             progress: prog,
             status: passed
-              ? { en: `Converged! N = ${st.stackN} disks closely approximate V_Ox.`, vi: `Đạt yêu cầu! N = ${st.stackN} đĩa xấp xỉ sát V_Ox.` }
-              : { en: `Current: ${st.subModeId} (${st.constructionStage}), N = ${st.stackN}/24`, vi: `Hiện tại: ${st.subModeId} (${st.constructionStage}), N = ${st.stackN}/24` },
+              ? `Converged! N = ${st.stackN} disks closely approximate V_Ox.`
+              : `Current: ${st.subModeId} (${st.constructionStage}), N = ${st.stackN}/24`,
           }
         },
         solve: () => {
@@ -984,15 +808,9 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
       },
       {
         id: 'ch-calc-shell-ox',
-        title: { en: 'Unroll a horizontal Ox shell', vi: 'Mở phẳng vỏ trụ ngang quanh Ox' },
-        goal: {
-          en: 'Switch to Shell (Ox) + Unroll and flatten the amber tube past 85%.',
-          vi: 'Chuyển sang Shell (Ox) + Unroll và trải phẳng ống trụ màu vàng trên 85%.',
-        },
-        hint: {
-          en: 'Click Unroll shell or drag the flatness slider past 85%.',
-          vi: 'Bấm Unroll shell hoặc kéo thanh trải phẳng qua mốc 85%.',
-        },
+        title: 'Unroll a horizontal Ox shell',
+        goal: 'Switch to Shell (Ox) + Unroll and flatten the amber tube past 85%.',
+        hint: 'Click Unroll shell or drag the flatness slider past 85%.',
         setup: () => {
           const st = useCalcStudioStore.getState()
           st.setSubMode('vol_shell_ox')
@@ -1007,8 +825,8 @@ export const CALC1_PACKS: Record<string, ModuleInteractivePack> = {
             passed,
             progress: onShellOx ? Math.min(1, st.unrollFrac / 0.85) : 0,
             status: passed
-              ? { en: `Flattened (${Math.round(st.unrollFrac * 100)}%)! Slab volume is 2π|y|·h·dy.`, vi: `Đã mở phẳng (${Math.round(st.unrollFrac * 100)}%)! Thể tích tấm là 2π|y|·h·dy.` }
-              : { en: `Shell (Ox) flat: ${onShellOx ? Math.round(st.unrollFrac * 100) : 0}% / 85%`, vi: `Shell (Ox) mở phẳng: ${onShellOx ? Math.round(st.unrollFrac * 100) : 0}% / 85%` },
+              ? `Flattened (${Math.round(st.unrollFrac * 100)}%)! Slab volume is 2π|y|·h·dy.`
+              : `Shell (Ox) flat: ${onShellOx ? Math.round(st.unrollFrac * 100) : 0}% / 85%`,
           }
         },
         solve: () => {

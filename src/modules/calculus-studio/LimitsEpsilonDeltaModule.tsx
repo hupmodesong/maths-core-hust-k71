@@ -367,7 +367,6 @@ export const LimitsEpsilonDeltaModule: MathModuleContract = {
   id: 'limits-epsilon-delta',
   courseCode: 'MI1111E',
   title: 'Limits & Continuity (ε-δ Sandbox)',
-  subtitleVi: 'Giới hạn hàm số & Định nghĩa ε-δ',
   beginnerSummary:
     'A limit L exists at c when forcing f(x) within any tiny vertical tolerance ε around L can always be guaranteed by trapping x inside a sufficiently narrow horizontal window δ around c.',
   guidedSteps: [

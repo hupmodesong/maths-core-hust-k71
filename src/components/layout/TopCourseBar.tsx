@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Bookmark,
@@ -9,6 +9,7 @@ import {
   Home,
   Keyboard,
   Link2,
+  MoreHorizontal,
   PanelLeftOpen,
   Printer,
   Search,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practiceProblems'
-import { UI_TEXT, pickText } from '../../data/i18n'
+import { UI_TEXT } from '../../data/i18n'
 import { ALL_MODULES, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
 import { FamiLogo } from '../common/FamiLogo'
@@ -24,8 +25,6 @@ import { MathText } from '../common/MathText'
 
 export const TopCourseBar: React.FC = () => {
   const {
-    language,
-    setLanguage,
     sidebarOpen,
     viewMode,
     activeCourseCode,
@@ -49,6 +48,26 @@ export const TopCourseBar: React.FC = () => {
     removeBookmark,
   } = useAppStore()
   const [copiedLink, setCopiedLink] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!moreOpen) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false)
+    }
+    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [moreOpen])
 
   const handleCopyLink = async () => {
     try {
@@ -103,15 +122,15 @@ export const TopCourseBar: React.FC = () => {
   const nextModule =
     globalIdx < ALL_MODULES.length - 1 ? ALL_MODULES[globalIdx + 1] : null
 
-  const goPrev = () => {
+  const goPrev = useCallback(() => {
     if (!prevModule) return
     selectCourse(prevModule.courseCode, prevModule.id, 'backward')
-  }
+  }, [prevModule, selectCourse])
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
     if (!nextModule) return
     selectCourse(nextModule.courseCode, nextModule.id, 'forward')
-  }
+  }, [nextModule, selectCourse])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +139,7 @@ export const TopCourseBar: React.FC = () => {
         toggleSidebar()
         return
       }
-      if (!e.altKey) return
+      if (viewMode !== 'module' || !e.altKey) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (e.key === 'ArrowLeft') {
@@ -133,18 +152,18 @@ export const TopCourseBar: React.FC = () => {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  })
+  }, [viewMode, toggleSidebar, goPrev, goNext])
 
   return (
     <header
-      className="no-print h-10 px-2 sm:px-3 border-b flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-30"
+      className="no-print h-12 px-2.5 sm:px-4 border-b flex items-center justify-between gap-2 shrink-0 z-30"
       style={{
         backgroundColor: '#000000',
         borderColor: '#1a1a1a',
       }}
     >
-      {/* Left: Sidebar Toggle + Concise Single-Line Breadcrumb */}
-      <div className="flex items-center gap-1.5 min-w-0">
+      {/* Left: Sidebar Toggle + Icon-only Back/Home + Concise Single-Line Breadcrumb */}
+      <div className="flex items-center gap-1 sm:gap-2 min-w-0">
         {!sidebarOpen && (
           <>
             <button
@@ -152,88 +171,88 @@ export const TopCourseBar: React.FC = () => {
               onClick={toggleSidebar}
               title="Show sidebar (⌘\)"
               aria-label="Show sidebar"
-              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] text-[#a3a3a3] hover:text-white cursor-pointer transition-colors shrink-0"
+              className="h-8 w-8 rounded flex items-center justify-center hover:bg-[#141414] text-[#a3a3a3] hover:text-white cursor-pointer transition-colors shrink-0"
             >
-              <PanelLeftOpen className="w-3.5 h-3.5" />
+              <PanelLeftOpen className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('overview')}
-              title={pickText(UI_TEXT.studioHome, language)}
+              title={UI_TEXT.studioHome}
               aria-label="FaMI Math Studio Home"
-              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
+              className="hidden sm:flex h-8 w-8 rounded items-center justify-center hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
             >
-              <FamiLogo variant="mark" className="w-5 h-5" />
+              <FamiLogo variant="mark" className="w-5.5 h-5.5" />
             </button>
           </>
         )}
 
         {viewMode === 'overview' ? (
-          <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-[12.5px] font-semibold text-white truncate">
-              {pickText(UI_TEXT.studioHome, language)}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h1 className="text-[14.5px] font-semibold text-white truncate">
+              {UI_TEXT.studioHome}
             </h1>
-            <span className="font-mono-num text-[10.5px] text-[#808080] hidden sm:inline shrink-0">
-              {HUST_K71_COURSES.length} · {ALL_MODULES.length} {pickText(UI_TEXT.modulesWord, language)}
+            <span className="font-mono-num text-[12px] text-[#8a8a8a] hidden sm:inline shrink-0">
+              {HUST_K71_COURSES.length} · {ALL_MODULES.length} {UI_TEXT.modulesWord}
             </span>
           </div>
         ) : viewMode === 'graph' || viewMode === 'exam' || viewMode === 'sandbox' ? (
-          <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
+          <div className="flex items-center gap-1.5 min-w-0 text-[14px]">
             <button
               type="button"
               onClick={goBack}
-              title={pickText(UI_TEXT.backLabel, language)}
-              aria-label={pickText(UI_TEXT.backLabel, language)}
-              className="h-6.5 px-2 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:border-[#3a3a3a] hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
+              title="Go back"
+              aria-label="Go back"
+              className="h-8 w-8 rounded border border-[#242424] bg-[#080808] inline-flex items-center justify-center text-[#d4d4d4] hover:text-white hover:border-[#3a3a3a] hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
             >
-              <ArrowLeft className="w-3 h-3" />
-              <span>{pickText(UI_TEXT.backLabel, language)}</span>
+              <ArrowLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('overview')}
-              title={pickText(UI_TEXT.studioHome, language)}
-              aria-label={pickText(UI_TEXT.studioHome, language)}
-              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] text-[#808080] hover:text-white cursor-pointer transition-colors shrink-0"
+              title={UI_TEXT.studioHome}
+              aria-label={UI_TEXT.studioHome}
+              className="hidden sm:flex h-8 w-8 rounded items-center justify-center hover:bg-[#141414] text-[#8a8a8a] hover:text-white cursor-pointer transition-colors shrink-0"
             >
-              <Home className="w-3.5 h-3.5" />
+              <Home className="w-4 h-4" />
             </button>
-            <h1 className="text-[12.5px] text-white font-semibold truncate">
-              {pickText(
-                viewMode === 'graph'
-                  ? UI_TEXT.knowledgeGraph
-                  : viewMode === 'exam'
-                    ? UI_TEXT.examSimulator
-                    : UI_TEXT.mathSandbox,
-                language,
-              )}
+            <h1 className="text-[14px] text-white font-semibold truncate">
+              {viewMode === 'graph'
+                ? UI_TEXT.knowledgeGraph
+                : viewMode === 'exam'
+                  ? 'Mock Exam Simulator'
+                  : UI_TEXT.mathSandbox}
             </h1>
+            {viewMode === 'exam' && (
+              <span className="font-mono-num text-[11px] px-2 py-0.5 rounded border border-[#333333] bg-[#111111] text-[#d4d4d4] shrink-0">
+                Unfinished
+              </span>
+            )}
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
+          <div className="flex items-center gap-1.5 min-w-0 text-[14px]">
             <button
               type="button"
               onClick={goBack}
-              title={pickText(UI_TEXT.backLabel, language)}
-              aria-label={pickText(UI_TEXT.backLabel, language)}
-              className="h-6.5 px-2 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:border-[#3a3a3a] hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
+              title="Go back"
+              aria-label="Go back"
+              className="h-8 w-8 rounded border border-[#242424] bg-[#080808] inline-flex items-center justify-center text-[#d4d4d4] hover:text-white hover:border-[#3a3a3a] hover:bg-[#141414] cursor-pointer transition-colors shrink-0"
             >
-              <ArrowLeft className="w-3 h-3" />
-              <span className="hidden sm:inline">{pickText(UI_TEXT.backLabel, language)}</span>
+              <ArrowLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('overview')}
-              title={pickText(UI_TEXT.studioHome, language)}
-              aria-label={pickText(UI_TEXT.studioHome, language)}
-              className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[#141414] text-[#808080] hover:text-white cursor-pointer transition-colors shrink-0"
+              title={UI_TEXT.studioHome}
+              aria-label={UI_TEXT.studioHome}
+              className="hidden sm:flex h-8 w-8 rounded items-center justify-center hover:bg-[#141414] text-[#8a8a8a] hover:text-white cursor-pointer transition-colors shrink-0"
             >
-              <Home className="w-3.5 h-3.5" />
+              <Home className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('overview')}
-              className="text-[#808080] hover:text-white truncate hidden md:inline cursor-pointer transition-colors shrink-0 max-w-[160px]"
+              className="text-[13px] text-[#8a8a8a] hover:text-white truncate hidden md:inline cursor-pointer transition-colors shrink-0 max-w-[160px]"
               title={`${activeCourse.code} — ${activeCourse.name}`}
             >
               {activeCourse.code}
@@ -241,69 +260,73 @@ export const TopCourseBar: React.FC = () => {
             <span className="text-[#333333] hidden md:inline shrink-0">/</span>
             {activeModule.section && (
               <>
-                <span className="text-[#808080] truncate hidden xl:inline shrink-0 max-w-[150px]">
+                <span className="text-[13px] text-[#8a8a8a] truncate hidden xl:inline shrink-0 max-w-[160px]">
                   {activeModule.section}
                 </span>
                 <span className="text-[#333333] hidden xl:inline shrink-0">/</span>
               </>
             )}
-            <h1 className="text-[12.5px] text-white font-semibold truncate">
+            <h1 className="text-[13.5px] sm:text-[14px] text-white font-semibold truncate">
               <MathText text={activeModule.title} />
             </h1>
           </div>
         )}
       </div>
 
-      {/* Right: Unified Controls (Tab Switch, Controls Rail, Bookmark, Sheet, Prev/Next, Search) */}
-      <div className="flex items-center gap-1 shrink-0">
+      {/* Right: Streamlined Core Controls + Prev/Next (module only) + Search + More Menu */}
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         {viewMode === 'module' && (
           <>
             {/* Segmented Lesson | Resources */}
             <div
-              className="flex items-center h-6.5 rounded border p-0.5 mr-0.5"
-              style={{ borderColor: '#1f1f1f', backgroundColor: '#080808' }}
+              className="flex items-center h-8 rounded border p-0.5"
+              style={{ borderColor: '#222222', backgroundColor: '#080808' }}
             >
               <button
                 type="button"
                 onClick={() => setActiveWorkspaceTab('learn')}
-                className="h-full px-1.5 sm:px-2 rounded-sm text-[11px] font-medium cursor-pointer transition-colors"
+                className="h-full px-2 sm:px-2.5 rounded-sm text-[12px] sm:text-[12.5px] font-medium cursor-pointer transition-colors"
                 style={{
-                  backgroundColor: activeWorkspaceTab === 'learn' ? '#1f1f1f' : 'transparent',
-                  color: activeWorkspaceTab === 'learn' ? '#ffffff' : '#808080',
+                  backgroundColor: activeWorkspaceTab === 'learn' ? '#ffffff' : 'transparent',
+                  color: activeWorkspaceTab === 'learn' ? '#000000' : '#8a8a8a',
                 }}
               >
-                {pickText(UI_TEXT.lesson, language)}
+                {UI_TEXT.lesson}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveWorkspaceTab('materials')}
-                className="h-full px-1.5 sm:px-2 rounded-sm text-[11px] font-medium cursor-pointer transition-colors"
+                className="h-full px-2 sm:px-2.5 rounded-sm text-[12px] sm:text-[12.5px] font-medium cursor-pointer transition-colors"
                 style={{
-                  backgroundColor: activeWorkspaceTab === 'materials' ? '#1f1f1f' : 'transparent',
-                  color: activeWorkspaceTab === 'materials' ? '#ffffff' : '#808080',
+                  backgroundColor: activeWorkspaceTab === 'materials' ? '#ffffff' : 'transparent',
+                  color: activeWorkspaceTab === 'materials' ? '#000000' : '#8a8a8a',
                 }}
               >
-                <span className="hidden sm:inline">{pickText(UI_TEXT.resources, language)}</span>
-                <span className="sm:hidden">{pickText(UI_TEXT.docsShort, language)}</span>
+                <span className="hidden sm:inline">{UI_TEXT.resources}</span>
+                <span className="sm:hidden">{UI_TEXT.docsShort}</span>
               </button>
             </div>
 
-            {/* Practice drawer button */}
+            {/* Practice drawer button (works from both Lesson and Resources tabs) */}
             <button
               type="button"
               onClick={togglePracticeDrawer}
-              title={pickText(UI_TEXT.practiceTitle, language)}
-              className="h-6.5 px-1.5 sm:px-2 rounded border inline-flex items-center gap-1 text-[11px] cursor-pointer transition-colors hover:bg-[#141414]"
+              title={UI_TEXT.practiceTitle}
+              aria-label={UI_TEXT.practiceTitle}
+              className="h-8 px-2 sm:px-2.5 rounded border inline-flex items-center gap-1.5 text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[#141414]"
               style={{
-                borderColor: practiceDrawerOpen ? '#83c16766' : '#1f1f1f',
-                color: practiceDrawerOpen ? '#83c167' : '#d4d4d4',
-                backgroundColor: practiceDrawerOpen ? '#83c16714' : '#000000',
+                borderColor: practiceDrawerOpen ? '#ffffff' : '#222222',
+                color: practiceDrawerOpen ? '#000000' : '#d4d4d4',
+                backgroundColor: practiceDrawerOpen ? '#ffffff' : '#000000',
               }}
             >
-              <ClipboardCheck className="w-3 h-3" />
-              <span className="hidden xl:inline">{pickText(UI_TEXT.practice, language)}</span>
+              <ClipboardCheck className="w-4 h-4" />
+              <span className="hidden xl:inline">{UI_TEXT.practice}</span>
               {practiceStats.total > 0 && (
-                <span className="font-mono-num text-[9.5px] text-[#83c167]">
+                <span
+                  className="hidden sm:inline font-mono-num text-[11px]"
+                  style={{ color: practiceDrawerOpen ? '#404040' : '#a3a3a3' }}
+                >
                   {practiceStats.solved}/{practiceStats.total}
                 </span>
               )}
@@ -316,172 +339,205 @@ export const TopCourseBar: React.FC = () => {
                   onClick={toggleControlsDrawer}
                   title={controlsDrawerOpen ? 'Hide controls' : 'Show controls'}
                   aria-label={controlsDrawerOpen ? 'Hide controls' : 'Show controls'}
-                  className="hidden lg:inline-flex h-6.5 px-2 rounded border items-center gap-1 text-[11px] cursor-pointer transition-colors hover:bg-[#141414]"
+                  className="hidden lg:inline-flex h-8 px-2.5 rounded border items-center gap-1.5 text-[12.5px] font-medium cursor-pointer transition-colors hover:bg-[#141414]"
                   style={{
-                    borderColor: controlsDrawerOpen ? '#303030' : '#1f1f1f',
-                    color: controlsDrawerOpen ? '#ffffff' : '#808080',
-                    backgroundColor: controlsDrawerOpen ? '#111111' : '#000000',
+                    borderColor: controlsDrawerOpen ? '#3a3a3a' : '#222222',
+                    color: controlsDrawerOpen ? '#ffffff' : '#8a8a8a',
+                    backgroundColor: controlsDrawerOpen ? '#141414' : '#000000',
                   }}
                 >
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <span className="hidden xl:inline">{pickText(UI_TEXT.controls, language)}</span>
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span className="hidden xl:inline">{UI_TEXT.controls}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobileControlsOpen(true)}
                   title="Controls"
                   aria-label="Open controls"
-                  className="lg:hidden h-6.5 px-1.5 rounded border inline-flex items-center gap-1 text-[11px] text-white cursor-pointer"
+                  className="lg:hidden h-8 w-8 rounded border inline-flex items-center justify-center text-white cursor-pointer"
                   style={{ borderColor: '#2e2e2e', backgroundColor: '#090909' }}
                 >
-                  <SlidersHorizontal className="w-3 h-3" />
+                  <SlidersHorizontal className="w-4 h-4" />
                 </button>
               </>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                if (existingBookmark) {
-                  removeBookmark(existingBookmark.id)
-                } else {
-                  addBookmark({
-                    courseCode: activeModule.courseCode,
-                    moduleId: activeModule.id,
-                    label: activeModule.title,
-                    payload: null,
-                  })
-                }
-              }}
-              title={existingBookmark ? 'Remove bookmark' : 'Bookmark lesson'}
-              aria-label={existingBookmark ? 'Remove bookmark' : 'Bookmark lesson'}
-              className="h-6.5 w-6.5 rounded border flex items-center justify-center cursor-pointer transition-colors hover:bg-[#141414]"
-              style={{
-                borderColor: existingBookmark ? '#F4D03F66' : '#1f1f1f',
-                color: existingBookmark ? '#F4D03F' : '#808080',
-                backgroundColor: '#000000',
-              }}
+            {/* Prev | Next Lesson Stepper (desktop/tablet; mobile uses pinned bottom footer) */}
+            <div
+              className="hidden sm:flex items-center h-8 rounded border overflow-hidden"
+              style={{ borderColor: '#262626', backgroundColor: '#060606' }}
             >
-              <Bookmark className="w-3 h-3" />
-            </button>
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={!prevModule}
+                title={
+                  prevModule
+                    ? `${UI_TEXT.prevLesson}: ${prevModule.courseCode} · ${prevModule.title} (Alt+←)`
+                    : UI_TEXT.prevLesson
+                }
+                aria-label={UI_TEXT.prevLesson}
+                className="h-full px-2 md:px-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors border-r"
+                style={{ borderColor: '#262626' }}
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span className="hidden md:inline">{UI_TEXT.prev}</span>
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={!nextModule}
+                title={
+                  nextModule
+                    ? `${UI_TEXT.nextLesson}: ${nextModule.courseCode} · ${nextModule.title} (Alt+→)`
+                    : UI_TEXT.nextLesson
+                }
+                aria-label={UI_TEXT.nextLesson}
+                className="h-full px-2 md:px-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <span className="hidden md:inline">{UI_TEXT.nextLabel}</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </>
         )}
-
-        {/* EN | VI compact language toggle */}
-        <div
-          className="flex items-center h-6.5 rounded border p-0.5 font-mono-num"
-          style={{ borderColor: '#1f1f1f', backgroundColor: '#080808' }}
-        >
-          {(['en', 'vi'] as const).map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              onClick={() => setLanguage(lang)}
-              className="h-full px-1.5 rounded-sm text-[10px] font-medium cursor-pointer transition-colors"
-              style={{
-                backgroundColor: language === lang ? '#ffffff' : 'transparent',
-                color: language === lang ? '#000000' : '#808080',
-              }}
-            >
-              {lang === 'en' ? 'EN' : 'VI'}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setViewMode('module')
-            setActiveWorkspaceTab('materials')
-            requestAnimationFrame(() => {
-              document.getElementById('study-sheet-builder')?.scrollIntoView({ behavior: 'smooth' })
-            })
-          }}
-          title="Customizable Study Sheet"
-          aria-label="Open printable study sheet"
-          className="hidden sm:flex h-6.5 px-2 rounded border items-center gap-1 text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
-          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-        >
-          <Printer className="w-3 h-3" />
-          <span>{pickText(UI_TEXT.sheet, language)}</span>
-        </button>
-
-        <div
-          className="flex items-center h-6.5 rounded border overflow-hidden"
-          style={{ borderColor: '#242424', backgroundColor: '#060606' }}
-        >
-          <button
-            type="button"
-            onClick={goPrev}
-            disabled={!prevModule}
-            title={
-              prevModule
-                ? `${pickText(UI_TEXT.prevLesson, language)}: ${prevModule.courseCode} · ${prevModule.title} (Alt+←)`
-                : pickText(UI_TEXT.prevLesson, language)
-            }
-            aria-label={pickText(UI_TEXT.prevLesson, language)}
-            className="h-full px-1.5 md:px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors border-r"
-            style={{ borderColor: '#242424' }}
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">{pickText(UI_TEXT.backLabel, language)}</span>
-          </button>
-          <button
-            type="button"
-            onClick={goNext}
-            disabled={!nextModule}
-            title={
-              nextModule
-                ? `${pickText(UI_TEXT.nextLesson, language)}: ${nextModule.courseCode} · ${nextModule.title} (Alt+→)`
-                : pickText(UI_TEXT.nextLesson, language)
-            }
-            aria-label={pickText(UI_TEXT.nextLesson, language)}
-            className="h-full px-1.5 md:px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
-          >
-            <span className="hidden md:inline">{pickText(UI_TEXT.nextLabel, language)}</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleCopyLink}
-          title={pickText(copiedLink ? UI_TEXT.copiedLink : UI_TEXT.copyLink, language)}
-          aria-label={pickText(UI_TEXT.copyLink, language)}
-          className="hidden sm:flex h-6.5 w-6.5 rounded border items-center justify-center cursor-pointer transition-colors hover:bg-[#141414]"
-          style={{
-            borderColor: copiedLink ? '#83C16766' : '#1f1f1f',
-            color: copiedLink ? '#83C167' : '#a3a3a3',
-            backgroundColor: '#000000',
-          }}
-        >
-          {copiedLink ? <Check className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShortcutsModalOpen(true)}
-          title={`${pickText(UI_TEXT.shortcutsTitle, language)} (?)`}
-          aria-label={pickText(UI_TEXT.shortcutsTitle, language)}
-          className="hidden sm:flex h-6.5 w-6.5 rounded border items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
-          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
-        >
-          <Keyboard className="w-3 h-3" />
-        </button>
 
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
           title="Search (⌘K)"
           aria-label="Search modules"
-          className="h-6.5 px-1.5 sm:px-2 rounded border flex items-center gap-1.5 text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
-          style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
+          className="hidden sm:flex h-8 px-2.5 rounded border items-center gap-1.5 text-[12.5px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
+          style={{ borderColor: '#222222', backgroundColor: '#000000' }}
         >
-          <Search className="w-3 h-3" />
-          <kbd className="font-mono-num text-[9.5px] text-[#808080] hidden sm:inline">
-            ⌘K
-          </kbd>
+          <Search className="w-4 h-4" />
+          <kbd className="font-mono-num text-[11px] text-[#8a8a8a]">⌘K</kbd>
         </button>
+
+        {/* Consolidated More (···) Menu */}
+        <div ref={moreRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMoreOpen((open) => !open)}
+            title="More options"
+            aria-label="More options"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            className="h-8 w-8 rounded border flex items-center justify-center cursor-pointer transition-colors hover:bg-[#141414]"
+            style={{
+              borderColor: moreOpen ? '#404040' : existingBookmark && viewMode === 'module' ? '#a3a3a3' : '#222222',
+              backgroundColor: moreOpen ? '#141414' : '#000000',
+              color: moreOpen || (existingBookmark && viewMode === 'module') ? '#ffffff' : '#a3a3a3',
+            }}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+
+          {moreOpen && (
+            <div
+              role="menu"
+              aria-label="More actions"
+              className="absolute right-0 mt-1.5 w-56 rounded-md border border-[#262626] bg-[#0a0a0a] py-1 shadow-2xl z-50 anim-panel-reveal"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setCommandPaletteOpen(true)
+                  setMoreOpen(false)
+                }}
+                className="sm:hidden w-full px-3 py-2 text-left text-[13px] flex items-center gap-2.5 text-[#e5e5e5] hover:bg-[#171717] hover:text-white cursor-pointer transition-colors"
+              >
+                <Search className="w-4 h-4 shrink-0 text-[#a3a3a3]" />
+                <span>Search topics &amp; views</span>
+              </button>
+
+              {viewMode === 'module' && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    if (existingBookmark) {
+                      removeBookmark(existingBookmark.id)
+                    } else {
+                      addBookmark({
+                        courseCode: activeModule.courseCode,
+                        moduleId: activeModule.id,
+                        label: activeModule.title,
+                        payload: null,
+                      })
+                    }
+                    setMoreOpen(false)
+                  }}
+                  className="w-full px-3 py-2 text-left text-[13px] flex items-center gap-2.5 text-[#e5e5e5] hover:bg-[#171717] hover:text-white cursor-pointer transition-colors"
+                >
+                  <Bookmark
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: existingBookmark ? '#ffffff' : '#a3a3a3' }}
+                  />
+                  <span>{existingBookmark ? 'Remove bookmark' : 'Bookmark lesson'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  selectCourse(activeModule.courseCode, activeModule.id, 'forward', 'materials')
+                  setMoreOpen(false)
+                  requestAnimationFrame(() => {
+                    document.getElementById('study-sheet-builder')?.scrollIntoView({ behavior: 'smooth' })
+                  })
+                }}
+                className="w-full px-3 py-2 text-left text-[13px] flex items-center gap-2.5 text-[#e5e5e5] hover:bg-[#171717] hover:text-white cursor-pointer transition-colors"
+              >
+                <Printer className="w-4 h-4 shrink-0 text-[#a3a3a3]" />
+                <span>Printable Study Sheet</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  void handleCopyLink()
+                }}
+                className="w-full px-3 py-2 text-left text-[13px] flex items-center gap-2.5 text-[#e5e5e5] hover:bg-[#171717] hover:text-white cursor-pointer transition-colors"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0 text-white" />
+                    <span className="text-white font-medium">Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-4 h-4 shrink-0 text-[#a3a3a3]" />
+                    <span>Copy link</span>
+                  </>
+                )}
+              </button>
+
+              <div className="my-1 border-t border-[#1f1f1f]" />
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShortcutsModalOpen(true)
+                  setMoreOpen(false)
+                }}
+                className="w-full px-3 py-2 text-left text-[13px] flex items-center justify-between gap-2 text-[#e5e5e5] hover:bg-[#171717] hover:text-white cursor-pointer transition-colors"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <Keyboard className="w-4 h-4 shrink-0 text-[#a3a3a3]" />
+                  <span>Keyboard shortcuts</span>
+                </span>
+                <kbd className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border border-[#2a2a2a] text-[#8a8a8a]">
+                  ?
+                </kbd>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

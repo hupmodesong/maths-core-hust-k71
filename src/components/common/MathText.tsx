@@ -172,11 +172,11 @@ function wrapCommandArgs(s: string): string {
   out = out.replace(/\^\(([^()]+)\)/g, '^{$1}')
   out = out.replace(/_\(([^()]+)\)/g, '_{$1}')
   // Normalize simple unbraced single-char or multi-char exponents like x^∞ or a^-1
-  out = out.replace(/\^(\\infty|[A-Za-z0-9]+)/g, (m, g1) =>
-    g1.startsWith('{') ? m : g1.length === 1 || g1.startsWith('\\') ? `^{${g1}}` : `^{${g1}}`,
+  out = out.replace(/\^(\\infty|-?[A-Za-z0-9]+)/g, (m, g1) =>
+    g1.startsWith('{') ? m : `^{${g1}}`,
   )
-  // Protect multi-char subscripts like x_max -> x_{\max}
-  out = out.replace(/_([A-Za-z]{2,})/g, (_m, g1) => {
+  // Protect multi-char subscripts like x_max -> x_{\text{max}}, x_12 -> x_{12}
+  out = out.replace(/_([A-Za-z0-9]{2,})/g, (_m, g1) => {
     if (g1 === 'max' || g1 === 'min' || g1 === 'avg' || g1 === 'sym') return `_{\\text{${g1}}}`
     return `_{${g1}}`
   })
@@ -293,7 +293,7 @@ function isValidKatex(latex: string, displayMode = false): boolean {
   }
 }
 
-// Strict character sets so Vietnamese diacritics and English words stay plain prose,
+// Strict character sets so Latin-extended diacritics (e.g. L'Hôpital) stay plain prose,
 // while completely excluding Greek (U+0370..U+03FF) and superscript/subscript blocks.
 const LATIN_EXT_CHARS = '\\u00C0-\\u024F\\u1E00-\\u1EFF'
 const LATIN_EXT_NON_HAT_RE = /(?![îĵ])[\u00C0-\u024F\u1E00-\u1EFF]/
@@ -303,23 +303,22 @@ const MATH_SUP_SUB = `${SUP_CHARS}${SUB_CHARS}`
 const MATH_REL_OPS = '=≠≤≥≈∼→⇒⇔↔∈∉⊥∥±∓·×−'
 
 const PROTECTED_TOKEN_RE =
-  /\b(?:MI\d{4}[A-Z]?|3B1B|HK\s*\d+(?:[–-]\d+)?|e\.g\.|i\.e\.|vs\.|etc\.|Q\d+|A\d+|B\d+|C\d+|D\d+|F\d+|S\d+|L\d+|P\d+|K\d+|T\d+|2D|3D|1D|0D|1st|2nd|3rd|4th|5th|RREF|LIATE|FTC|MVT|SVD|ODE|PDE|CLT|ACF|BFS|DFS|MST|TSP|LQR|MLE|JSON|HTML|SVG|CSS|PDF|URL|API|UI|UX|EN|VI|HK|HUST|K71)\b/g
+  /\b(?:MI\d{4}[A-Z]?|3B1B|e\.g\.|i\.e\.|vs\.|etc\.|Q\d+|A\d+|B\d+|C\d+|D\d+|F\d+|S\d+|L\d+|P\d+|K\d+|T\d+|2D|3D|1D|0D|1st|2nd|3rd|4th|5th|RREF|LIATE|FTC|MVT|SVD|ODE|PDE|CLT|ACF|BFS|DFS|MST|TSP|LQR|MLE|JSON|HTML|SVG|CSS|PDF|URL|API|UI|UX|EN|HUST|K71)\b/g
 
 /**
  * Targeted inline math matcher.
  * Matches only unambiguous mathematical expressions:
- *  - Explicit equations / inequalities / assignments with math symbols or operators
+ *  - Norm bars with optional trailing subscript/superscript: ‖∇f‖, ‖x‖_G, ‖A − LU‖_F, ‖p‖²
  *  - Functions / operators: f(x), f'(x₀), det(A), ker(A), Im(A), sin(x)/x, ln(1+x), √(...)
- *  - Unicode math tokens: ε, δ, λ, α, θ, π, x₀, x², eˣ, ∇f, ∂f/∂α, ∫₀^π, ±ε, î, ĵ, ‖∇f‖
- *  - Caret/underscore expressions: T_5(x), |R_n|, R_N(x), I_n, 1^∞, dy/dx, u^(k), (uv)^(n)
- *  - Short indeterminate ratios: 0/0, ∞/∞, 1/x, 1/2 when standalone
+ *  - Unicode math tokens: ε, δ, λ, α, θ = 45°, πR², ω₀², λᵏ⁻¹, uₖᵀ, ∂f/∂α, ∫₀^π, ±ε, î, ĵ
+ *  - Leading numeric coefficients & dot products: 3x², 0.35x³, p·x²
  */
 const MATH_EXPR_SOURCE = [
-  // Norm bars like ‖∇f‖ or ||Ax||
-  `‖[^‖\\s]{1,16}‖`,
-  `\\|\\|[^|\\s]{1,16}\\|\\|`,
+  // Norm bars like ‖∇f‖, ‖x‖_G, ‖p‖², ‖A − LU‖_F or ||Ax||
+  `‖[^‖]{1,20}‖(?:_[A-Za-z0-9∞]+|[${MATH_SUP_SUB}]+)?`,
+  `\\|\\|[^|]{1,20}\\|\\|(?:_[A-Za-z0-9∞]+|[${MATH_SUP_SUB}]+)?`,
   // Absolute value expressions like |f(x) - L| < ε or |x - c|
-  `\\|[A-Za-z0-9'()\\s${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·*\\/^_]{1,22}\\|(?:\\s*[<>=≠≤≥]\\s*[A-Za-z0-9().${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−^_]+)?`,
+  `\\|[A-Za-z0-9'()\\s${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·*\\/^_]{1,22}\\|(?:_[A-Za-z0-9∞]+|[${MATH_SUP_SUB}]+)?(?:\\s*[<>=≠≤≥]\\s*[A-Za-z0-9().${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−^_°]+)?`,
   // Integral / limit expressions with bounds or trailing variable
   `∫(?:[${MATH_SUP_SUB}\\d\\w^_+\\-−]+)?(?:\\s*[∂A-Za-z0-9().${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·*\\/^_]+)?(?:\\s*d[xyztα])?`,
   `\\blim_\\{[^}]+\\}(?:\\s+[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−\\/^_]+)?`,
@@ -327,9 +326,9 @@ const MATH_EXPR_SOURCE = [
   `√\\([^()]{1,24}\\)`,
   `√[A-Za-z0-9${MATH_VAR_SYMS}${MATH_SUP_SUB}]+`,
   // Explicit equations/relations containing a short LHS and RHS without prose words
-  `\\b(?:det|ker|Im|rank|tr|div|curl|sin|cos|tan|ln|log|exp)\\([^()]{1,18}\\)(?:\\s*[=≠≤≥≈→±]\\s*[A-Za-z0-9().${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·*\\/^_]+)?`,
+  `\\b(?:det|ker|Im|rank|tr|div|curl|sin|cos|tan|ln|log|exp)\\([^()]{1,18}\\)(?:\\s*[=≠≤≥≈→±]\\s*[A-Za-z0-9().${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·*\\/^_°]+)?`,
   // Call-form math functions: f(x), f'(x₀), A'(x), F(x, y), T_5(x), R_N(x), I(α), u(x), v(x)
-  `[A-Za-z][A-Za-z0-9']*(?:_[A-Za-z0-9]+|[${SUB_CHARS}]+|\\^\\([^)]+\\)|[${SUP_CHARS}]+)?\\([A-Za-z0-9\\s.,+\\-−·*/^_${MATH_VAR_SYMS}${MATH_SUP_SUB}]{1,18}\\)(?:\\s*[=≠≤≥≈→<>/]\\s*(?:-?\\d+(?:\\.\\d+)?|[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}^_]+))?`,
+  `[A-Za-z][A-Za-z0-9']*(?:_[A-Za-z0-9]+|[${SUB_CHARS}]+|\\^\\([^)]+\\)|[${SUP_CHARS}]+)?\\([A-Za-z0-9\\s.,+\\-−·*/^_${MATH_VAR_SYMS}${MATH_SUP_SUB}]{1,18}\\)(?:\\s*[=≠≤≥≈→<>/]\\s*(?:-?\\d+(?:\\.\\d+)?|[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}^_°]+))?`,
   // Parenthesized algebraic powers/ratios like (uv)^(n), (x² - 1)/(x - 1), (c - δ, c + δ), (-1)ⁿ / n, (dx)²
   `\\([^()${LATIN_EXT_CHARS}]{1,22}\\)(?:\\^\\([^)]{1,6}\\)|[${SUP_CHARS}]+|\\s*\\/\\s*(?:\\([^()${LATIN_EXT_CHARS}]{1,18}\\)|[A-Za-z0-9${MATH_VAR_SYMS}${MATH_SUP_SUB}^_]+))`,
   // Standalone derivative / partial / ratio terms: dy/dx, Δf/dx, ∂f/∂α, ∂F/∂y, 0/0, ∞/∞, 2/π, π/2, 1/x
@@ -337,19 +336,19 @@ const MATH_EXPR_SOURCE = [
   `(?:[0∞π]\\/[0∞π]|\\d+\\/\\d+(?=[\\s.,;:!?)]|$))`,
   // Gradient / partial / nabla tokens: ∇f, ∇g, ∂f
   `[∇∂][A-Za-z${MATH_VAR_SYMS}_]+`,
-  // Greek / hat / Delta tokens with optional relation or arithmetic: δ = 0.22, ε < p, L ± ε, c ± δ, Δα, ΔI, θ = 40°, λ = 2
-  `(?:[${MATH_VAR_SYMS}](?:[${MATH_SUP_SUB}]|_[A-Za-z0-9]+|\\^[A-Za-z0-9∞{}-]+|[A-Za-z])?)(?:\\s*[${MATH_REL_OPS}<>]\\s*[-−]?[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−/*^_]+)?`,
-  // Single Latin letter followed by ± or = or ≠ or ≤ or ≥ or < or > or → + short math RHS (e.g. "x = 1", "h → 0", "L ± ε", "a > 0", "n ≥ 1", "x₀ = 2")
-  `(?<![A-Za-z${LATIN_EXT_CHARS}])(?:[A-Za-z](?:_[A-Za-z0-9]+|[${SUB_CHARS}]+|\\^\\([^)]+\\)|\\^[A-Za-z0-9∞+-]+|[${SUP_CHARS}]+(?=[\\s.,;:!?)=≠≤≥≈→+\\-−/*<]|$)|'+)(?:\\s*[${MATH_REL_OPS}<>]\\s*[-−]?[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−/*^_]+)?)`,
-  `(?<![A-Za-z${LATIN_EXT_CHARS}])[A-Za-z](?:\\s*(?:[=≠≤≥≈∼→±∓]|<|>)\\s*[-−]?[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·/*^_]+)`,
-  // Product dot terms like u·dv, x·dx, 2x·dx, a·b
-  `\\b\\d*[A-Za-z][A-Za-z0-9]*·[A-Za-z][A-Za-z0-9]*\\b`,
+  // Greek / hat / Delta tokens with chained sub/sup/trailing letter (πR², ω₀², λᵏ⁻¹, θ = 45°, φ_max = 180°)
+  `(?:[${MATH_VAR_SYMS}](?:[${MATH_SUP_SUB}]|_[A-Za-z0-9]+|\\^[A-Za-z0-9∞{}-]+|[A-Za-z])*(?:°)?)(?:\\s*[${MATH_REL_OPS}<>]\\s*[-−]?[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−/*^_]+°?)?`,
+  // Product dot terms with optional superscripts like u·dv, p·x², q·y², 2x·dx
+  `\\b\\d*[A-Za-z][A-Za-z0-9${MATH_SUP_SUB}]*·[A-Za-z][A-Za-z0-9${MATH_SUP_SUB}]*\\b`,
+  // Single Latin letter (with optional numeric coefficient like 3x², 0.35x³, 2c = 4) and sub/sup/relation
+  `(?<![A-Za-z${LATIN_EXT_CHARS}])(?:(?:\\d+(?:\\.\\d+)?)?[A-Za-z](?:_[A-Za-z0-9]+|[${SUB_CHARS}]+|\\^\\([^)]+\\)|\\^-?[A-Za-z0-9∞+-]+|[${SUP_CHARS}]+|'+)+(?:\\s*[${MATH_REL_OPS}<>]\\s*[-−]?[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−/*^_]+°?)?)`,
+  `(?<![A-Za-z${LATIN_EXT_CHARS}])(?:\\d+(?:\\.\\d+)?)?[A-Za-z](?:\\s*(?:[=≠≤≥≈∼→±∓]|<|>)\\s*[-−]?[A-Za-z0-9().'${MATH_VAR_SYMS}${MATH_SUP_SUB}+\\-−·/*^_]+°?)`,
   // Standalone x̂ / π̂ / î / ĵ / combinations like P⁻¹AP or xᵀAx
   `(?:x̂|π̂|î|ĵ|[A-Za-z]\\^[-−]?[0-9n]|[A-Za-z][${SUP_CHARS}]+[A-Za-z0-9]+)`,
-  // Simple standalone comparison like "0 < |x|" already handled; also bare "−1", "±ε"
+  // Simple standalone ±ε, −1
   `[±∓][A-Za-z0-9${MATH_VAR_SYMS}${MATH_SUP_SUB}]+`,
-  // Standalone variable/constant with exponent like 1^∞, e^x, a^2
-  `\\b[A-Za-z0-9]+\\^(?:\\{[^}]+\\}|\\([^)]+\\)|[A-Za-z0-9∞+-]+)`,
+  // Standalone variable/constant with exponent like 1^∞, e^x, a^2, a^-1
+  `\\b[A-Za-z0-9]+\\^(?:\\{[^}]+\\}|\\([^)]+\\)|-?[A-Za-z0-9∞+-]+)`,
 ].join('|')
 
 const MATH_EXPR_RE = new RegExp(MATH_EXPR_SOURCE, 'g')
@@ -402,9 +401,32 @@ function autoTokenizePlainSegment(segment: string): MathTextToken[] {
   MATH_EXPR_RE.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = MATH_EXPR_RE.exec(segment)) !== null) {
-    const raw = match[0]
+    let raw = match[0]
     const start = match.index
+
+    // Strip trailing sentence-ending periods and unbalanced closing parentheses
+    let trimmedRaw = raw
+    while (trimmedRaw.endsWith('.') && !trimmedRaw.endsWith('...')) {
+      trimmedRaw = trimmedRaw.slice(0, -1)
+    }
+    while (trimmedRaw.endsWith(')')) {
+      let depth = 0
+      for (const ch of trimmedRaw) {
+        if (ch === '(') depth++
+        else if (ch === ')') depth--
+      }
+      if (depth < 0) {
+        trimmedRaw = trimmedRaw.slice(0, -1)
+      } else {
+        break
+      }
+    }
+    while (trimmedRaw.endsWith('.') && !trimmedRaw.endsWith('...')) {
+      trimmedRaw = trimmedRaw.slice(0, -1)
+    }
+    raw = trimmedRaw
     const end = start + raw.length
+    if (!raw || end <= start) continue
 
     if (inProtected(start, end) || shouldSkipMatch(raw, segment, start)) {
       continue
@@ -414,6 +436,9 @@ function autoTokenizePlainSegment(segment: string): MathTextToken[] {
     if (/^(?:Note|Step|Check|See|Use|Mode|Row|Part|Case|Level|Pool|Page|Tab|Key|Box)\(/.test(raw)) {
       continue
     }
+
+    // Guard against matching single Greek/word followed immediately by apostrophe word
+    if (shouldSkipMatch(raw, segment, start)) continue
 
     const latex = plainMathToLatex(raw)
     if (!isValidKatex(latex, false)) {

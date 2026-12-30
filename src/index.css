@@ -99,7 +99,7 @@ p {
 }
 
 ::selection {
-  background-color: rgba(88, 196, 221, 0.28);
+  background-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 
@@ -196,7 +196,7 @@ input[type='range']:hover::-moz-range-thumb {
 }
 
 .katex {
-  color: #ffffff;
+  color: inherit;
   font-size: 1.06em;
   letter-spacing: 0.01em;
 }
@@ -532,5 +532,97 @@ input[type='range']:hover::-moz-range-thumb {
   }
   * {
     transition-duration: 120ms !important;
+  }
+}
+
+/* ---- UI/UX polish pass ---- */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) #000000;
+}
+
+body {
+  overscroll-behavior: none;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Clearer keyboard focus: white ring with dark gap, visible on any surface */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #000000;
+}
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.4);
+}
+
+button {
+  touch-action: manipulation;
+}
+button:disabled,
+button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* Only apply hover affordances to real hover devices */
+@media (hover: none) {
+  input[type='range']:hover::-webkit-slider-thumb {
+    transform: none;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+  }
+}
+
+/* Touch devices: grow tiny controls to a usable hit area without relayout */
+@media (pointer: coarse) {
+  button:not(.no-touch-grow):not(.anatomy-pill),
+  [role='button'],
+  select {
+    min-height: 32px;
+  }
+  .anatomy-pill {
+    min-height: 28px;
+  }
+  button:not(.no-touch-grow) {
+    min-width: 28px;
+  }
+  input[type='range'] {
+    height: 28px;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -8.5px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Honor notches / home indicator */
+header,
+.safe-bottom {
+  padding-left: max(env(safe-area-inset-left), 0px);
+  padding-right: max(env(safe-area-inset-right), 0px);
+}
+
+@media (forced-colors: active) {
+  button:focus-visible,
+  input:focus-visible {
+    outline-color: Highlight;
   }
 }

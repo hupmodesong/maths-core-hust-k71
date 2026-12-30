@@ -202,7 +202,6 @@ export const OptimalControlModule: MathModuleContract = {
   id: 'optimal-control',
   courseCode: 'MI3552E',
   title: 'Optimal Control: Bang-Bang Switching vs. LQR',
-  subtitleVi: 'Điều khiển tối ưu & Nguyên lý cực đại Pontryagin',
   beginnerSummary:
     'To park a frictionless rocket at (position=0, velocity=0) as fast as possible with bounded thrusters |u| <= u_max, Pontryagin’s principle proves you should fire full forward until hitting the dashed braking parabola, then slam full reverse!',
   guidedSteps: [

@@ -234,7 +234,6 @@ export const FunctionalAnalysisModule: MathModuleContract = {
   id: 'functional-lp',
   courseCode: 'MI2060E',
   title: 'L^p Unit Balls & Hilbert Orthogonal Projection',
-  subtitleVi: 'Không gian định chuẩn L^p & Hình chiếu trực giao',
   beginnerSummary:
     'Every L^p norm defines its own unit ball geometry: L² is a Euclidean circle, L¹ is a diamond, and L^∞ is a square. For p < 1, the triangle inequality fails and the unit ball loses convexity.',
   guidedSteps: [

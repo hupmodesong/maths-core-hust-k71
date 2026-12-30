@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import katex from 'katex'
 import { plainMathToLatex, tokenizeMathText } from '../../components/common/MathText'
+import { exprToLatex } from '../calculus'
 
 describe('MathText smart inline LaTeX tokenizer', () => {
   const samples = [
@@ -10,14 +11,12 @@ describe('MathText smart inline LaTeX tokenizer', () => {
     'Notice ∂F/∂y ≠ 0 guarantees F(x, y) = 0 is smooth near x₀.',
     'Evaluates ∫₀^π sin(x) dx and √(a² − x²) using x = a sin θ.',
     'With det(A) ≠ 0, Ax = b has a unique solution and P⁻¹AP stays similar.',
-    'Vietnamese: δ = 0.22 hợp lệ: toàn bộ điểm trong (c − δ, c + δ) đều nằm gọn trong dải L ± ε.',
-    'Vietnamese: Đạo hàm cấp n của tích u·v với u(x) = x² và v(x) = sin x, cắt bỏ khi k > deg(u).',
-    'Protected codes: MI1111E, MI1141E, 3B1B, HK 1–2, RREF, LIATE, 2D and 3D.',
+    'Protected codes: MI1111E, MI1141E, 3B1B, RREF, LIATE, 2D and 3D.',
     'Explicit math: $I(0) = \\pi/2$ and $$\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}$$.',
-    'Short labels: f(x), f\'(x₀), T_5(x), |R_n|, Δf/dx, (dx)², 0/0, ∞/∞, 1^∞, ‖∇f‖.',
+    'Short labels: f(x), f\'(x₀), T_5(x), |R_n|, Δf/dx, (dx)², 0/0, ∞/∞, 1^∞, ‖x‖_G, πR², θ = 45°.',
   ]
 
-  it('emits only valid KaTeX expressions across English, Vietnamese, and edge cases', () => {
+  it('emits only valid KaTeX expressions across English and edge cases', () => {
     for (const sample of samples) {
       const tokens = tokenizeMathText(sample)
       expect(tokens.length).toBeGreaterThan(0)
@@ -45,7 +44,7 @@ describe('MathText smart inline LaTeX tokenizer', () => {
     expect(plainMathToLatex('h → 0')).toContain('\\to')
   })
 
-  it('never mangles course codes, acronyms, or Vietnamese words into math tokens', () => {
+  it('never mangles course codes, acronyms, or accented mathematical prose into math tokens', () => {
     const prose = 'Course MI1111E teaches Calculus I in HK 1–2 using 3B1B and RREF visuals.'
     const tokens = tokenizeMathText(prose)
     const mathTokens = tokens.filter((t) => t.kind !== 'text').map((t) => t.raw)
@@ -53,9 +52,9 @@ describe('MathText smart inline LaTeX tokenizer', () => {
     expect(mathTokens).not.toContain('3B1B')
     expect(mathTokens).not.toContain('RREF')
 
-    const vi = 'Giới hạn hàm số và đạo hàm riêng theo biến'
-    const viTokens = tokenizeMathText(vi)
-    expect(viTokens.every((t) => t.kind === 'text')).toBe(true)
+    const poincare = "Poincaré's Lemma and L'Hôpital's Rule in Calculus I"
+    const poincareTokens = tokenizeMathText(poincare)
+    expect(poincareTokens.every((t) => t.kind === 'text')).toBe(true)
 
     const lhopital = "L'Hôpital's Rule & Indeterminate Forms"
     const lhTokens = tokenizeMathText(lhopital)
@@ -81,5 +80,32 @@ describe('MathText smart inline LaTeX tokenizer', () => {
     const t4 = tokenizeMathText('ΔI splits cleanly into pieces as Δα → 0.')
     const m4 = t4.filter((t) => t.kind === 'inline').map((t) => t.value)
     expect(m4.filter((v) => v.includes('\\Delta')).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('strips trailing periods/unbalanced parens, keeps norms/degrees/powers, and converts nested exp & polar theta', () => {
+    const tPeriod = tokenizeMathText('Stay inside L ± ε.')
+    const mPeriod = tPeriod.filter((t) => t.kind === 'inline').map((t) => t.raw)
+    expect(mPeriod[0]).toBe('L ± ε')
+
+    const tParen = tokenizeMathText('(with x > 0.5).')
+    const mParen = tParen.filter((t) => t.kind === 'inline').map((t) => t.raw)
+    expect(mParen[0]).toBe('x > 0.5')
+
+    const tNorm = tokenizeMathText('Check ‖x‖_G = 1 and πR² and θ = 45°.')
+    const mNorm = tNorm.filter((t) => t.kind === 'inline').map((t) => t.raw)
+    expect(mNorm.some((r) => r.includes('‖x‖_G'))).toBe(true)
+    expect(mNorm.some((r) => r.includes('πR²'))).toBe(true)
+    expect(mNorm.some((r) => r.includes('45°'))).toBe(true)
+
+    expect(plainMathToLatex('a^-1')).toBe('a^{-1}')
+
+    const nestedExp = exprToLatex('exp(-(x-1)^2)')
+    expect(nestedExp).toContain('e^{')
+    expect(() => katex.renderToString(nestedExp, { throwOnError: true, strict: false })).not.toThrow()
+
+    const polarTex = exprToLatex('2.6*cos(2*theta)')
+    expect(polarTex).toContain('\\cos')
+    expect(polarTex).toContain('\\theta')
+    expect(() => katex.renderToString(polarTex, { throwOnError: true, strict: false })).not.toThrow()
   })
 })

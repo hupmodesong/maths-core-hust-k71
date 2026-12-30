@@ -48,10 +48,10 @@ export const GraphFormulaCard: React.FC<GraphFormulaCardProps> = ({
 
       {explanation && !collapsed && (
         <p
-          className="mt-1 pt-1 border-t text-[11px] leading-snug"
+          className="mt-1.5 pt-1.5 border-t text-[12.5px] leading-snug"
           style={{
             borderColor: '#1f1f1f',
-            color: '#a3a3a3',
+            color: '#b3b3b3',
           }}
         >
           <MathText text={explanation} />

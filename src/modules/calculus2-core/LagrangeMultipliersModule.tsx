@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
 export const useLagStore = create<{
   thetaDeg: number
@@ -22,13 +23,14 @@ const LagrangeCanvas: React.FC = () => {
   const x = radius * Math.cos(rad)
   const y = radius * Math.sin(rad)
   const fVal = x * y
-  // ∇f = (y, x), ∇g = (2x, 2y)
-  const gfx = y
-  const gfy = x
-  const ggx = 2 * x
-  const ggy = 2 * y
-  const cross = Math.abs(gfx * ggy - gfy * ggx)
-  const isOptimal = cross < 0.18
+  // First partial derivatives: f_x = y, f_y = x; g_x = 2x, g_y = 2y
+  const fx = y
+  const fy = x
+  const gx = 2 * x
+  const gy = 2 * y
+  const tangencyDet = Math.abs(fx * gy - fy * gx)
+  const isOptimal = tangencyDet < 0.18
+  const lambdaEst = Math.abs(gx) + Math.abs(gy) > 1e-4 ? (fx * gx + fy * gy) / (gx * gx + gy * gy) : 0
 
   const dragHandles = useMemo<PlotDragHandle[]>(
     () => [
@@ -48,25 +50,50 @@ const LagrangeCanvas: React.FC = () => {
   )
 
   return (
-    <div className="flex-1 min-h-[380px]">
+    <div className="flex-1 min-h-[380px] flex flex-col">
       <PlotCanvas2D
         initialScale={74}
         dragHandles={dragHandles}
         hudItems={[
           { label: 'f(x,y) = xy', value: fVal.toFixed(3), accent: isOptimal ? 'emerald' : 'sky' },
-          { label: '|∇f × ∇g|', value: cross.toFixed(3), accent: isOptimal ? 'emerald' : 'rose' },
-          { label: 'Optimal?', value: isOptimal ? '∇f ∥ ∇g !' : 'Keep sliding', accent: isOptimal ? 'emerald' : 'amber' },
+          { label: '|f_x g_y − f_y g_x|', value: tangencyDet.toFixed(3), accent: isOptimal ? 'emerald' : 'rose' },
+          { label: 'Status', value: isOptimal ? 'Tangent (λ = ' + lambdaEst.toFixed(2) + ')' : 'Crossing', accent: isOptimal ? 'emerald' : 'amber' },
         ]}
         legendItems={[
-          { label: 'Constraint x²+y²=r²', style: 'amber' },
-          { label: '∇f = (y, x)', style: 'sky' },
-          { label: '∇g = (2x, 2y)', style: 'amber' },
+          { label: 'Constraint g = 0', style: 'amber' },
+          { label: 'Level curve f = c', style: 'sky' },
+          { label: 'Shared tangent', style: 'emerald' },
         ]}
-        draw={({ ctx, toScreen }) => {
-          // Hyperbola level curve xy = fVal
+        draw={({ ctx, cam, toScreen }) => {
           ctx.save()
-          ctx.strokeStyle = '#58c4dd55'
-          ctx.lineWidth = 1.6
+          // Neighboring faint hyperbola level curves f(x,y) = c
+          const baseC = (radius * radius) / 2
+          for (const c of [-baseC, -baseC * 0.5, baseC * 0.5, baseC]) {
+            ctx.strokeStyle = '#242424'
+            ctx.lineWidth = 1.0
+            for (const sign of [-1, 1]) {
+              ctx.beginPath()
+              let on = false
+              for (let i = 1; i <= 100; i++) {
+                const xv = sign * (0.1 + (i / 100) * 4)
+                const yv = c / xv
+                if (Math.abs(yv) > 5) {
+                  on = false
+                  continue
+                }
+                const [sx, sy] = toScreen(xv, yv)
+                if (!on) {
+                  ctx.moveTo(sx, sy)
+                  on = true
+                } else ctx.lineTo(sx, sy)
+              }
+              ctx.stroke()
+            }
+          }
+
+          // Active hyperbola level curve xy = fVal
+          ctx.strokeStyle = isOptimal ? '#83c167' : '#58c4dd'
+          ctx.lineWidth = isOptimal ? 2.4 : 1.9
           if (Math.abs(fVal) > 0.05) {
             for (const sign of [-1, 1]) {
               ctx.beginPath()
@@ -87,39 +114,48 @@ const LagrangeCanvas: React.FC = () => {
               ctx.stroke()
             }
           }
-          ctx.restore()
 
-          // Constraint circle
+          // Constraint circle — properly scales with zoom via cam.scale
           const [ox, oy] = toScreen(0, 0)
-          ctx.save()
           ctx.strokeStyle = '#f4d03f'
           ctx.lineWidth = 2.0
           ctx.beginPath()
-          ctx.arc(ox, oy, radius * 74, 0, Math.PI * 2)
+          ctx.arc(ox, oy, radius * cam.scale, 0, Math.PI * 2)
           ctx.stroke()
 
-          // Vectors at (x,y)
+          // Tangent line to constraint circle g = 0 at (x, y)
+          const gNorm = Math.hypot(gx, gy) || 1
+          const gtx = -gy / gNorm
+          const gty = gx / gNorm
+          const [c1x, c1y] = toScreen(x - gtx * 1.4, y - gty * 1.4)
+          const [c2x, c2y] = toScreen(x + gtx * 1.4, y + gty * 1.4)
+          ctx.setLineDash([5, 4])
+          ctx.strokeStyle = isOptimal ? '#83c167' : '#f4d03f88'
+          ctx.lineWidth = isOptimal ? 2.6 : 1.6
+          ctx.beginPath()
+          ctx.moveTo(c1x, c1y)
+          ctx.lineTo(c2x, c2y)
+          ctx.stroke()
+          ctx.setLineDash([])
+
+          // Tangent line to level curve f = c at (x, y)
+          const fNorm = Math.hypot(fx, fy) || 1
+          const ftx = -fy / fNorm
+          const fty = fx / fNorm
+          const [f1x, f1y] = toScreen(x - ftx * 1.4, y - fty * 1.4)
+          const [f2x, f2y] = toScreen(x + ftx * 1.4, y + fty * 1.4)
+          ctx.strokeStyle = isOptimal ? '#83c167' : '#58c4dd'
+          ctx.lineWidth = isOptimal ? 2.4 : 1.8
+          ctx.beginPath()
+          ctx.moveTo(f1x, f1y)
+          ctx.lineTo(f2x, f2y)
+          ctx.stroke()
+
+          // Probe point
           const [px, py] = toScreen(x, y)
-          const [fx, fy] = toScreen(x + gfx * 0.55, y + gfy * 0.55)
-          const [gx, gy] = toScreen(x + ggx * 0.25, y + ggy * 0.25)
-
-          ctx.strokeStyle = '#58c4dd'
-          ctx.lineWidth = 2.8
-          ctx.beginPath()
-          ctx.moveTo(px, py)
-          ctx.lineTo(fx, fy)
-          ctx.stroke()
-
-          ctx.strokeStyle = '#f4d03f'
-          ctx.lineWidth = 2.8
-          ctx.beginPath()
-          ctx.moveTo(px, py)
-          ctx.lineTo(gx, gy)
-          ctx.stroke()
-
           ctx.fillStyle = isOptimal ? '#83c167' : '#ffffff'
           ctx.beginPath()
-          ctx.arc(px, py, 5, 0, Math.PI * 2)
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2)
           ctx.fill()
           ctx.restore()
         }}
@@ -152,19 +188,19 @@ const LagrangeControls: React.FC = () => {
       <button
         type="button"
         onClick={() => setPlaying((p) => !p)}
-        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        className="w-full h-7.5 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11.5px] font-medium cursor-pointer transition-colors"
         style={{
-          borderColor: playing ? '#58C4DD66' : '#262626',
-          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
-          color: playing ? '#58C4DD' : '#d4d4d4',
+          borderColor: playing ? '#ffffff' : '#262626',
+          backgroundColor: playing ? '#ffffff' : '#0a0a0a',
+          color: playing ? '#000000' : '#d4d4d4',
         }}
       >
         {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
         <span>{playing ? 'Pause orbit θ' : 'Animate orbit θ'}</span>
       </button>
-      <div className="text-[12px] text-[#a3a3a3]">
-        Maximize <strong className="text-white">f(x,y) = xy</strong> on the circle{' '}
-        <strong className="text-white">x² + y² = r²</strong>.
+      <div className="text-[12px] text-[#a3a3a3] space-y-1">
+        <div>Maximize <KaTeXBlock math={'f(x,y) = xy'} throttleMs={0} /></div>
+        <div>on <KaTeXBlock math={'x^2 + y^2 = r^2'} throttleMs={0} /></div>
       </div>
       <ScrubbableNumberInput label="Angle θ (deg)" value={thetaDeg} min={0} max={360} step={1} onChange={(v) => { setPlaying(false); setField({ thetaDeg: v }) }} />
       <ScrubbableNumberInput label="Circle radius r" value={radius} min={0.8} max={2.6} step={0.1} onChange={(v) => { setPlaying(false); setField({ radius: v }) }} />
@@ -179,26 +215,29 @@ export const LagrangeMultipliersModule: MathModuleContract = {
   title: 'Lagrange Multipliers & Constrained Extrema',
   kind: 'visual',
   beginnerSummary:
-    'A constrained optimum occurs precisely where the level curve of f kisses the constraint curve g = 0—meaning their gradients ∇f and ∇g become parallel!',
+    'A constrained optimum occurs where the level curve f(x, y) = c becomes tangent to the constraint curve g(x, y) = 0, forcing f_x g_y − f_y g_x = 0 and solving the Lagrangian system L_x = L_y = g = 0.',
   formulaAnatomy: {
-    title: 'Lagrange Multiplier Condition',
+    title: 'Lagrange Multiplier System',
     fullLatex:
-      '\\textcolor{#58C4DD}{\\nabla f(x,y)} = \\textcolor{#83C167}{\\lambda}\\,\\textcolor{#F4D03F}{\\nabla g(x,y)},\\qquad g(x,y) = 0',
+      '\\mathcal{L}(x,y,\\lambda) = \\textcolor{#58C4DD}{f(x,y)} + \\textcolor{#83C167}{\\lambda}\\,\\textcolor{#F4D03F}{g(x,y)},\\quad \\mathcal{L}_x = \\mathcal{L}_y = g = 0',
     terms: [
-      { id: 'lm-f', latex: '\\nabla f', color: 'blue', label: 'Objective Gradient', meaning: 'Direction of steepest increase of the function being optimized.' },
-      { id: 'lm-g', latex: '\\nabla g', color: 'yellow', label: 'Constraint Normal', meaning: 'Perpendicular to the allowed curve g(x, y) = 0.' },
-      { id: 'lm-lam', latex: '\\lambda', color: 'green', label: 'Lagrange Multiplier', meaning: 'Shadow price measuring how much the optimal value changes if the constraint relaxes.' },
+      { id: 'lm-f', latex: 'f_x,\\, f_y', color: 'blue', label: 'Objective Partials', meaning: 'First partial derivatives of the function being optimized.' },
+      { id: 'lm-g', latex: 'g_x,\\, g_y', color: 'yellow', label: 'Constraint Partials', meaning: 'First partial derivatives of the constraint g(x, y) = 0.' },
+      { id: 'lm-lam', latex: '\\lambda', color: 'green', label: 'Lagrange Multiplier', meaning: 'Scalar tying f_x = −λ g_x and f_y = −λ g_y at tangency.' },
     ],
   },
   guidedSteps: [
-    { id: 'lm-1', prompt: 'Slide θ to 45°, 135°, 225°, and 315° and check |∇f × ∇g|.', hint: 'At all four corners, ∇f and ∇g point along the exact same line (parallel or anti-parallel).' },
+    { id: 'lm-1', prompt: 'Slide θ to 45°, 135°, 225°, and 315° and check |f_x g_y − f_y g_x|.', hint: 'At all four corners, the hyperbola tangent and circle tangent coincide so f_x g_y − f_y g_x = 0.' },
   ],
   glossary: [
-    { term: 'Lagrangian', symbol: '\\mathcal{L} = f - \\lambda g', plainEnglish: 'Auxiliary function whose unconstrained stationary points solve the constrained problem.' },
-    { term: 'Shadow Price', symbol: '\\lambda', plainEnglish: 'Marginal rate of change of f* with respect to the constraint bound.' },
+    { term: 'Lagrangian', symbol: '\\mathcal{L} = f + \\lambda g', plainEnglish: 'Auxiliary function whose partial-derivative zeros solve the constrained problem.' },
+    { term: 'Tangency Condition', symbol: 'f_x g_y - f_y g_x = 0', plainEnglish: 'Both implicit slopes −f_x/f_y and −g_x/g_y match at the optimum.' },
   ],
-  theoryLatex: ['\\nabla \\mathcal{L}(x,y,\\lambda) = 0 \\iff \\nabla f = \\lambda \\nabla g,\\; g(x,y)=0'],
-  hypotheses: ['Requires the constraint qualification ∇g ≠ 0 at the candidate point.'],
+  theoryLatex: [
+    '\\mathcal{L}_x = f_x + \\lambda g_x = 0,\\quad \\mathcal{L}_y = f_y + \\lambda g_y = 0,\\quad g(x,y) = 0',
+    'f_x g_y - f_y g_x = 0 \\quad (\\text{shared tangent line})',
+  ],
+  hypotheses: ['Requires (g_x, g_y) ≠ (0, 0) at the candidate point so the constraint curve is smooth.'],
   CanvasComponent: LagrangeCanvas,
   ControlsComponent: LagrangeControls,
 }

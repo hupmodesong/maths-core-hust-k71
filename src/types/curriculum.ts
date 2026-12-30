@@ -78,12 +78,10 @@ export interface CourseDefinition {
   no: number
   code: string
   name: string
-  subtitleVi?: string
   credits: string
   semesters: number[]
   categories: CourseCategory[]
   summary: string
-  summaryVi?: string
 }
 
 export interface GuidedStep {
@@ -134,17 +132,10 @@ export interface FormulaBuilderSpec {
   completedNote: string
 }
 
-export type AppLanguage = 'en' | 'vi'
-
-export interface BilingualText {
-  en: string
-  vi: string
-}
-
 export interface StoryStepSpec {
   id: string
-  title: BilingualText
-  body: BilingualText
+  title: string
+  body: string
   highlightTermId?: string
   applyState?: () => void
 }
@@ -152,23 +143,23 @@ export interface StoryStepSpec {
 export interface VisualChallengeCheck {
   passed: boolean
   progress?: number
-  status: BilingualText
+  status: string
 }
 
 export interface VisualChallengeSpec {
   id: string
-  title: BilingualText
-  goal: BilingualText
-  hint: BilingualText
+  title: string
+  goal: string
+  hint: string
   setup?: () => void
   check: () => VisualChallengeCheck
   solve?: () => void
 }
 
 export interface ModuleInteractivePack {
-  intuition?: BilingualText
+  intuition?: string
   storySteps?: StoryStepSpec[]
-  liveNarration?: () => BilingualText | null
+  liveNarration?: () => string | null
   challenges?: VisualChallengeSpec[]
   subscribe?: (listener: () => void) => () => void
 }
@@ -178,7 +169,6 @@ export interface MathModuleContract {
   courseCode: string
   section?: string
   title: string
-  subtitleVi?: string
   kind?: ModuleKind
   beginnerSummary: string
   formulaAnatomy?: FormulaAnatomySpec

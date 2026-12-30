@@ -1,15 +1,16 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Line } from '@react-three/drei'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { gramSchmidt } from '../../math/linearAlgebra'
 import { fmtNum } from '../../math/constants'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { InteractiveSpace3D } from '../../components/primitives/InteractiveSpace3D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D, drawCanvasTag, drawRightAngleMarker } from '../../components/primitives/canvasAnnotations'
+import { prefersReducedMotion } from '../../utils/tween'
 
 interface GsState {
   dim: 2 | 3
@@ -77,6 +78,33 @@ const to3 = (v: number[]): [number, number, number] => [v[0] ?? 0, v[2] ?? 0, -(
 
 const GsCanvas: React.FC = () => {
   const st = useGsStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+
+  useEffect(() => {
+    if (!playing) return
+    if (prefersReducedMotion()) {
+      setPlaying(false)
+      return
+    }
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const cur = useGsStore.getState().stepProgress
+      const next = cur + dt * 0.78 * speed
+      if (next >= 3.0) {
+        useGsStore.getState().setStep(3)
+        setPlaying(false)
+        return
+      }
+      useGsStore.getState().setStep(Number(next.toFixed(3)))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
 
   const inputVecs = useMemo(
     () =>
@@ -90,6 +118,51 @@ const GsCanvas: React.FC = () => {
   )
 
   const gs = useMemo(() => gramSchmidt(inputVecs), [inputVecs])
+  const p = Math.max(0, Math.min(3, st.stepProgress))
+  const t1 = Math.max(0, Math.min(1, p))
+  const t2 = Math.max(0, Math.min(1, p - 1))
+  const t3 = Math.max(0, Math.min(1, p - 2))
+  const lerpV = (a: number[], b: number[], t: number): number[] => a.map((x, i) => x + ((b[i] ?? 0) - x) * t)
+
+  const togglePlay = () => {
+    if (!playing && useGsStore.getState().stepProgress >= 2.95) {
+      useGsStore.getState().setStep(0)
+    }
+    setPlaying((v) => !v)
+  }
+
+  const dragHandles2D = useMemo<PlotDragHandle[]>(
+    () =>
+      st.dim === 2
+        ? [
+            {
+              id: 'gs-v1',
+              x: st.v1[0],
+              y: st.v1[1],
+              color: 'sky',
+              label: 'v₁',
+              onDrag: (wx, wy) => {
+                setPlaying(false)
+                st.setVec('v1', 0, Number(wx.toFixed(2)))
+                st.setVec('v1', 1, Number(wy.toFixed(2)))
+              },
+            },
+            {
+              id: 'gs-v2',
+              x: st.v2[0],
+              y: st.v2[1],
+              color: 'sky',
+              label: 'v₂',
+              onDrag: (wx, wy) => {
+                setPlaying(false)
+                st.setVec('v2', 0, Number(wx.toFixed(2)))
+                st.setVec('v2', 1, Number(wy.toFixed(2)))
+              },
+            },
+          ]
+        : [],
+    [st.dim, st.v1, st.v2],
+  )
 
   if (st.dim === 3) {
     const e1 = gs.orthonormal[0]
@@ -97,10 +170,21 @@ const GsCanvas: React.FC = () => {
     const e3 = gs.orthonormal[2]
     const u2 = gs.orthogonal[1]
     const u3 = gs.orthogonal[2]
+    const animE1 = lerpV(st.v1, e1, t1)
+    const animU2 = lerpV(st.v2, u2, t2)
+    const animE2 = gs.linearlyIndependent ? lerpV(u2, e2, t3) : u2
+    const animE3 = gs.linearlyIndependent ? lerpV(u3, e3, t3) : u3
 
     return (
       <InteractiveSpace3D
         cameraPosition={[5.2, 4.2, 5.2]}
+        animation={{
+          playing,
+          onToggle: togglePlay,
+          speed,
+          onCycleSpeed: () => setSpeed((v) => (v === 0.5 ? 1 : v === 1 ? 2 : 0.5)),
+          label: 'Orthogonalize',
+        }}
         topLeftBanner={
           <GraphFormulaCard
             latex={`\\mathbf{u}_k = \\mathbf{v}_k - \\sum_{j<k}\\langle\\mathbf{v}_k,\\mathbf{e}_j\\rangle\\mathbf{e}_j,\\; Q^TQ = I_3`}
@@ -108,7 +192,7 @@ const GsCanvas: React.FC = () => {
           />
         }
         hudItems={[
-          { label: 'Step', value: `${st.stepProgress} / 3`, accent: 'sky' },
+          { label: 'Progress', value: `${st.stepProgress.toFixed(2)} / 3`, accent: 'sky' },
           { label: '‖u₂‖, ‖u₃‖', value: `${fmtNum(gs.R[1][1], 2)}, ${fmtNum(gs.R[2][2], 2)}`, accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
         ]}
       >
@@ -121,18 +205,17 @@ const GsCanvas: React.FC = () => {
         <Line points={[[0, 0, 0], to3(st.v2)]} color="#58c4dd" lineWidth={2.5} />
         <Line points={[[0, 0, 0], to3(st.v3)]} color="#58c4dd" lineWidth={2.5} />
 
-        {st.stepProgress >= 2 && (
+        {t1 > 0.02 && <Line points={[[0, 0, 0], to3(animE1)]} color="#83c167" lineWidth={3.8} />}
+        {t2 > 0.02 && (
           <>
-            <Line points={[[0, 0, 0], to3(u2)]} color="#f4d03f" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.2} />
-            <Line points={[[0, 0, 0], to3(u3)]} color="#f4d03f" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.2} />
+            <Line points={[[0, 0, 0], to3(animU2)]} color="#f4d03f" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.4} />
+            <Line points={[[0, 0, 0], to3(lerpV(st.v3, u3, t2))]} color="#f4d03f" dashed dashSize={0.14} gapSize={0.08} lineWidth={2.4} />
           </>
         )}
-
-        {st.stepProgress >= 1 && <Line points={[[0, 0, 0], to3(e1)]} color="#83c167" lineWidth={3.8} />}
-        {st.stepProgress >= 3 && gs.linearlyIndependent && (
+        {t3 > 0.02 && gs.linearlyIndependent && (
           <>
-            <Line points={[[0, 0, 0], to3(e2)]} color="#83c167" lineWidth={3.8} />
-            <Line points={[[0, 0, 0], to3(e3)]} color="#83c167" lineWidth={3.8} />
+            <Line points={[[0, 0, 0], to3(animE2)]} color="#83c167" lineWidth={3.8} />
+            <Line points={[[0, 0, 0], to3(animE3)]} color="#83c167" lineWidth={3.8} />
           </>
         )}
       </InteractiveSpace3D>
@@ -148,14 +231,22 @@ const GsCanvas: React.FC = () => {
   return (
     <PlotCanvas2D
       initialScale={78}
+      dragHandles={dragHandles2D}
+      animation={{
+        playing,
+        onToggle: togglePlay,
+        speed,
+        onCycleSpeed: () => setSpeed((v) => (v === 0.5 ? 1 : v === 1 ? 2 : 0.5)),
+        label: 'Orthogonalize',
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={qrTex}
-          explanation="Subtracting rose proj(v₂) leaves perpendicular amber u₂; normalizing yields orthonormal columns Q."
+          explanation="Press Orthogonalize to watch v₁ scale to e₁, then peel off proj(v₂) to leave perpendicular u₂, then normalize onto the unit circle."
         />
       }
       hudItems={[
-        { label: 'Step', value: `${st.stepProgress} / 3`, accent: 'sky' },
+        { label: 'Progress', value: `${st.stepProgress.toFixed(2)} / 3`, accent: 'sky' },
         { label: '‖u₂‖', value: fmtNum(gs.R[1][1], 3), accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
         { label: 'Independent?', value: gs.linearlyIndependent ? 'Yes' : 'No (zero residual)', accent: gs.linearlyIndependent ? 'emerald' : 'rose' },
       ]}
@@ -169,7 +260,8 @@ const GsCanvas: React.FC = () => {
         const [ox, oy] = toScreen(0, 0)
         const [rx] = toScreen(1, 0)
         ctx.save()
-        ctx.strokeStyle = theme.axis
+        ctx.strokeStyle = t1 > 0.05 && t1 < 0.99 ? '#83C167' : theme.axis
+        ctx.lineWidth = t1 > 0.05 && t1 < 0.99 ? 1.8 : 1.2
         ctx.setLineDash([4, 4])
         ctx.beginPath()
         ctx.arc(ox, oy, Math.abs(rx - ox), 0, Math.PI * 2)
@@ -180,26 +272,34 @@ const GsCanvas: React.FC = () => {
           const [sx1, sy1] = toScreen(x1, y1)
           const [sx2, sy2] = toScreen(x2, y2)
           drawArrow2D(ctx, sx1, sy1, sx2, sy2, color, 2.5, dashed)
-          drawCanvasTag(ctx, sx2 + 6, sy2 - 6, label, theme.bg, color, color)
+          if (label) drawCanvasTag(ctx, sx2 + 6, sy2 - 6, label, theme.bg, color, color)
         }
 
         drawVec(0, 0, st.v1[0], st.v1[1], theme.sky, 'v₁')
         drawVec(0, 0, st.v2[0], st.v2[1], theme.sky, 'v₂')
 
-        if (st.stepProgress >= 1) drawVec(0, 0, e1[0], e1[1], theme.emerald, 'e₁')
-        if (st.stepProgress >= 2) {
-          drawVec(0, 0, proj[0], proj[1], theme.rose, 'proj', true)
-          drawVec(proj[0], proj[1], st.v2[0], st.v2[1], theme.amber, 'u₂ = v₂ - proj', true)
-          drawVec(0, 0, u2[0], u2[1], theme.amber, 'u₂')
-          if (gs.linearlyIndependent) {
-            const [ox0, oy0] = toScreen(0, 0)
+        // Stage 0 -> 1: smoothly scale v1 -> e1
+        if (t1 > 0.02) {
+          const curE1 = lerpV([st.v1[0], st.v1[1]], e1, t1)
+          drawVec(0, 0, curE1[0], curE1[1], theme.emerald, t1 > 0.85 ? 'e₁' : 'v₁/‖v₁‖')
+        }
+        // Stage 1 -> 2: peel projection off v2 -> u2
+        if (t2 > 0.02) {
+          const curProj = lerpV([0, 0], proj, t2)
+          const curU2 = lerpV([st.v2[0], st.v2[1]], u2, t2)
+          drawVec(0, 0, curProj[0], curProj[1], theme.rose, t2 > 0.65 ? 'proj' : '', true)
+          drawVec(curProj[0], curProj[1], st.v2[0], st.v2[1], theme.amber, t2 > 0.8 ? 'u₂ = v₂ − proj' : '', true)
+          drawVec(0, 0, curU2[0], curU2[1], theme.amber, 'u₂')
+          if (t2 > 0.88 && gs.linearlyIndependent) {
             const [e1x, e1y] = toScreen(e1[0], e1[1])
             const [u2x, u2y] = toScreen(u2[0], u2[1])
-            drawRightAngleMarker(ctx, ox0, oy0, e1x - ox0, e1y - oy0, u2x - ox0, u2y - oy0, theme.emerald, 14)
+            drawRightAngleMarker(ctx, ox, oy, e1x - ox, e1y - oy, u2x - ox, u2y - oy, theme.emerald, 14)
           }
         }
-        if (st.stepProgress >= 3 && gs.linearlyIndependent) {
-          drawVec(0, 0, e2[0], e2[1], theme.emerald, 'e₂')
+        // Stage 2 -> 3: normalize u2 -> e2 onto unit circle
+        if (t3 > 0.02 && gs.linearlyIndependent) {
+          const curE2 = lerpV(u2, e2, t3)
+          drawVec(0, 0, curE2[0], curE2[1], theme.emerald, t3 > 0.85 ? 'e₂' : 'u₂/‖u₂‖')
         }
       }}
     />
@@ -231,7 +331,7 @@ const GsControls: React.FC = () => {
 
       <ParameterPanel
         sliders={[
-          { id: 'gs-step', label: 'Gram-Schmidt Step (0→3)', value: st.stepProgress, min: 0, max: 3, step: 1, precision: 0, accent: 'emerald', onChange: st.setStep },
+          { id: 'gs-step', label: 'Gram-Schmidt Progress (0→3)', value: st.stepProgress, min: 0, max: 3, step: 0.05, precision: 2, accent: 'emerald', onChange: st.setStep },
         ]}
         presets={PRESETS}
         activePresetId={st.activePresetId}
@@ -266,7 +366,6 @@ export const GramSchmidtModule: MathModuleContract = {
   id: 'gram-schmidt',
   courseCode: 'MI1141E',
   title: 'Euclidean Space & Gram-Schmidt (A = QR)',
-  subtitleVi: 'Không gian Euclid & Trực chuẩn hóa Gram-Schmidt',
   beginnerSummary:
     'Gram-Schmidt turns any skewed set of 2D or 3D vectors into a clean 90° unit grid (Q): normalize v₁ into e₁, then peel off projections onto previous unit vectors so only the perpendicular piece remains!',
   guidedSteps: [

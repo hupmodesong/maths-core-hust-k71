@@ -175,7 +175,6 @@ export const QueueingModule: MathModuleContract = {
   id: 'queueing-mm1',
   courseCode: 'MI4721E',
   title: 'M/M/1 Queue Simulator & Congestion Threshold',
-  subtitleVi: 'Hệ thống hàng đợi M/M/1 & Ngưỡng nghẽn mạch',
   beginnerSummary:
     'Even if a server handles customers faster on average than they arrive (λ < μ), random arrival clusters cause waiting lines. As utilization ρ = λ/μ approaches 1, wait times explode like 1/(1-ρ)!',
   guidedSteps: [

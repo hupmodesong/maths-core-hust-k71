@@ -61,50 +61,58 @@ const MvtCanvas: React.FC = () => {
   const { tab, mvtPreset, a, b, k, setA, setB } = useMvtStore()
   const fnObjForHandles = MVT_FUNCS[mvtPreset]
 
-  const mvtHandles = useMemo<PlotDragHandle[]>(
-    () => [
+  const mvtHandles = useMemo<PlotDragHandle[]>(() => {
+    const minA = mvtPreset === 'log' ? -1.9 : -2.5
+    const safeA = Math.max(minA, a)
+    const safeB = Math.max(safeA + 0.3, b)
+    return [
       {
         id: 'mvt-a',
-        x: a,
-        y: Number.isFinite(fnObjForHandles.f(a)) ? fnObjForHandles.f(a) : 0,
+        x: safeA,
+        y: Number.isFinite(fnObjForHandles.f(safeA)) ? fnObjForHandles.f(safeA) : 0,
         color: 'amber',
-        label: `a=${a.toFixed(2)}`,
+        label: `a=${safeA.toFixed(2)}`,
+        labelPlacement: 'left',
         axisLock: 'x',
-        onDrag: (wx) => setA(Number(Math.max(-2.5, Math.min(b - 0.3, wx)).toFixed(2))),
+        onDrag: (wx) => setA(Number(Math.max(minA, Math.min(safeB - 0.3, wx)).toFixed(2))),
       },
       {
         id: 'mvt-b',
-        x: b,
-        y: Number.isFinite(fnObjForHandles.f(b)) ? fnObjForHandles.f(b) : 0,
+        x: safeB,
+        y: Number.isFinite(fnObjForHandles.f(safeB)) ? fnObjForHandles.f(safeB) : 0,
         color: 'amber',
-        label: `b=${b.toFixed(2)}`,
+        label: `b=${safeB.toFixed(2)}`,
+        labelPlacement: 'right',
         axisLock: 'x',
-        onDrag: (wx) => setB(Number(Math.max(a + 0.3, Math.min(3.5, wx)).toFixed(2))),
+        onDrag: (wx) => setB(Number(Math.max(safeA + 0.3, Math.min(3.5, wx)).toFixed(2))),
       },
-    ],
-    [a, b, fnObjForHandles, setA, setB],
-  )
+    ]
+  }, [a, b, mvtPreset, fnObjForHandles, setA, setB])
 
   if (tab === 'mvt') {
     const fnObj = fnObjForHandles
-    const fa = fnObj.f(a)
-    const fb = fnObj.f(b)
-    const secantSlope = (fb - fa) / (b - a)
-    const c = findLagrangeMvtPoint(fnObj.f, fnObj.df, a, b)
+    const minA = mvtPreset === 'log' ? -1.9 : -2.5
+    const safeA = Math.max(minA, a)
+    const safeB = Math.max(safeA + 0.3, b)
+    const fa = fnObj.f(safeA)
+    const fb = fnObj.f(safeB)
+    const secantSlope = (fb - fa) / (safeB - safeA)
+    const c = findLagrangeMvtPoint(fnObj.f, fnObj.df, safeA, safeB)
     const fc = fnObj.f(c)
     const dfc = fnObj.df(c)
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
             math={`${fnObj.latex}:\\quad f'(c) = \\frac{f(b)-f(a)}{b-a} = ${secantSlope.toFixed(3)} \\implies c \\approx ${c.toFixed(3)}`}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[260px]">
+        <div className="flex-1 min-h-[260px] flex flex-col">
           <PlotCanvas2D
+            cameraKey={`mvt-${mvtPreset}`}
             initialScale={64}
             initialOffset={[0.5, 0]}
             dragHandles={mvtHandles}

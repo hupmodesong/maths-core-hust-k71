@@ -36,7 +36,7 @@ const DeterminantsCanvas: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="p-4 border-b space-y-3" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] text-[#666666] text-center">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a] text-center">
           Row-1 Cofactor Expansion (3×3)
         </div>
         <div className="overflow-x-auto text-center">
@@ -141,7 +141,7 @@ const DeterminantsControls: React.FC = () => {
         <span>{playing ? 'Pause shear sweep' : 'Animate shear sweep'}</span>
       </button>
       <div className="space-y-1.5">
-        <div className="font-mono-num text-[10px] text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a]">
           Edit 3×3 Matrix A
         </div>
         <div className="grid grid-cols-3 gap-1.5">

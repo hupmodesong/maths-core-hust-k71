@@ -42,7 +42,7 @@ export const KaTeXBlock: React.FC<KaTeXBlockProps> = React.memo(
         return {
           html: katex.renderToString(throttledMath, {
             displayMode,
-            throwOnError: false,
+            throwOnError: true,
             strict: false,
           }),
           error: false,
@@ -54,7 +54,10 @@ export const KaTeXBlock: React.FC<KaTeXBlockProps> = React.memo(
 
     if (rendered.error) {
       return (
-        <code className={`font-mono-num text-xs opacity-75 ${className}`}>
+        <code
+          title="Unparsed LaTeX"
+          className={`font-mono-num text-xs opacity-75 ${className}`}
+        >
           {throttledMath}
         </code>
       )

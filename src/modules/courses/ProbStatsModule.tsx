@@ -210,7 +210,6 @@ export const ProbStatsModule: MathModuleContract = {
   id: 'prob-clt',
   courseCode: 'MI3030E',
   title: 'Central Limit Theorem & Heavy-Tail Failure',
-  subtitleVi: 'Định lý giới hạn trung tâm & Phân phối xác suất',
   beginnerSummary:
     'Even if individual measurements come from a wild, skewed, or two-humped population, averaging n independent samples turns the distribution of the average into a narrow, predictable Gaussian bell curve!',
   guidedSteps: [

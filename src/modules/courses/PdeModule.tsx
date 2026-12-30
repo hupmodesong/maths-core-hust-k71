@@ -203,7 +203,6 @@ export const PdeModule: MathModuleContract = {
   id: 'pde-heat-wave',
   courseCode: 'MI3070E',
   title: '1D Heat Diffusion, Wave Equation & CFL Stability',
-  subtitleVi: 'Phương trình đạo hàm riêng & Điều kiện ổn định CFL',
   beginnerSummary:
     'Heat equations average out temperature spikes until flat; Wave equations preserve pulses as bouncing waves. When the time step tries to leap faster than grid information can travel (violating the CFL condition), tiny rounding errors explode into zig-zag spikes!',
   guidedSteps: [

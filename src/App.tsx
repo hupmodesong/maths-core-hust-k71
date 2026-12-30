@@ -20,21 +20,36 @@ export const App: React.FC = () => {
     applyRouteSnapshot,
   } = useAppStore()
   const didInitHashRef = useRef(false)
-  const didFirstSyncRef = useRef(false)
-  const fromBrowserNavRef = useRef(false)
+  const lastBrowserHashRef = useRef<string | null>(null)
+  const pendingInitialHashRef = useRef<string | null>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
   }, [])
 
-  // Apply URL hash route on mount and on browser Back/Forward (popstate / hashchange)
+  // Apply URL hash route on mount and on browser Back/Forward
   useEffect(() => {
     const applyHash = (fromBrowser: boolean) => {
       const parsed = parseLocationHash(window.location.hash)
       if (!parsed) return
+      const targetHash = buildLocationHash(
+        parsed.viewMode,
+        parsed.courseCode ?? useAppStore.getState().activeCourseCode,
+        parsed.moduleId ?? useAppStore.getState().activeModuleId,
+      )
+      const st = useAppStore.getState()
+      const currentHash = buildLocationHash(st.viewMode, st.activeCourseCode, st.activeModuleId)
       if (fromBrowser) {
-        fromBrowserNavRef.current = true
+        if (targetHash === currentHash) {
+          // Already on this route (e.g., duplicate hashchange after popstate)
+          lastBrowserHashRef.current = targetHash
+          return
+        }
+        lastBrowserHashRef.current = targetHash
+      } else {
+        pendingInitialHashRef.current = targetHash
       }
+
       if (parsed.viewMode === 'module' && parsed.courseCode && parsed.moduleId) {
         applyRouteSnapshot(
           {
@@ -49,10 +64,12 @@ export const App: React.FC = () => {
         applyRouteSnapshot({ viewMode: parsed.viewMode }, false)
       }
     }
+
     if (!didInitHashRef.current) {
       didInitHashRef.current = true
       applyHash(false)
     }
+
     const onBrowserNav = () => applyHash(true)
     window.addEventListener('popstate', onBrowserNav)
     window.addEventListener('hashchange', onBrowserNav)
@@ -62,21 +79,26 @@ export const App: React.FC = () => {
     }
   }, [applyRouteSnapshot])
 
-  // Keep URL hash synchronized with pushState so browser Back/Forward steps naturally
+  // Keep URL hash synchronized with pushState without phantom #overview entries
   useEffect(() => {
     const nextHash = buildLocationHash(viewMode, activeCourseCode, activeModuleId)
-    if (fromBrowserNavRef.current) {
-      fromBrowserNavRef.current = false
-      didFirstSyncRef.current = true
-      return
-    }
-    if (!didFirstSyncRef.current) {
-      didFirstSyncRef.current = true
+
+    // Wait for initial deep-link hash snapshot to flush before writing history
+    if (pendingInitialHashRef.current !== null) {
+      if (nextHash !== pendingInitialHashRef.current) return
+      pendingInitialHashRef.current = null
       if (window.location.hash !== nextHash) {
         window.history.replaceState(null, '', nextHash)
       }
       return
     }
+
+    if (lastBrowserHashRef.current === nextHash) {
+      lastBrowserHashRef.current = null
+      return
+    }
+    lastBrowserHashRef.current = null
+
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash)
     }

@@ -47,6 +47,10 @@ const HessianCanvas: React.FC = () => {
     [a, b, c],
   )
   const globalInfo = useMemo(() => evalGlobalExtremaPreset(domainId), [domainId])
+  const evalGlobal = useMemo(
+    () => (x: number, y: number) => (globalInfo.insideDomain(x, y) ? globalInfo.evalAt(x, y) : NaN),
+    [globalInfo],
+  )
 
   const accent =
     cls.label === 'Local Minimum'
@@ -68,7 +72,7 @@ const HessianCanvas: React.FC = () => {
         <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock math={`${globalInfo.fnLatex} \\quad\\text{on}\\quad ${globalInfo.domainLatex}`} displayMode throttleMs={0} />
         </div>
-        <div className="flex-1 min-h-[300px]">
+        <div className="flex-1 min-h-[300px] flex flex-col">
           <InteractiveSpace3D
             cameraPosition={[4.8, 3.8, 4.8]}
             hudItems={[
@@ -77,7 +81,7 @@ const HessianCanvas: React.FC = () => {
             ]}
           >
             <MonochromeSurfaceMesh
-              evalHeight={(x, y) => (globalInfo.insideDomain(x, y) ? globalInfo.evalAt(x, y) : NaN)}
+              evalHeight={evalGlobal}
               range={2.4}
               segments={40}
               showGroundProjection={false}
@@ -139,7 +143,7 @@ const HessianCanvas: React.FC = () => {
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[260px]">
+      <div className="flex-1 min-h-[260px] flex flex-col">
         <InteractiveSpace3D
           cameraPosition={[5.2, 4.0, 5.2]}
           hudItems={[
@@ -180,11 +184,11 @@ const HessianControls: React.FC = () => {
           if (!playing && mode !== 'local') setField({ mode: 'local' })
           setPlaying((p) => !p)
         }}
-        className="w-full h-7 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer transition-colors"
+        className="w-full h-7.5 px-2.5 rounded border inline-flex items-center justify-center gap-1.5 text-[11.5px] font-medium cursor-pointer transition-colors"
         style={{
-          borderColor: playing ? '#58C4DD66' : '#262626',
-          backgroundColor: playing ? '#58C4DD14' : '#0a0a0a',
-          color: playing ? '#58C4DD' : '#d4d4d4',
+          borderColor: playing ? '#ffffff' : '#262626',
+          backgroundColor: playing ? '#ffffff' : '#0a0a0a',
+          color: playing ? '#000000' : '#d4d4d4',
         }}
       >
         {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -306,16 +310,16 @@ export const HessianExtremaModule: MathModuleContract = {
     { id: 'hs-2', prompt: 'Switch to Global (D) and compare interior vs boundary candidates.', hint: 'Weierstrass guarantees global max & min exist on compact D.' },
   ],
   glossary: [
-    { term: 'Critical Point', symbol: '\\nabla f = \\mathbf{0}', plainEnglish: 'Horizontal tangent plane candidate.' },
+    { term: 'Critical Point', symbol: 'f_x = 0,\\; f_y = 0', plainEnglish: 'Horizontal tangent plane candidate.' },
     { term: 'Compact Domain', plainEnglish: 'Closed and bounded region guaranteeing global extrema.' },
   ],
   theoryLatex: [
     'D > 0, f_{xx} > 0 \\Rightarrow \\text{Local Min};\\quad D > 0, f_{xx} < 0 \\Rightarrow \\text{Local Max}',
     'D < 0 \\Rightarrow \\text{Saddle};\\quad D = 0 \\Rightarrow \\text{Inconclusive}',
-    '\\max_{D} f = \\max\\bigl\\{f(\\text{interior }\\nabla f=0),\\; f(\\partial D),\\; f(\\text{corners})\\bigr\\}',
+    '\\max_{D} f = \\max\\bigl\\{f(\\text{interior } f_x=f_y=0),\\; f(\\partial D),\\; f(\\text{corners})\\bigr\\}',
   ],
   hypotheses: [
-    'Hessian test applies only at interior critical points where ∇f = 0 and f ∈ C².',
+    'Hessian test applies only at interior critical points where f_x = f_y = 0 and f ∈ C².',
     'Global extrema on compact D require checking both interior and boundary ∂D.',
   ],
   CanvasComponent: HessianCanvas,

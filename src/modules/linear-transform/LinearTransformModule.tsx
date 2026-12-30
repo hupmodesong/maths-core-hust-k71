@@ -6,7 +6,6 @@ export const LinearTransformModule: MathModuleContract = {
   id: 'lin-transform',
   courseCode: 'MI1141E',
   title: 'Linear Transformations, Kernel & Image',
-  subtitleVi: 'Ánh xạ tuyến tính, Hạt nhân & Ảnh',
   beginnerSummary:
     'Think of a matrix A as a machine that stretches, rotates, or squashes all of space in straight lines. Vectors that get crushed all the way to the zero point (0,0) form the Kernel ker(A); everything that survives lives inside the Image Im(A).',
   guidedSteps: [

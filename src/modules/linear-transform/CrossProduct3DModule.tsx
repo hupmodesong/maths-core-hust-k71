@@ -96,8 +96,8 @@ const CrossScene: React.FC = () => {
   return (
     <group>
       {/* Shaded Parallelogram spanned by u and v */}
-      <mesh geometry={paraGeo}>
-        <meshBasicMaterial color={sky} transparent opacity={0.22} side={THREE.DoubleSide} />
+      <mesh geometry={paraGeo} renderOrder={1}>
+        <meshBasicMaterial color={sky} transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <Line points={[to3([0, 0, 0]), to3(u), to3(uv), to3(v), to3([0, 0, 0])]} color={sky} lineWidth={1.5} />
 
@@ -198,7 +198,6 @@ export const CrossProduct3DModule: MathModuleContract = {
   id: 'cross-product-3d',
   courseCode: 'MI1141E',
   title: '3D Cross Product & Determinant Duality',
-  subtitleVi: 'Tích có hướng 3D & Thể tích định thức',
   beginnerSummary:
     'The cross product u × v produces a single 3D vector standing perpendicular to both u and v, whose length equals the shaded parallelogram area! Dotting it with a 3rd vector c gives the exact 3D box volume det([u, v, c]).',
   guidedSteps: [

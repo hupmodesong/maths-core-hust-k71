@@ -343,7 +343,6 @@ export const DiscreteMathModule: MathModuleContract = {
   id: 'discrete-graphs',
   courseCode: 'MI3010E',
   title: 'Graph Algorithms: BFS, DFS, Dijkstra & MST',
-  subtitleVi: 'Lý thuyết đồ thị & Thuật toán tìm đường',
   beginnerSummary:
     'Graph traversal and optimization algorithms turn relational networks into structured trees: BFS finds unweighted shortest hops, Dijkstra resolves non-negative weighted paths, and Prim constructs minimum spanning trees.',
   guidedSteps: [

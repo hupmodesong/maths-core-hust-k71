@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_MODULES, getModuleById } from '../../modules/registry'
+import { getModuleById, getModulesForCourse } from '../../modules/registry'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { INTERACTIVE_PACKS } from '../../data/interactive'
-import { UI_TEXT, pickText } from '../../data/i18n'
-import { getModuleIntuition } from '../../data/viTranslations'
+import { UI_TEXT } from '../../data/i18n'
 import { findHitHandle, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { evalHeroCalc, evalHeroDet, evalHeroFourier } from '../../components/layout/HeroMiniLab'
 import {
@@ -28,7 +27,7 @@ import { easeInOutCubic, tweenStoreFields, tweenValues } from '../../utils/tween
 import { useAppStore } from '../../store/useAppStore'
 
 describe('Interactive Studio overhaul', () => {
-  it('maps every interactive pack to a real registered module with valid EN/VI text', () => {
+  it('maps every interactive pack to a real registered module with valid English text', () => {
     const keys = Object.keys(INTERACTIVE_PACKS)
     expect(keys.length).toBeGreaterThanOrEqual(24)
 
@@ -37,18 +36,15 @@ describe('Interactive Studio overhaul', () => {
       const pack = INTERACTIVE_PACKS[moduleId]
 
       for (const step of pack.storySteps ?? []) {
-        expect(step.title.en.trim().length, `Empty EN title in ${step.id}`).toBeGreaterThan(0)
-        expect(step.title.vi.trim().length, `Empty VI title in ${step.id}`).toBeGreaterThan(0)
-        expect(step.body.en.trim().length, `Empty EN body in ${step.id}`).toBeGreaterThan(0)
-        expect(step.body.vi.trim().length, `Empty VI body in ${step.id}`).toBeGreaterThan(0)
+        expect(step.title.trim().length, `Empty title in ${step.id}`).toBeGreaterThan(0)
+        expect(step.body.trim().length, `Empty body in ${step.id}`).toBeGreaterThan(0)
         step.applyState?.()
       }
 
       if (pack.liveNarration) {
         const narr = pack.liveNarration()
         if (narr) {
-          expect(narr.en.trim().length).toBeGreaterThan(0)
-          expect(narr.vi.trim().length).toBeGreaterThan(0)
+          expect(narr.trim().length).toBeGreaterThan(0)
         }
       }
     }
@@ -59,24 +55,20 @@ describe('Interactive Studio overhaul', () => {
     for (const [moduleId, pack] of Object.entries(INTERACTIVE_PACKS)) {
       for (const ch of pack.challenges ?? []) {
         challengeCount++
-        expect(ch.title.en.trim().length).toBeGreaterThan(0)
-        expect(ch.title.vi.trim().length).toBeGreaterThan(0)
-        expect(ch.goal.en.trim().length).toBeGreaterThan(0)
-        expect(ch.goal.vi.trim().length).toBeGreaterThan(0)
-        expect(ch.hint.en.trim().length).toBeGreaterThan(0)
-        expect(ch.hint.vi.trim().length).toBeGreaterThan(0)
+        expect(ch.title.trim().length).toBeGreaterThan(0)
+        expect(ch.goal.trim().length).toBeGreaterThan(0)
+        expect(ch.hint.trim().length).toBeGreaterThan(0)
 
         ch.setup?.()
         const initial = ch.check()
-        expect(initial.status.en.trim().length).toBeGreaterThan(0)
-        expect(initial.status.vi.trim().length).toBeGreaterThan(0)
+        expect(initial.status.trim().length).toBeGreaterThan(0)
 
         if (ch.solve) {
           ch.solve()
           const after = ch.check()
           expect(
             after.passed,
-            `Challenge ${ch.id} in ${moduleId} did not pass after solve(): ${after.status.en}`,
+            `Challenge ${ch.id} in ${moduleId} did not pass after solve(): ${after.status}`,
           ).toBe(true)
         }
       }
@@ -97,13 +89,8 @@ describe('Interactive Studio overhaul', () => {
     expect(findHitHandle(handles, 150, 100, toScreen, 16)).toBeNull()
   })
 
-  it('persists language toggle, solved challenges, and JSON backup round-trip in useAppStore', () => {
+  it('persists solved challenges and JSON backup round-trip in useAppStore', () => {
     const st = useAppStore.getState()
-    st.setLanguage('vi')
-    expect(useAppStore.getState().language).toBe('vi')
-    st.toggleLanguage()
-    expect(useAppStore.getState().language).toBe('en')
-
     st.markChallengeSolved('ch-lim-trap', true)
     expect(useAppStore.getState().completedChallengeIds['ch-lim-trap']).toBe(true)
 
@@ -116,22 +103,36 @@ describe('Interactive Studio overhaul', () => {
     expect(useAppStore.getState().completedChallengeIds['ch-lim-trap']).toBe(true)
   })
 
-  it('provides non-empty EN and VI translations for UI chrome and all modules', () => {
+  it('provides non-empty English UI strings and enforces MI1111E/MI1121E curriculum rules', () => {
+    // Vietnamese-distinctive diacritics (excludes French loanword letters like ô in L'Hôpital)
+    const viCharRe = /[ăâđêơưĂÂĐÊƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/
     for (const [k, v] of Object.entries(UI_TEXT)) {
-      expect(pickText(v, 'en').trim().length, `Empty EN UI_TEXT.${k}`).toBeGreaterThan(0)
-      expect(pickText(v, 'vi').trim().length, `Empty VI UI_TEXT.${k}`).toBeGreaterThan(0)
+      expect(v.trim().length, `Empty UI_TEXT.${k}`).toBeGreaterThan(0)
+      expect(viCharRe.test(v), `Unexpected Vietnamese in UI_TEXT.${k}`).toBe(false)
     }
-    for (const mod of ALL_MODULES) {
-      expect(getModuleIntuition(mod, 'en').trim().length).toBeGreaterThan(10)
-      expect(getModuleIntuition(mod, 'vi').trim().length).toBeGreaterThan(10)
+    for (const c of HUST_K71_COURSES) {
+      expect(viCharRe.test(c.summary), `Unexpected Vietnamese in ${c.code}.summary`).toBe(false)
+    }
+    // Gradient module moved to MI1121E
+    expect(getModuleById('gradient-tangent-plane')?.courseCode).toBe('MI1121E')
+    expect(getModulesForCourse('MI1121E').some((m) => m.id === 'gradient-tangent-plane')).toBe(true)
+    expect(getModulesForCourse('MI1111E').some((m) => m.id === 'gradient-tangent-plane')).toBe(false)
+
+    // No sup_\theta or \nabla in MI1111E formulaAnatomy or theoryLatex
+    for (const mod of getModulesForCourse('MI1111E')) {
+      expect(mod.formulaAnatomy?.fullLatex ?? '').not.toContain('\\sup')
+      expect(mod.formulaAnatomy?.fullLatex ?? '').not.toContain('\\nabla')
+      for (const tex of mod.theoryLatex) {
+        expect(tex).not.toContain('\\sup')
+        expect(tex).not.toContain('\\nabla')
+      }
     }
   })
 
-  it('provides EN/VI summaries for all 19 courses and accurate HeroMiniLab math helpers', () => {
+  it('provides summaries for all 19 courses and accurate HeroMiniLab math helpers', () => {
     expect(HUST_K71_COURSES).toHaveLength(19)
     for (const c of HUST_K71_COURSES) {
       expect(c.summary.trim().length, `Empty summary for ${c.code}`).toBeGreaterThan(15)
-      expect((c.summaryVi ?? '').trim().length, `Empty summaryVi for ${c.code}`).toBeGreaterThan(15)
     }
 
     const c0 = evalHeroCalc(0)
@@ -153,14 +154,14 @@ describe('Interactive Studio overhaul', () => {
     expect(evalHeroFourier(Math.PI / 2, 2)).toBeCloseTo((4 / Math.PI) * (1 - 1 / 3), 10)
   })
 
-  it('defaults to Studio Home viewMode and toggles courseIntroOpen cleanly', () => {
+  it('defaults to Studio Home viewMode and collapsed courseIntroOpen', () => {
     const st = useAppStore.getState()
     expect(st.viewMode).toBe('overview')
-    expect(st.courseIntroOpen).toBe(true)
+    expect(st.courseIntroOpen).toBe(false)
     st.toggleCourseIntro()
-    expect(useAppStore.getState().courseIntroOpen).toBe(false)
-    st.setCourseIntroOpen(true)
     expect(useAppStore.getState().courseIntroOpen).toBe(true)
+    st.setCourseIntroOpen(false)
+    expect(useAppStore.getState().courseIntroOpen).toBe(false)
   })
 
   it('covers 42+ interactive packs and 20+ auto-verified challenges', () => {
@@ -178,8 +179,7 @@ describe('Interactive Studio overhaul', () => {
       expect(validCodes.has(edge.from), `Unknown from ${edge.from}`).toBe(true)
       expect(validCodes.has(edge.to), `Unknown to ${edge.to}`).toBe(true)
       expect(edge.from).not.toBe(edge.to)
-      expect(edge.label.en.trim().length).toBeGreaterThan(0)
-      expect(edge.label.vi.trim().length).toBeGreaterThan(0)
+      expect(edge.label.trim().length).toBeGreaterThan(0)
     }
 
     const up = getUpstreamCourses('MI3552E')
@@ -224,7 +224,9 @@ describe('Interactive Studio overhaul', () => {
         4,
       )
     }
+    expect(compileSandboxExpr1D('ln(x)', 'x').ok).toBe(true)
     expect(compileSandboxExpr1D('sin(', 'x').ok).toBe(false)
+    expect(compileSandboxExpr2D('sin').ok).toBe(false)
 
     const p = compileSandboxExpr2D('-y')
     const q = compileSandboxExpr2D('x')
@@ -252,7 +254,7 @@ describe('Interactive Studio overhaul', () => {
     expect(modRoute?.viewMode).toBe('module')
     expect(modRoute?.courseCode).toBe('MI1141E')
     expect(modRoute?.moduleId).toBe('svd-geometry')
-    expect(parseLocationHash('')).toBeNull()
+    expect(parseLocationHash('')?.viewMode).toBe('overview')
 
     const st = useAppStore.getState()
     st.markProblemMistake('prob-test-1', true)

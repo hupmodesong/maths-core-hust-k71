@@ -19,8 +19,7 @@ import {
 import type { MathModuleContract, StoryStepSpec, VisualChallengeCheck } from '../../types/curriculum'
 import { getInteractivePack } from '../../data/interactive'
 import { getProblemsForModule } from '../../data/practiceProblems'
-import { UI_TEXT, pickText } from '../../data/i18n'
-import { getGlossaryMeaning, getModuleIntuition } from '../../data/viTranslations'
+import { UI_TEXT } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
 import { cancelAllTweens, isTweenActive } from '../../utils/tween'
 import { KaTeXBlock } from '../common/KaTeXBlock'
@@ -57,7 +56,6 @@ interface StoryChallengeBarProps {
 }
 
 export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) => {
-  const language = useAppStore((s) => s.language)
   const storyBarOpen = useAppStore((s) => s.storyBarOpen)
   const toggleStoryBar = useAppStore((s) => s.toggleStoryBar)
   const setHoveredTermId = useAppStore((s) => s.setHoveredTermId)
@@ -72,22 +70,18 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
 
   const storySteps = useMemo<StoryStepSpec[]>(() => {
     if (pack?.storySteps && pack.storySteps.length > 0) return pack.storySteps
-    const base: StoryStepSpec[] = [
+    return [
       {
         id: `${module.id}-intro`,
-        title: { en: 'Big idea', vi: 'Ý tưởng chính' },
-        body: {
-          en: module.beginnerSummary,
-          vi: getModuleIntuition(module, 'vi'),
-        },
+        title: 'Big idea',
+        body: module.beginnerSummary,
       },
       ...module.guidedSteps.slice(0, 4).map((gs, idx) => ({
         id: gs.id,
-        title: { en: `Step ${idx + 1}`, vi: `Bước ${idx + 1}` },
-        body: { en: gs.prompt, vi: gs.prompt },
+        title: `Step ${idx + 1}`,
+        body: gs.prompt,
       })),
     ]
-    return base
   }, [pack, module])
 
   const challenges = pack?.challenges ?? []
@@ -105,7 +99,6 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
   const applyingRef = useRef(false)
   const prevPassedRef = useRef(false)
 
-  // Reset per module & cancel any active morph tween
   useEffect(() => {
     cancelAllTweens()
     setTab('story')
@@ -123,7 +116,6 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
     }
   }, [module.id])
 
-  // Subscribe to module Zustand store for live narration & auto-verified challenges
   useEffect(() => {
     if (!pack?.subscribe) return
     return pack.subscribe(() => {
@@ -134,7 +126,6 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
     })
   }, [pack])
 
-  // Auto-play story steps every 4.5s
   useEffect(() => {
     if (!autoPlaying || tab !== 'story' || storySteps.length <= 1) return
     const timer = window.setInterval(() => {
@@ -181,7 +172,6 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChallenge, tick])
 
-  // Persist solved status automatically when a visual challenge passes & pulse celebration
   useEffect(() => {
     const passed = Boolean(challengeCheck?.passed)
     if (tab === 'challenge' && activeChallenge && passed && !prevPassedRef.current) {
@@ -203,29 +193,29 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
 
   if (!storyBarOpen) {
     return (
-      <div className="shrink-0 px-3 py-1 border-t border-[#1a1a1a] bg-black flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3 py-1.5 border-t border-[#1a1a1a] bg-black flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={toggleStoryBar}
-          className="h-6 px-2.5 rounded-full border border-[#242424] bg-[#080808] hover:border-[#58c4dd66] inline-flex items-center gap-1.5 text-[11px] text-[#d4d4d4] hover:text-white cursor-pointer transition-colors"
+          className="h-7 px-3 rounded-full border border-[#242424] bg-[#080808] hover:border-[#525252] inline-flex items-center gap-1.5 text-[12px] text-[#d4d4d4] hover:text-white cursor-pointer transition-colors"
         >
-          <Sparkles className="w-3 h-3 text-[#58c4dd]" />
-          <span>{pickText(UI_TEXT.storyIntuition, language)}</span>
+          <Sparkles className="w-3.5 h-3.5 text-[#a3a3a3]" />
+          <span>{UI_TEXT.storyIntuition}</span>
           {challenges.length > 0 && (
-            <span className="font-mono-num text-[9.5px] text-[#83c167]">
+            <span className="font-mono-num text-[11px] text-[#d4d4d4]">
               {solvedChallengeCount}/{challenges.length}
             </span>
           )}
-          <ChevronUp className="w-3 h-3 text-[#808080]" />
+          <ChevronUp className="w-3.5 h-3.5 text-[#8a8a8a]" />
         </button>
 
         {moduleProblems.length > 0 && (
           <button
             type="button"
             onClick={() => setPracticeDrawerOpen(true)}
-            className="h-6 px-2 rounded border border-[#242424] text-[10.5px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
+            className="h-7 px-2.5 rounded border border-[#242424] text-[12px] text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
           >
-            {pickText(UI_TEXT.practice, language)} ({moduleProblems.length})
+            {UI_TEXT.practice} ({moduleProblems.length})
           </button>
         )}
       </div>
@@ -236,27 +226,27 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
   const activeGlossary = module.glossary[selectedGlossaryIdx] ?? module.glossary[0]
 
   return (
-    <div className="relative shrink-0 border-t border-[#1a1a1a] bg-[#050505] px-3 py-1.5 space-y-1">
+    <div className="relative shrink-0 border-t border-[#1a1a1a] bg-[#050505] px-3 py-1.5 space-y-1.5">
       {autoPlaying && tab === 'story' && storySteps.length > 1 && (
         <div
           key={`ap-${stepIdx}`}
-          className="absolute top-0 left-0 right-0 h-[2px] bg-[#58c4dd] anim-autoplay-bar pointer-events-none"
+          className="absolute top-0 left-0 right-0 h-[2px] bg-white anim-autoplay-bar pointer-events-none"
         />
       )}
       {/* Slim Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 min-w-0">
+        <div className="flex items-center gap-1 min-w-0 max-w-full overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setTab('story')}
-            className="h-5.5 px-2 rounded inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+            className="h-7 px-2.5 rounded inline-flex items-center gap-1.5 text-[12px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
             style={{
-              backgroundColor: tab === 'story' ? '#191919' : 'transparent',
-              color: tab === 'story' ? '#ffffff' : '#808080',
+              backgroundColor: tab === 'story' ? '#1a1a1a' : 'transparent',
+              color: tab === 'story' ? '#ffffff' : '#8a8a8a',
             }}
           >
-            <Sparkles className="w-3 h-3 text-[#58c4dd]" />
-            <span>{pickText(UI_TEXT.storyTab, language)}</span>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{UI_TEXT.storyTab}</span>
           </button>
 
           {challenges.length > 0 && (
@@ -272,20 +262,15 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                   setTick((n) => n + 1)
                 }, 40)
               }}
-              className="h-5.5 px-2 rounded inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+              className="h-7 px-2.5 rounded inline-flex items-center gap-1.5 text-[12px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
               style={{
-                backgroundColor: tab === 'challenge' ? '#191919' : 'transparent',
-                color: tab === 'challenge' ? '#ffffff' : '#808080',
+                backgroundColor: tab === 'challenge' ? '#1a1a1a' : 'transparent',
+                color: tab === 'challenge' ? '#ffffff' : '#8a8a8a',
               }}
             >
-              <Target className="w-3 h-3 text-[#f4d03f]" />
-              <span>{pickText(UI_TEXT.challengeTab, language)}</span>
-              <span
-                className="font-mono-num text-[9.5px]"
-                style={{
-                  color: solvedChallengeCount === challenges.length ? '#83c167' : '#a3a3a3',
-                }}
-              >
+              <Target className="w-3.5 h-3.5" />
+              <span>{UI_TEXT.challengeTab}</span>
+              <span className="font-mono-num text-[11px] text-[#a3a3a3]">
                 {solvedChallengeCount}/{challenges.length}
               </span>
             </button>
@@ -295,30 +280,30 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
             <button
               type="button"
               onClick={() => setTab('glossary')}
-              className="h-5.5 px-2 rounded inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+              className="h-7 px-2.5 rounded inline-flex items-center gap-1.5 text-[12px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
               style={{
-                backgroundColor: tab === 'glossary' ? '#191919' : 'transparent',
-                color: tab === 'glossary' ? '#ffffff' : '#808080',
+                backgroundColor: tab === 'glossary' ? '#1a1a1a' : 'transparent',
+                color: tab === 'glossary' ? '#ffffff' : '#8a8a8a',
               }}
             >
-              <BookOpen className="w-3 h-3 text-[#a3a3a3]" />
-              <span>{pickText(UI_TEXT.glossaryTab, language)}</span>
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{UI_TEXT.glossaryTab}</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setTab('notes')}
-            className="h-5.5 px-2 rounded inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+            className="h-7 px-2.5 rounded inline-flex items-center gap-1.5 text-[12px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0"
             style={{
-              backgroundColor: tab === 'notes' ? '#191919' : 'transparent',
-              color: tab === 'notes' ? '#ffffff' : '#808080',
+              backgroundColor: tab === 'notes' ? '#1a1a1a' : 'transparent',
+              color: tab === 'notes' ? '#ffffff' : '#8a8a8a',
             }}
           >
-            <FilePenLine className="w-3 h-3 text-[#9a72ac]" />
-            <span>{pickText(UI_TEXT.notesTab, language)}</span>
+            <FilePenLine className="w-3.5 h-3.5" />
+            <span>{UI_TEXT.notesTab}</span>
             {(studyNotes[module.id] ?? '').trim().length > 0 && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#9a72ac]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-white" />
             )}
           </button>
         </div>
@@ -330,11 +315,11 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               <button
                 type="button"
                 onClick={() => goToStep(stepIdx - 1)}
-                aria-label={pickText(UI_TEXT.backLabel, language)}
-                className="h-6 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[10.5px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
+                aria-label="Previous step"
+                className="h-7 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[12px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
               >
-                <ChevronLeft className="w-3 h-3" />
-                <span>{pickText(UI_TEXT.backLabel, language)}</span>
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{UI_TEXT.prev}</span>
               </button>
               <div className="hidden sm:flex items-center gap-0.5">
                 {storySteps.map((s, idx) => (
@@ -342,8 +327,8 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                     key={s.id}
                     type="button"
                     onClick={() => goToStep(idx)}
-                    title={pickText(s.title, language)}
-                    className="h-6 min-w-[22px] px-1 rounded font-mono-num text-[10px] cursor-pointer transition-colors"
+                    title={s.title}
+                    className="h-7 min-w-[26px] px-1 rounded font-mono-num text-[11.5px] cursor-pointer transition-colors"
                     style={{
                       backgroundColor: idx === stepIdx && !userInteracted ? '#ffffff' : '#111111',
                       color: idx === stepIdx && !userInteracted ? '#000000' : '#a3a3a3',
@@ -357,26 +342,30 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
               <button
                 type="button"
                 onClick={() => goToStep(stepIdx + 1)}
-                aria-label={pickText(UI_TEXT.nextLabel, language)}
-                className="h-6 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[10.5px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
+                aria-label={UI_TEXT.nextLabel}
+                className="h-7 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[12px] font-medium text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer transition-colors"
               >
-                <span>{pickText(UI_TEXT.nextLabel, language)}</span>
-                <ChevronRight className="w-3 h-3" />
+                <span className="hidden sm:inline">{UI_TEXT.nextLabel}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => setAutoPlaying((p) => !p)}
-                className="h-6 px-2 rounded border border-[#242424] inline-flex items-center gap-1 text-[10.5px] cursor-pointer hover:bg-[#141414] transition-colors"
-                style={{ color: autoPlaying ? '#58c4dd' : '#a3a3a3' }}
+                className="h-7 px-2.5 rounded border inline-flex items-center gap-1 text-[12px] cursor-pointer transition-colors"
+                style={{
+                  borderColor: autoPlaying ? '#ffffff' : '#242424',
+                  backgroundColor: autoPlaying ? '#ffffff' : 'transparent',
+                  color: autoPlaying ? '#000000' : '#a3a3a3',
+                }}
               >
-                {autoPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
-                <span className="hidden md:inline">{pickText(autoPlaying ? UI_TEXT.pause : UI_TEXT.autoPlay, language)}</span>
+                {autoPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                <span className="hidden md:inline">{autoPlaying ? UI_TEXT.pause : UI_TEXT.autoPlay}</span>
               </button>
             </div>
           )}
 
           {tab === 'challenge' && challenges.length > 1 && (
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1">
               {challenges.map((ch, idx) => {
                 const isDone = Boolean(completedChallengeIds[ch.id])
                 return (
@@ -393,14 +382,14 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                         setTick((n) => n + 1)
                       }, 40)
                     }}
-                    className="h-5 min-w-[22px] px-1 rounded font-mono-num text-[10px] inline-flex items-center justify-center gap-0.5 cursor-pointer border"
+                    className="h-6.5 min-w-[26px] px-1.5 rounded font-mono-num text-[11.5px] inline-flex items-center justify-center gap-0.5 cursor-pointer border"
                     style={{
-                      backgroundColor: idx === challengeIdx ? '#1d1d1d' : '#0a0a0a',
-                      borderColor: isDone ? '#83c16766' : idx === challengeIdx ? '#f4d03f66' : '#242424',
-                      color: isDone ? '#83c167' : idx === challengeIdx ? '#ffffff' : '#808080',
+                      backgroundColor: idx === challengeIdx ? '#ffffff' : '#0a0a0a',
+                      borderColor: isDone ? '#a3a3a3' : idx === challengeIdx ? '#ffffff' : '#242424',
+                      color: idx === challengeIdx ? '#000000' : isDone ? '#ffffff' : '#8a8a8a',
                     }}
                   >
-                    {isDone ? <Check className="w-2.5 h-2.5" /> : idx + 1}
+                    {isDone ? <Check className="w-3 h-3" /> : idx + 1}
                   </button>
                 )
               })}
@@ -410,11 +399,11 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
           <button
             type="button"
             onClick={toggleStoryBar}
-            title={pickText(UI_TEXT.collapse, language)}
-            aria-label={pickText(UI_TEXT.collapse, language)}
-            className="h-5 w-5 rounded flex items-center justify-center text-[#808080] hover:text-white hover:bg-[#141414] cursor-pointer"
+            title={UI_TEXT.collapse}
+            aria-label={UI_TEXT.collapse}
+            className="h-6.5 w-6.5 rounded flex items-center justify-center text-[#8a8a8a] hover:text-white hover:bg-[#141414] cursor-pointer"
           >
-            <ChevronDown className="w-3.5 h-3.5" />
+            <ChevronDown className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -423,24 +412,24 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
       {tab === 'story' && (
         <div
           key={userInteracted ? 'live' : activeStep.id}
-          className="text-[11.5px] leading-snug text-[#d4d4d4] flex items-start gap-2 min-h-[1.6rem] anim-panel-reveal"
+          className="text-[13px] leading-snug text-[#d4d4d4] flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-[1.6rem] anim-panel-reveal"
         >
           {userInteracted && liveNarration ? (
             <>
-              <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#58c4dd1a] text-[#58c4dd] font-mono-num text-[9.5px] mt-0.5">
-                {pickText(UI_TEXT.liveState, language)}
+              <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded border border-[#333333] bg-[#141414] text-white font-mono-num text-[10.5px]">
+                {UI_TEXT.liveState}
               </span>
-              <span className="flex-1 min-w-0">
-                <MathText text={pickText(liveNarration, language)} />
+              <span className="min-w-0">
+                <MathText text={liveNarration} />
               </span>
             </>
           ) : (
             <>
-              <span className="shrink-0 font-semibold text-white">
-                <MathText text={pickText(activeStep.title, language)} />:
+              <span className="font-semibold text-white">
+                <MathText text={activeStep.title} />:
               </span>
-              <span className="flex-1 min-w-0 text-[#c7c7c7]">
-                <MathText text={pickText(activeStep.body, language)} />
+              <span className="min-w-0 text-[#c7c7c7]">
+                <MathText text={activeStep.body} />
               </span>
             </>
           )}
@@ -448,39 +437,37 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
       )}
 
       {tab === 'challenge' && activeChallenge && challengeCheck && (
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] leading-snug">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] leading-snug">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 flex-1">
               <span
-                className={`shrink-0 px-1.5 py-0.5 rounded font-mono-num text-[9.5px] border ${
+                className={`shrink-0 px-2 py-0.5 rounded font-mono-num text-[11px] border ${
                   justSolved ? 'anim-solve-pulse' : ''
                 }`}
                 style={{
-                  borderColor: challengeCheck.passed ? '#83c16766' : '#f4d03f66',
-                  backgroundColor: challengeCheck.passed ? '#83c1671a' : '#f4d03f14',
-                  color: challengeCheck.passed ? '#83c167' : '#f4d03f',
+                  borderColor: challengeCheck.passed ? '#83c16766' : '#404040',
+                  backgroundColor: challengeCheck.passed ? '#83c1671a' : '#141414',
+                  color: challengeCheck.passed ? '#83c167' : '#e5e5e5',
                 }}
               >
-                {challengeCheck.passed
-                  ? pickText(UI_TEXT.solved, language)
-                  : pickText(UI_TEXT.goalLabel, language)}
+                {challengeCheck.passed ? UI_TEXT.solved : UI_TEXT.goalLabel}
               </span>
-              <span className="text-white font-medium shrink-0">
-                <MathText text={pickText(activeChallenge.title, language)} />:
+              <span className="text-white font-medium">
+                <MathText text={activeChallenge.title} />:
               </span>
               <span className="text-[#c7c7c7] min-w-0">
-                <MathText text={pickText(activeChallenge.goal, language)} />
+                <MathText text={activeChallenge.goal} />
               </span>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowHint((h) => !h)}
-                className="h-5 px-1.5 rounded border border-[#242424] inline-flex items-center gap-1 text-[10px] text-[#f4d03f] hover:bg-[#141414] cursor-pointer"
+                className="h-6.5 px-2 rounded border border-[#242424] inline-flex items-center gap-1 text-[11.5px] text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer"
               >
-                <Lightbulb className="w-2.5 h-2.5" />
-                <span>{pickText(showHint ? UI_TEXT.hideHint : UI_TEXT.hint, language)}</span>
+                <Lightbulb className="w-3 h-3" />
+                <span>{showHint ? UI_TEXT.hideHint : UI_TEXT.hint}</span>
               </button>
               {activeChallenge.solve && (
                 <button
@@ -493,10 +480,10 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                       setTick((n) => n + 1)
                     }, 40)
                   }}
-                  className="h-5 px-1.5 rounded border border-[#58c4dd55] bg-[#58c4dd12] inline-flex items-center gap-1 text-[10px] text-[#58c4dd] hover:bg-[#58c4dd22] cursor-pointer"
+                  className="h-6.5 px-2 rounded border border-[#3a3a3a] bg-[#141414] inline-flex items-center gap-1 text-[11.5px] text-white hover:bg-[#222222] cursor-pointer"
                 >
-                  <Wand2 className="w-2.5 h-2.5" />
-                  <span>{pickText(UI_TEXT.showMe, language)}</span>
+                  <Wand2 className="w-3 h-3" />
+                  <span>{UI_TEXT.showMe}</span>
                 </button>
               )}
               {activeChallenge.setup && (
@@ -511,17 +498,16 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                       setTick((n) => n + 1)
                     }, 40)
                   }}
-                  title={pickText(UI_TEXT.reset, language)}
-                  className="h-5 w-5 rounded border border-[#242424] flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
+                  title={UI_TEXT.reset}
+                  className="h-6.5 w-6.5 rounded border border-[#242424] flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
                 >
-                  <RotateCcw className="w-2.5 h-2.5" />
+                  <RotateCcw className="w-3 h-3" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Progress strip + live check status */}
-          <div className="flex items-center gap-2 text-[10.5px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
             <div className="w-24 h-1.5 rounded-full bg-[#1a1a1a] overflow-hidden shrink-0">
               <div
                 className="h-full transition-all duration-200"
@@ -529,16 +515,16 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
                   width: `${Math.round(
                     Math.max(0, Math.min(1, challengeCheck.passed ? 1 : (challengeCheck.progress ?? 0))) * 100,
                   )}%`,
-                  backgroundColor: challengeCheck.passed ? '#83c167' : '#f4d03f',
+                  backgroundColor: challengeCheck.passed ? '#83c167' : '#ffffff',
                 }}
               />
             </div>
             <span style={{ color: challengeCheck.passed ? '#83c167' : '#a3a3a3' }}>
-              <MathText text={pickText(challengeCheck.status, language)} />
+              <MathText text={challengeCheck.status} />
             </span>
             {showHint && (
-              <span className="text-[#f4d03f] border-l border-[#2a2a2a] pl-2">
-                <MathText text={pickText(activeChallenge.hint, language)} />
+              <span className="text-[#d4d4d4] border-l border-[#2a2a2a] pl-2">
+                <MathText text={activeChallenge.hint} />
               </span>
             )}
           </div>
@@ -546,18 +532,18 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
       )}
 
       {tab === 'glossary' && activeGlossary && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] leading-snug">
-          <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2 text-[12.5px] leading-snug">
+          <div className="flex flex-wrap items-center gap-1.5">
             {module.glossary.map((g, idx) => (
               <button
                 key={g.term}
                 type="button"
                 onClick={() => setSelectedGlossaryIdx(idx)}
-                className="px-2 py-0.5 rounded-full border text-[10.5px] cursor-pointer transition-colors"
+                className="px-2.5 py-0.5 rounded-full border text-[12px] cursor-pointer transition-colors"
                 style={{
-                  borderColor: idx === selectedGlossaryIdx ? '#58c4dd66' : '#242424',
-                  backgroundColor: idx === selectedGlossaryIdx ? '#58c4dd16' : '#0a0a0a',
-                  color: idx === selectedGlossaryIdx ? '#58c4dd' : '#a3a3a3',
+                  borderColor: idx === selectedGlossaryIdx ? '#ffffff' : '#242424',
+                  backgroundColor: idx === selectedGlossaryIdx ? '#ffffff' : '#0a0a0a',
+                  color: idx === selectedGlossaryIdx ? '#000000' : '#a3a3a3',
                 }}
               >
                 {g.symbol ? <KaTeXBlock math={g.symbol} throttleMs={0} /> : <MathText text={g.term} />}
@@ -565,39 +551,37 @@ export const StoryChallengeBar: React.FC<StoryChallengeBarProps> = ({ module }) 
             ))}
           </div>
           <span className="text-[#d4d4d4] pl-1">
-            <MathText text={getGlossaryMeaning(activeGlossary.term, activeGlossary.plainEnglish, language)} />
+            <MathText text={activeGlossary.plainEnglish} />
           </span>
         </div>
       )}
 
       {tab === 'notes' && (
         <div className="space-y-1.5 pt-0.5">
-          <div className="flex items-center justify-between gap-2 text-[10px] text-[#737373]">
-            <span>{pickText(UI_TEXT.notesSaved, language)}</span>
+          <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#8a8a8a]">
+            <span>{UI_TEXT.notesSaved}</span>
             <button
               type="button"
               onClick={() => setPreviewNotes((p) => !p)}
-              className="h-5 px-2 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[#d4d4d4] hover:text-white cursor-pointer"
+              className="h-6.5 px-2.5 rounded border border-[#242424] bg-[#0a0a0a] inline-flex items-center gap-1 text-[#d4d4d4] hover:text-white cursor-pointer"
             >
-              <Eye className="w-2.5 h-2.5" />
-              <span>
-                {pickText(previewNotes ? UI_TEXT.writeLabel : UI_TEXT.previewLabel, language)}
-              </span>
+              <Eye className="w-3 h-3" />
+              <span>{previewNotes ? UI_TEXT.writeLabel : UI_TEXT.previewLabel}</span>
             </button>
           </div>
           {previewNotes ? (
-            <div className="min-h-[54px] max-h-[120px] overflow-y-auto px-2.5 py-1.5 rounded border border-[#1f1f1f] bg-[#040404] text-[12px] text-[#e5e5e5] leading-relaxed">
+            <div className="min-h-[54px] max-h-[120px] overflow-y-auto px-3 py-2 rounded border border-[#1f1f1f] bg-[#040404] text-[13px] text-[#e5e5e5] leading-relaxed">
               {(studyNotes[module.id] ?? '').trim()
                 ? renderNotesWithLatex(studyNotes[module.id])
-                : <span className="text-[#666666]">{pickText(UI_TEXT.notesPlaceholder, language)}</span>}
+                : <span className="text-[#8a8a8a]">{UI_TEXT.notesPlaceholder}</span>}
             </div>
           ) : (
             <textarea
               rows={2}
               value={studyNotes[module.id] ?? ''}
               onChange={(e) => setStudyNote(module.id, e.target.value)}
-              placeholder={pickText(UI_TEXT.notesPlaceholder, language)}
-              className="w-full px-2.5 py-1.5 rounded border border-[#242424] bg-[#040404] text-[12px] text-white placeholder:text-[#666666] outline-none focus:border-[#9a72ac] resize-y"
+              placeholder={UI_TEXT.notesPlaceholder}
+              className="w-full px-3 py-2 rounded border border-[#242424] bg-[#040404] text-[13px] text-white placeholder:text-[#8a8a8a] outline-none focus:border-white resize-y"
             />
           )}
         </div>

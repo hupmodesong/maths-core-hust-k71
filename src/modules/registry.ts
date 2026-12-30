@@ -49,6 +49,16 @@ import { GaussianRrefModule } from './linear-core/GaussianRrefModule'
 import { DeterminantsCramerModule } from './linear-core/DeterminantsCramerModule'
 import { SvdGeometryModule } from './linear-core/SvdGeometryModule'
 import { ComplexNumbersModule } from './linear-core/ComplexNumbersModule'
+import { SetsMappingsBijectionsModule } from './linear-core/SetsMappingsBijectionsModule'
+import { VectorSpacesSubspacesModule } from './linear-core/VectorSpacesSubspacesModule'
+import { EuclideanInnerProductModule } from './linear-core/EuclideanInnerProductModule'
+import { OrthogonalProjectionComplementModule } from './linear-core/OrthogonalProjectionComplementModule'
+import { SpectralOrthogonalDiagModule } from './linear-core/SpectralOrthogonalDiagModule'
+import { BilinearFormsInertiaModule } from './linear-core/BilinearFormsInertiaModule'
+import { DualSpaceAnnihilatorModule } from './linear-core/DualSpaceAnnihilatorModule'
+import { MatrixNormsConditioningModule } from './linear-core/MatrixNormsConditioningModule'
+import { OrthogonalGroupRotationsModule } from './linear-core/OrthogonalGroupRotationsModule'
+import { LuCholeskyDecompModule } from './linear-core/LuCholeskyDecompModule'
 
 import { MultivariableLimitsModule } from './calculus2-core/MultivariableLimitsModule'
 import { PartialDerivatives3DModule } from './calculus2-core/PartialDerivatives3DModule'
@@ -93,13 +103,12 @@ const withSection = (mod: MathModuleContract, section: string): MathModuleContra
 })
 
 export const ALL_MODULES: MathModuleContract[] = [
-  // Semester 1 — Calculus I (MI1111E): Single-Variable (17) + Multivariable & Partial Calculus (7)
+  // Semester 1 — Calculus I (MI1111E): Single-Variable (16) + Multivariable & Partial Calculus (7)
   ...[
     SequencesCauchyModule,
     LimitsEpsilonDeltaModule,
     DerivativeGeometryModule,
     LeibnizHigherDerivativesModule,
-    ImplicitFunctionTheoremModule,
     LHopitalModule,
     InfinitesimalsLimitsModule,
     MvtCurveSketchingModule,
@@ -119,26 +128,48 @@ export const ALL_MODULES: MathModuleContract[] = [
     PartialDerivatives3DModule,
     HigherOrderPartialsModule,
     ChainRuleImplicitModule,
-    GradientTangentPlaneModule,
+    ImplicitFunctionTheoremModule,
     HessianExtremaModule,
     LagrangeMultipliersModule,
   ].map((m) => withSection(m, 'Multivariable & Partial Calculus')),
 
-  // Semester 1 — Linear Algebra (MI1141E): 12 modules
-  ComplexNumbersModule,
-  GaussianRrefModule,
-  DeterminantsCramerModule,
-  SpanDotDualityModule,
-  LinearTransformModule,
-  CrossProduct3DModule,
-  ChangeOfBasisModule,
-  GramSchmidtModule,
-  SubspacesLeastSquaresModule,
-  EigenQuadraticModule,
-  JordanCayleyHamiltonModule,
-  SvdGeometryModule,
+  // Semester 1 — Linear Algebra (MI1141E): 19 modules strictly matching Ch. 1–5 syllabus
+  ...[
+    SetsMappingsBijectionsModule,
+    ComplexNumbersModule,
+  ].map((m) => withSection(m, 'Ch. 1 · Logic, Sets, Mappings & Complex')),
 
-  // Semester 2 — Calculus II (MI1121E): 9 modules (Multiple Integrals & Vector Calculus)
+  ...[
+    GaussianRrefModule,
+    DeterminantsCramerModule,
+  ].map((m) => withSection(m, 'Ch. 2 · Matrices, Determinants & Systems')),
+
+  ...[
+    VectorSpacesSubspacesModule,
+    SpanDotDualityModule,
+    ChangeOfBasisModule,
+    CrossProduct3DModule,
+  ].map((m) => withSection(m, 'Ch. 3 · Vector Spaces & Coordinates')),
+
+  ...[
+    LinearTransformModule,
+    EigenQuadraticModule,
+    JordanCayleyHamiltonModule,
+  ].map((m) => withSection(m, 'Ch. 4 · Linear Maps & Eigenvalues')),
+
+  ...[
+    EuclideanInnerProductModule,
+    OrthogonalProjectionComplementModule,
+    GramSchmidtModule,
+    OrthogonalGroupRotationsModule,
+    SubspacesLeastSquaresModule,
+    SpectralOrthogonalDiagModule,
+    BilinearFormsInertiaModule,
+    SvdGeometryModule,
+  ].map((m) => withSection(m, 'Ch. 5 · Euclidean Spaces, Orthogonality & Quadratic Forms')),
+
+  // Semester 2 — Calculus II (MI1121E): 9 modules (Gradient, Multiple Integrals & Vector Calculus)
+  GradientTangentPlaneModule,
   MultivariableJacobianModule,
   MultipleIntegralsModule,
   TripleIntegralsModule,
@@ -147,7 +178,6 @@ export const ALL_MODULES: MathModuleContract[] = [
   PotentialCurlDivModule,
   SurfaceIntegralsFluxModule,
   VectorCalculusTheoremsModule,
-  BanachFixedPointModule,
 
   // Semester 2 — Calculus III (MI1131E): 9 modules
   SeriesConvergenceModule,
@@ -180,12 +210,16 @@ export const ALL_MODULES: MathModuleContract[] = [
   AbstractAlgebraModule,
   ...chaptersFor('MI2150E'),
 
-  // Semester 4 — Numerical Analysis (MI3041E): 3 modules
+  // Semester 4 — Numerical Analysis (MI3041E): 5 modules
   NumericalAnalysisModule,
+  MatrixNormsConditioningModule,
+  LuCholeskyDecompModule,
   ...chaptersFor('MI3041E'),
 
-  // Semester 5 — Functional Analysis (MI2060E): 3 modules
+  // Semester 5 — Functional Analysis (MI2060E): 5 modules
   FunctionalAnalysisModule,
+  BanachFixedPointModule,
+  DualSpaceAnnihilatorModule,
   ...chaptersFor('MI2060E'),
 
   // Semester 5 — Numerical Methods (MI3042E): 3 modules

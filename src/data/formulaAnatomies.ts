@@ -53,7 +53,7 @@ export const FORMULA_ANATOMIES: Record<string, FormulaAnatomySpec> = {
       { id: 'sd-th', latex: '\\theta', color: 'green', label: 'Angle', meaning: 'Zero dot product means the vectors are orthogonal (90°).' },
     ],
   },
-  'linear-transform': {
+  'lin-transform': {
     title: 'Matrix as Linear Transformation',
     fullLatex:
       '\\textcolor{#83C167}{A}\\mathbf{x} = x_1\\,\\textcolor{#58C4DD}{\\mathbf{a}_1} + x_2\\,\\textcolor{#F4D03F}{\\mathbf{a}_2}',

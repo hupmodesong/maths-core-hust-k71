@@ -15,6 +15,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
 
 type PathKind = 'line' | 'parabola' | 'polar'
 
@@ -108,13 +109,13 @@ const MultivarLimitsCanvas: React.FC = () => {
             color: isDiffMode || !info.limitExists ? '#FC6255' : '#83C167',
           }}
         >
-          {isDiffMode ? 'f_x=f_y=0, NOT diff.' : info.limitExists ? 'Limit = 0 (exists)' : 'Limit DNE'}
+          {isDiffMode ? <MathText text="f_x = f_y = 0, not differentiable" /> : info.limitExists ? 'Limit = 0 (exists)' : 'Limit DNE'}
         </span>
       </div>
 
       {/* Split 3D Surface + 2D Approach Plot */}
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] min-h-[260px]">
-        <div className="min-h-[280px] border-b xl:border-b-0 xl:border-r" style={{ borderColor: '#1f1f1f' }}>
+        <div className="min-h-[280px] flex flex-col border-b xl:border-b-0 xl:border-r" style={{ borderColor: '#1f1f1f' }}>
           <InteractiveSpace3D
             cameraPosition={[4.6, 3.2, 4.6]}
             hudItems={[
@@ -131,9 +132,9 @@ const MultivarLimitsCanvas: React.FC = () => {
               <>
                 <Line points={axisX3D} color="#58C4DD" lineWidth={2.5} />
                 <Line points={axisY3D} color="#83C167" lineWidth={2.5} />
-                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} renderOrder={1}>
                   <planeGeometry args={[4.2, 4.2]} />
-                  <meshBasicMaterial color="#58C4DD" transparent opacity={0.14} side={2} />
+                  <meshBasicMaterial color="#58C4DD" transparent opacity={0.14} side={2} depthWrite={false} />
                 </mesh>
               </>
             )}
@@ -144,7 +145,7 @@ const MultivarLimitsCanvas: React.FC = () => {
           </InteractiveSpace3D>
         </div>
 
-        <div className="min-h-[240px]">
+        <div className="min-h-[240px] flex flex-col">
           <PlotCanvas2D
             initialScale={82}
             legendItems={[
@@ -304,12 +305,12 @@ export const MultivariableLimitsModule: MathModuleContract = {
   beginnerSummary:
     'A 2D limit exists only when every path into (0,0) converges to the same value—straight lines alone can miss parabolic traps. Even when continuous with f_x = f_y = 0, a surface can fail differentiability if no tangent plane hugs diagonal directions.',
   formulaAnatomy: {
-    title: 'Multivariable Limit & Differentiability',
+    title: 'Multivariable Limit & Polar Squeeze',
     fullLatex:
-      '\\lim_{\\textcolor{#F4D03F}{(x,y)\\to(0,0)}} f(x,y) = L \\iff \\lim_{\\textcolor{#5CD0B3}{r\\to 0}} \\sup_{\\theta} |f(r\\cos\\theta, r\\sin\\theta) - L| = 0',
+      '\\lim_{\\textcolor{#F4D03F}{(x,y)\\to(0,0)}} f(x,y) = L \\Longleftarrow |f(r\\cos\\theta, r\\sin\\theta) - L| \\le \\textcolor{#5CD0B3}{g(r)} \\xrightarrow{r\\to 0} 0',
     terms: [
       { id: 'mvl-path', latex: '(x,y)\\to(0,0)', color: 'yellow', label: 'All Paths', meaning: 'Every line, parabola, and curve approaching (0,0) must agree.' },
-      { id: 'mvl-r', latex: 'r\\to 0', color: 'teal', label: 'Uniform Polar Limit', meaning: 'Bounding |f(r,θ)−L| ≤ g(r) → 0 proves existence across all angles θ.' },
+      { id: 'mvl-r', latex: 'g(r)', color: 'teal', label: 'Radial Bound', meaning: 'An upper bound depending only on distance r (independent of θ) that squeezes to 0 as r → 0.' },
     ],
   },
   workedDerivations: [
@@ -335,7 +336,7 @@ export const MultivariableLimitsModule: MathModuleContract = {
   ],
   glossary: [
     { term: 'Path Test', plainEnglish: 'Two paths giving different limits disprove existence.' },
-    { term: 'Differentiability', symbol: 'f(\\mathbf{x}+\\mathbf{h}) = f(\\mathbf{x}) + \\nabla f\\cdot\\mathbf{h} + o(\\|\\mathbf{h}\\|)', plainEnglish: 'Stronger than having partial derivatives.' },
+    { term: 'Differentiability', symbol: '\\Delta f = f_x\\,\\Delta x + f_y\\,\\Delta y + o(\\sqrt{\\Delta x^2 + \\Delta y^2})', plainEnglish: 'Stronger than having partial derivatives.' },
   ],
   theoryLatex: [
     'f \\text{ differentiable} \\implies f \\text{ continuous and } f_x, f_y \\text{ exist}',

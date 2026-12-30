@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { dotProduct } from '../../math/linearAlgebra'
@@ -8,6 +8,7 @@ import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawCanvasTag, drawRightAngleMarker } from '../../components/primitives/canvasAnnotations'
 import { drawMathCanvasText } from '../../components/primitives/canvasMathFont'
+import { prefersReducedMotion } from '../../utils/tween'
 
 interface SpanDotState {
   mode: 'span' | 'dot'
@@ -60,6 +61,48 @@ export const useSdStore = create<
 
 const SpanDotCanvas: React.FC = () => {
   const st = useSdStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const phaseRef = useRef(0)
+  const trailRef = useRef<[number, number][]>([])
+
+  useEffect(() => {
+    trailRef.current = []
+  }, [st.mode, st.v1x, st.v1y, st.v2x, st.v2y])
+
+  useEffect(() => {
+    if (!playing) return
+    if (prefersReducedMotion()) {
+      setPlaying(false)
+      return
+    }
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      phaseRef.current += dt * 1.1 * speed
+      const p = phaseRef.current
+      const cur = useSdStore.getState()
+      if (cur.mode === 'span') {
+        const nc1 = Number((1.65 * Math.sin(p * 1.1)).toFixed(2))
+        const nc2 = Number((1.55 * Math.cos(p * 0.7)).toFixed(2))
+        cur.setVal('c1', nc1)
+        cur.setVal('c2', nc2)
+        trailRef.current.push([nc1 * cur.v1x + nc2 * cur.v2x, nc1 * cur.v1y + nc2 * cur.v2y])
+        if (trailRef.current.length > 90) trailRef.current.shift()
+      } else {
+        const r = Math.max(0.8, Math.hypot(cur.v2x, cur.v2y))
+        const ang = p * 0.85
+        cur.setVal('v2x', Number((r * Math.cos(ang)).toFixed(2)))
+        cur.setVal('v2y', Number((r * Math.sin(ang)).toFixed(2)))
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
+
   const v1 = [st.v1x, st.v1y]
   const v2 = [st.v2x, st.v2y]
   const dot = dotProduct(v1, v2)
@@ -78,6 +121,13 @@ const SpanDotCanvas: React.FC = () => {
   return (
     <PlotCanvas2D
       initialScale={68}
+      animation={{
+        playing,
+        onToggle: () => setPlaying((p) => !p),
+        speed,
+        onCycleSpeed: () => setSpeed((v) => (v === 0.5 ? 1 : v === 1 ? 2 : 0.5)),
+        label: st.mode === 'span' ? 'Sweep Span' : 'Rotate v',
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={bannerTex}
@@ -178,6 +228,23 @@ const SpanDotCanvas: React.FC = () => {
             ctx.stroke()
           }
 
+          // Fading amber Lissajous trail of reachable combinations
+          if (trailRef.current.length > 1) {
+            ctx.save()
+            for (let i = 1; i < trailRef.current.length; i++) {
+              const alpha = (i / trailRef.current.length) * 0.65
+              const [px0, py0] = toScreen(trailRef.current[i - 1][0], trailRef.current[i - 1][1])
+              const [px1, py1] = toScreen(trailRef.current[i][0], trailRef.current[i][1])
+              ctx.strokeStyle = `rgba(244, 208, 63, ${alpha})`
+              ctx.lineWidth = 2
+              ctx.beginPath()
+              ctx.moveTo(px0, py0)
+              ctx.lineTo(px1, py1)
+              ctx.stroke()
+            }
+            ctx.restore()
+          }
+
           arrow(0, 0, st.c1 * st.v1x, st.c1 * st.v1y, theme.sky, 2.2, true)
           arrow(st.c1 * st.v1x, st.c1 * st.v1y, combo[0], combo[1], theme.emerald, 2.2, true)
           arrow(0, 0, st.v1x, st.v1y, theme.sky, 2.8)
@@ -262,6 +329,19 @@ const SpanDotCanvas: React.FC = () => {
             }
           }
 
+          // Flash emerald 90° halo when u · v ≈ 0
+          if (Math.abs(dot) < 0.12) {
+            const [oxH, oyH] = toScreen(0, 0)
+            ctx.save()
+            ctx.strokeStyle = '#83C167'
+            ctx.lineWidth = 2.6
+            ctx.beginPath()
+            ctx.arc(oxH, oyH, 18, 0, Math.PI * 2)
+            ctx.stroke()
+            ctx.restore()
+            drawCanvasTag(ctx, oxH + 18, oyH - 20, 'u ⊥ v (90°)', theme.bg, '#83C167', '#83C167')
+          }
+
           arrow(0, 0, px, py, theme.amber, 3)
         }
         arrow(0, 0, st.v1x, st.v1y, theme.sky, 2.8)
@@ -324,7 +404,6 @@ export const SpanDotDualityModule: MathModuleContract = {
   id: 'span-dot-duality',
   courseCode: 'MI1141E',
   title: 'Span, Linear Combinations & Dot Product Duality',
-  subtitleVi: 'Tổ hợp tuyến tính, Không gian sinh & Tích vô hướng',
   beginnerSummary:
     'In 3Blue1Brown’s first two chapters: Span is every point you can reach by sliding scalars c₁ and c₂ along two vectors. The Dot Product measures alignment by projecting v orthogonally onto u’s number line — turning a 2D vector into a 1D linear functional!',
   guidedSteps: [

@@ -9,7 +9,7 @@ export interface ParsedHashRoute {
 
 export function parseLocationHash(hash: string): ParsedHashRoute | null {
   const cleaned = hash.trim().replace(/^#\/?/, '').trim()
-  if (!cleaned) return null
+  if (!cleaned) return { viewMode: 'overview' }
 
   const lower = cleaned.toLowerCase()
   if (lower === 'overview' || lower === 'home') return { viewMode: 'overview' }

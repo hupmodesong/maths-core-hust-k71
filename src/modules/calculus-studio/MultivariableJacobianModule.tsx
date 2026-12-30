@@ -298,7 +298,6 @@ export const MultivariableJacobianModule: MathModuleContract = {
   id: 'multivariable-jacobian',
   courseCode: 'MI1121E',
   title: 'Jacobian Matrix & Area Distortion (|det J|)',
-  subtitleVi: 'Ma trận Jacobi & Đổi biến tích phân bội',
   beginnerSummary:
     'Under any smooth coordinate transformation (x(u,v), y(u,v)), the local Jacobian matrix J acts as the best linear approximation, stretching an infinitesimal grid square by the exact area factor |det J|.',
   guidedSteps: [

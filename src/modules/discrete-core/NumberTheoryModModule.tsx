@@ -64,7 +64,7 @@ const NumberTheoryCanvas: React.FC = () => {
       </div>
 
       <div className="max-w-lg w-full mx-auto space-y-1.5">
-        <div className="font-mono-num text-[10px] text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a]">
           Euclidean Division Trace
         </div>
         {res.steps.map((s, idx) => (
@@ -75,7 +75,7 @@ const NumberTheoryCanvas: React.FC = () => {
           >
             <span className="text-[#737373]">Step {idx + 1}</span>
             <span className="text-white">
-              {s.a} = <span className="text-[#58C4DD]">{s.q}</span>·{s.b} +{' '}
+              {s.a} = <span className="text-[#8a8a8a]">{s.q}</span>·{s.b} +{' '}
               <span className={s.r === 0 ? 'text-[#83C167]' : 'text-[#F4D03F]'}>{s.r}</span>
             </span>
           </div>

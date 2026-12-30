@@ -5,6 +5,7 @@ import { buildGroup } from '../../math/discreteAlgebra'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
+import { MathText } from '../../components/common/MathText'
 import { drawCanvasTag } from '../../components/primitives/canvasAnnotations'
 
 interface AlgState {
@@ -193,7 +194,7 @@ const AlgControls: React.FC = () => {
                 : { color: 'var(--fg-secondary)' }
             }
           >
-            {k === 'Z' ? 'Cyclic Z_n' : 'Dihedral D_n'}
+            {k === 'Z' ? <MathText text="Cyclic Z_n" /> : <MathText text="Dihedral D_n" />}
           </button>
         ))}
       </div>
@@ -260,7 +261,6 @@ export const AbstractAlgebraModule: MathModuleContract = {
   id: 'abstract-groups',
   courseCode: 'MI2150E',
   title: 'Symmetry Groups (Z_n & D_n) and Cayley Tables',
-  subtitleVi: 'Nhóm đối xứng & Bảng Cayley',
   beginnerSummary:
     'A Group is the mathematics of symmetries — moves like rotating or flipping a polygon that leave its shape unchanged. Watching vertex 1 move shows immediately why rotation+flip does NOT equal flip+rotation in D₃!',
   guidedSteps: [

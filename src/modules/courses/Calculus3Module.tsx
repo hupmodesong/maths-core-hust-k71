@@ -249,7 +249,6 @@ export const Calculus3Module: MathModuleContract = {
   id: 'calculus-3-series',
   courseCode: 'MI1131E',
   title: 'Taylor & Fourier Series Convergence',
-  subtitleVi: 'Chuỗi Taylor, Chuỗi Fourier & Hiện tượng Gibbs',
   beginnerSummary:
     'Infinite series build complex waves or functions by stacking simple polynomials (Taylor) or sine waves (Fourier). Watch how adding more terms locks onto smooth curves, yet struggles near sudden jumps or poles!',
   guidedSteps: [

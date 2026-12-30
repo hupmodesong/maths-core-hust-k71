@@ -28,13 +28,12 @@ export function getCourseCodeForModule(moduleId: string): string | null {
 export function getExamCoursesWithProblems(): Array<{
   code: string
   name: string
-  subtitleVi?: string
   count: number
 }> {
   return HUST_K71_COURSES.map((c) => {
     const modIds = new Set(getModulesForCourse(c.code).map((m) => m.id))
     const count = ALL_PRACTICE_PROBLEMS.filter((p) => modIds.has(p.moduleId)).length
-    return { code: c.code, name: c.name, subtitleVi: c.subtitleVi, count }
+    return { code: c.code, name: c.name, count }
   }).filter((entry) => entry.count > 0)
 }
 

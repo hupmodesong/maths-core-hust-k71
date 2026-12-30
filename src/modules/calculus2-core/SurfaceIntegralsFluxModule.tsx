@@ -116,7 +116,7 @@ const SurfaceIntegralsControls: React.FC = () => {
       <ScrubbableNumberInput label="Dome height h" value={heightScale} min={0.2} max={2.6} step={0.1} onChange={(v) => { setPlaying(false); setField({ heightScale: v }) }} />
       <ScrubbableNumberInput label="Upward flow Fz" value={flowVz} min={-2.0} max={2.5} step={0.1} onChange={(v) => { setPlaying(false); setField({ flowVz: v }) }} />
       <p className="text-[11.5px] text-[#888888] leading-relaxed">
-        Notice that raising the dome height h tilts the yellow normals <strong className="text-[#F4D03F]">n</strong>, yet the total upward flux of the vertical field <strong className="text-[#58C4DD]">F = (0, 0, F<sub>z</sub>)</strong> stays strictly <strong className="text-white">πR²F<sub>z</sub></strong>!
+        Notice that raising the dome height h tilts the yellow normals <strong className="text-[#F4D03F]">n</strong>, yet the total upward flux of the vertical field <strong className="text-[#8a8a8a]">F = (0, 0, F<sub>z</sub>)</strong> stays strictly <strong className="text-white">πR²F<sub>z</sub></strong>!
       </p>
     </div>
   )

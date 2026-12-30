@@ -213,7 +213,6 @@ export const ModelingSimModule: MathModuleContract = {
   id: 'modeling-dynamics',
   courseCode: 'MI3562E',
   title: 'Nonlinear Dynamical Simulation (Lotka-Volterra & SIR)',
-  subtitleVi: 'Mô hình hóa & Hệ động lực phi tuyến',
   beginnerSummary:
     'Coupled differential equations describe populations pushing and pulling on each other. Watch closed predator-prey orbits in Lotka-Volterra, or see how crossing R₀ = β/γ = 1 flips an epidemic from collapse to outbreak!',
   guidedSteps: [

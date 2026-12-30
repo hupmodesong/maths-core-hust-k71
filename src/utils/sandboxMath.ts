@@ -3,6 +3,7 @@ import { compile } from 'mathjs'
 export function normalizeSandboxExpr(raw: string): string {
   return raw
     .trim()
+    .replace(/\bln\s*\(/g, 'log(')
     .replace(/π/g, 'pi')
     .replace(/√/g, 'sqrt')
     .replace(/θ/g, 'theta')
@@ -26,7 +27,7 @@ export function compileSandboxExpr1D(
       if (typeof testVal === 'object' && testVal !== null && 're' in testVal) {
         // Allow complex evaluation returning NaN when non-real
       } else {
-        return { ok: false, error: 'Expression must return a number' }
+        return { ok: false, error: 'Expression must evaluate to a real number' }
       }
     }
     const fn = (v: number): number => {
@@ -56,7 +57,10 @@ export function compileSandboxExpr2D(
   if (!cleaned) return { ok: false, error: 'Empty expression' }
   try {
     const compiled = compile(cleaned)
-    compiled.evaluate({ x: 0.7, y: 0.5 })
+    const testVal = compiled.evaluate({ x: 0.7, y: 0.5 })
+    if (typeof testVal !== 'number' && typeof testVal !== 'bigint') {
+      return { ok: false, error: 'Expression must evaluate to a real number' }
+    }
     const fn = (x: number, y: number): number => {
       try {
         const res = compiled.evaluate({ x, y })

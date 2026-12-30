@@ -290,7 +290,6 @@ export const FundamentalTheoremModule: MathModuleContract = {
   id: 'fundamental-theorem',
   courseCode: 'MI1111E',
   title: 'Fundamental Theorem of Calculus (A\'(x) = f(x))',
-  subtitleVi: 'Định lý cơ bản của Giải tích',
   beginnerSummary:
     'Differentiation and integration are exact inverses: the instantaneous rate at which accumulated area A(x) = ∫_a^x f(t) dt grows at any point x equals the exact height f(x) of the boundary strip.',
   guidedSteps: [

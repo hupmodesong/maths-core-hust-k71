@@ -25,11 +25,14 @@ export const EigenQuadraticCanvas: React.FC = () => {
   const a = qf.symmetricMatrix[0][0]
   const b = qf.symmetricMatrix[0][1]
   const c = qf.symmetricMatrix[1][1]
-  const uVec: [number, number] = [1.6 * Math.cos(thetaU), 1.6 * Math.sin(thetaU)]
-  const vVec: [number, number] = [1.6 * Math.cos(thetaV), 1.6 * Math.sin(thetaV)]
+  // Compute B(u, v) on unit vectors (matching EigenQuadraticControls), draw arrows scaled to 1.6
+  const uUnit: [number, number] = [Math.cos(thetaU), Math.sin(thetaU)]
+  const vUnit: [number, number] = [Math.cos(thetaV), Math.sin(thetaV)]
+  const uVec: [number, number] = [1.6 * uUnit[0], 1.6 * uUnit[1]]
+  const vVec: [number, number] = [1.6 * vUnit[0], 1.6 * vUnit[1]]
   const bilVal =
-    uVec[0] * (matrix[0][0] * vVec[0] + matrix[0][1] * vVec[1]) +
-    uVec[1] * (matrix[1][0] * vVec[0] + matrix[1][1] * vVec[1])
+    uUnit[0] * (matrix[0][0] * vUnit[0] + matrix[0][1] * vUnit[1]) +
+    uUnit[1] * (matrix[1][0] * vUnit[0] + matrix[1][1] * vUnit[1])
 
   const evalHeight = useCallback(
     (x: number, y: number) => 0.35 * (a * x * x + 2 * b * x * y + c * y * y),
@@ -124,15 +127,17 @@ export const EigenQuadraticCanvas: React.FC = () => {
     drawAxis(qf.v1, `v₁ (${fmtNum(qf.lambda1, 2)})`, theme.amber)
     drawAxis(qf.v2, `v₂ (${fmtNum(qf.lambda2, 2)})`, theme.emerald)
 
-    // Show A acting on sample vectors: eigenvectors stay on their lines, off-axis vectors turn!
-    const [ox0, oy0] = toScreen(0, 0)
-    const testProbe: [number, number] = [1.2, 0.35]
-    const testOut = matVecMul(matrix, testProbe)
-    const [px, py] = toScreen(testProbe[0], testProbe[1])
-    const [ax, ay] = toScreen(testOut[0], testOut[1])
-    drawArrow2D(ctx, ox0, oy0, px, py, theme.muted, 1.6, true)
-    drawArrow2D(ctx, px, py, ax, ay, theme.rose, 1.8, true)
-    drawArrow2D(ctx, ox0, oy0, ax, ay, theme.fg, 2)
+    // Show A acting on a sample vector in non-bilinear modes
+    if (viewMode !== 'bilinear') {
+      const [ox0, oy0] = toScreen(0, 0)
+      const testProbe: [number, number] = [1.2, 0.35]
+      const testOut = matVecMul(matrix, testProbe)
+      const [px, py] = toScreen(testProbe[0], testProbe[1])
+      const [ax, ay] = toScreen(testOut[0], testOut[1])
+      drawArrow2D(ctx, ox0, oy0, px, py, theme.muted, 1.6, true)
+      drawArrow2D(ctx, px, py, ax, ay, theme.rose, 1.8, true)
+      drawArrow2D(ctx, ox0, oy0, ax, ay, theme.fg, 2)
+    }
   }
 
   return (
@@ -165,7 +170,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
       <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
         {(viewMode === 'split' || viewMode === '3d') && (
           <div
-            className={`flex-1 min-h-[240px] ${viewMode === 'split' ? 'border-b md:border-b-0 md:border-r' : ''}`}
+            className={`flex-1 min-h-[240px] flex flex-col ${viewMode === 'split' ? 'border-b md:border-b-0 md:border-r' : ''}`}
             style={{ borderColor: 'var(--border-grid)' }}
           >
             <InteractiveSpace3D
@@ -177,7 +182,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
               }
               hudItems={viewMode === '3d' ? hudItems : undefined}
             >
-              <MonochromeSurfaceMesh evalHeight={evalHeight} range={2.8} segments={42} />
+              <MonochromeSurfaceMesh evalHeight={evalHeight} range={2.8} segments={42} showGroundProjection={false} />
               <Line
                 points={[[-qf.v1[0] * 3, 0.03, qf.v1[1] * 3], [qf.v1[0] * 3, 0.03, -qf.v1[1] * 3]]}
                 color={amber}
@@ -188,7 +193,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
                 color={emerald}
                 lineWidth={2.5}
               />
-              <Html position={[qf.v1[0] * 2.2, 0.25, -qf.v1[1] * 2.2]} center>
+              <Html position={[qf.v1[0] * 2.2, 0.25, -qf.v1[1] * 2.2]} center zIndexRange={[10, 0]}>
                 <div
                   className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] pointer-events-none shadow-sm"
                   style={{
@@ -200,7 +205,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
                   v₁ (λ={fmtNum(qf.lambda1, 2)})
                 </div>
               </Html>
-              <Html position={[qf.v2[0] * 2.2, 0.25, -qf.v2[1] * 2.2]} center>
+              <Html position={[qf.v2[0] * 2.2, 0.25, -qf.v2[1] * 2.2]} center zIndexRange={[10, 0]}>
                 <div
                   className="px-1.5 py-0.5 rounded border font-mono-num text-[9px] pointer-events-none shadow-sm"
                   style={{
@@ -217,7 +222,7 @@ export const EigenQuadraticCanvas: React.FC = () => {
         )}
 
         {(viewMode === 'split' || viewMode === '2d' || viewMode === 'bilinear') && (
-          <div className="flex-1 min-h-[240px]">
+          <div className="flex-1 min-h-[240px] flex flex-col">
             <PlotCanvas2D
               topLeftBanner={
                 viewMode === 'bilinear'

@@ -205,7 +205,6 @@ export const ComplexAnalysisModule: MathModuleContract = {
   id: 'complex-conformal',
   courseCode: 'MI3080E',
   title: 'Holomorphic Functions & Conformal Mappings',
-  subtitleVi: 'Giải tích phức & Ánh xạ bảo giác',
   beginnerSummary:
     'Smooth complex functions f(z) bend straight grid lines into curves, yet amazingly preserve every 90° intersection angle wherever f\'(z) != 0! Only at critical points like z=0 (for z²) do angles double or form cusps.',
   guidedSteps: [

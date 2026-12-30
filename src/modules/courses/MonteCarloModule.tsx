@@ -152,7 +152,6 @@ export const MonteCarloModule: MathModuleContract = {
   id: 'monte-carlo-pi',
   courseCode: 'MI4752E',
   title: 'Monte Carlo Simulation & O(1/√N) Error Convergence',
-  subtitleVi: 'Mô phỏng Monte Carlo & Tốc độ hội tụ',
   beginnerSummary:
     'Throwing random darts at a square containing an inscribed circle lets us estimate π from the hit fraction. Notice how error shrinks slowly at O(1/√N) — which works in any high dimension!',
   guidedSteps: [

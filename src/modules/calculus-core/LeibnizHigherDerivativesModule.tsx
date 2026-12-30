@@ -7,7 +7,6 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { MathText } from '../../components/common/MathText'
-import { useAppStore } from '../../store/useAppStore'
 import { prefersReducedMotion } from '../../utils/tween'
 import {
   evalLeibnizMix,
@@ -164,7 +163,6 @@ function buildLevelFormulaLatex(
 }
 
 const ConstructionTree: React.FC = () => {
-  const language = useAppStore((s) => s.language)
   const {
     uId,
     vId,
@@ -211,26 +209,26 @@ const ConstructionTree: React.FC = () => {
       <div className="px-3.5 py-1.5 border-b border-[#141414] bg-[#040404] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9a9a9a] shrink-0">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
-            <span className="text-[#58C4DD] font-semibold">↙</span>
+            <span className="text-[#8a8a8a] font-semibold">↙</span>
             <KaTeXBlock math={'\\frac{d}{dx}\\,\\textcolor{#58C4DD}{u}'} throttleMs={0} />
-            <span className="text-[#737373] hidden sm:inline">
-              {language === 'vi' ? '(trái)' : '(left)'}
+            <span className="text-[#8a8a8a] hidden sm:inline">
+              (left)
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="text-[#F4D03F] font-semibold">↘</span>
             <KaTeXBlock math={'\\frac{d}{dx}\\,\\textcolor{#F4D03F}{v}'} throttleMs={0} />
-            <span className="text-[#737373] hidden sm:inline">
-              {language === 'vi' ? '(phải)' : '(right)'}
+            <span className="text-[#8a8a8a] hidden sm:inline">
+              (right)
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#83C167]" />
-            <span>{language === 'vi' ? 'Gộp nhánh → hệ số Pascal' : 'Merged paths → Pascal weight'}</span>
+            <span>Merged paths → Pascal weight</span>
           </span>
         </div>
-        <span className="font-mono-num text-[10px] text-[#737373]">
-          {language === 'vi' ? `Cấp ${activeLvl} / ${maxTreeLevel}` : `Level ${activeLvl} / ${maxTreeLevel}`}
+        <span className="font-mono-num text-[11px] text-[#8a8a8a]">
+          {`Level ${activeLvl} / ${maxTreeLevel}`}
           {n > 5 ? ` · (tree shows 0–5 of ${n})` : ''}
         </span>
       </div>
@@ -467,7 +465,6 @@ const ConstructionTree: React.FC = () => {
 }
 
 const LeibnizCanvas: React.FC = () => {
-  const language = useAppStore((s) => s.language)
   const {
     uId,
     vId,
@@ -545,25 +542,17 @@ const LeibnizCanvas: React.FC = () => {
   // Beat-by-beat live explanation caption
   const beatCaption = useMemo(() => {
     if (activeLvl === 0) {
-      return language === 'vi'
-        ? 'Bắt đầu với tích u · v. Bấm Phát hoặc Bước + để lấy đạo hàm từng lần một.'
-        : 'Start with the product u · v. Press Play or Step + to differentiate one level at a time.'
+      return 'Start with the product u · v. Press Play or Step + to differentiate one level at a time.'
     }
     if (activeLvl === 1) {
-      return language === 'vi'
-        ? 'Lần 1: đạo hàm tách u·v thành nhánh trái xanh (u′v) và nhánh phải vàng (uv′) — Quy tắc tích!'
-        : 'Split 1: d/dx splits u · v into the blue left branch (u′v) and gold right branch (uv′) — the Product Rule.'
+      return 'Split 1: d/dx splits u · v into the blue left branch (u′v) and gold right branch (uv′) — the Product Rule.'
     }
     const deadCount = levelMix ? levelMix.terms.filter((t) => !t.alive).length : 0
     if (deadCount > 0) {
-      return language === 'vi'
-        ? `Cấp ${activeLvl}: hai nhánh giữa gộp lại tạo hệ số Pascal, còn ${deadCount} hạng tử có u⁽ᵏ⁾ = 0 biến mất vì k > deg(u).`
-        : `Level ${activeLvl}: inner paths merge into Pascal weights, while ${deadCount} term${deadCount > 1 ? 's vanish' : ' vanishes'} because u⁽ᵏ⁾ = 0.`
+      return `Level ${activeLvl}: inner paths merge into Pascal weights, while ${deadCount} term${deadCount > 1 ? 's vanish' : ' vanishes'} because u⁽ᵏ⁾ = 0.`
     }
-    return language === 'vi'
-      ? `Cấp ${activeLvl}: mỗi hạng tử lại tách đôi; các nhánh gặp nhau tại cùng (k, n−k) cộng dồn tạo hệ số C(n,k).`
-      : `Level ${activeLvl}: every term splits again; paths colliding at the same (k, n−k) add up to form the binomial coefficient.`
-  }, [activeLvl, levelMix, language])
+    return `Level ${activeLvl}: every term splits again; paths colliding at the same (k, n−k) add up to form the binomial coefficient.`
+  }, [activeLvl, levelMix])
 
   const assembledLatex = useMemo(
     () =>
@@ -596,8 +585,8 @@ const LeibnizCanvas: React.FC = () => {
             <div className="flex items-center rounded border border-[#242424] bg-[#080808] p-0.5">
               {(
                 [
-                  ['construct', language === 'vi' ? 'Dựng công thức' : 'Formula Construction'],
-                  ['curves', language === 'vi' ? 'Đồ thị hàm' : 'Function Graph'],
+                  ['construct', 'Formula Construction'],
+                  ['curves', 'Function Graph'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -740,8 +729,8 @@ const LeibnizCanvas: React.FC = () => {
           )
         })}
         {aliveTerms.length > 0 && activeTermK === null && (
-          <span className="text-[10.5px] text-[#666666] ml-auto hidden sm:inline">
-            {language === 'vi' ? 'Rê chuột vào hạng tử để soi đường đi' : 'Hover a term to trace its paths'}
+          <span className="text-[11.5px] text-[#8a8a8a] ml-auto hidden sm:inline">
+            Hover a term to trace its paths
           </span>
         )}
       </div>
@@ -750,7 +739,6 @@ const LeibnizCanvas: React.FC = () => {
 }
 
 const LeibnizControls: React.FC = () => {
-  const language = useAppStore((s) => s.language)
   const {
     uId,
     vId,
@@ -781,9 +769,7 @@ const LeibnizControls: React.FC = () => {
         >
           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           <span>
-            {isPlaying
-              ? language === 'vi' ? 'Tạm dừng' : 'Pause'
-              : language === 'vi' ? 'Phát dựng công thức' : 'Play Construction'}
+            {isPlaying ? 'Pause' : 'Play Construction'}
           </span>
         </button>
 
@@ -792,18 +778,18 @@ const LeibnizControls: React.FC = () => {
             type="button"
             disabled={builtLevel <= 0}
             onClick={() => stepLevel(-1)}
-            className="h-7.5 px-2 rounded border border-[#262626] bg-[#080808] text-[11px] text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
+            className="h-8 px-2 rounded border border-[#262626] bg-[#080808] text-[12px] text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-            <span>{language === 'vi' ? 'Lùi' : 'Step'}</span>
+            <span>Step</span>
           </button>
           <button
             type="button"
             disabled={builtLevel >= maxTreeLevel}
             onClick={() => stepLevel(1)}
-            className="h-7.5 px-2 rounded border border-[#262626] bg-[#080808] text-[11px] text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
+            className="h-8 px-2 rounded border border-[#262626] bg-[#080808] text-[12px] text-[#d4d4d4] hover:text-white hover:bg-[#141414] disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-1 cursor-pointer"
           >
-            <span>{language === 'vi' ? 'Tiếp' : 'Step'}</span>
+            <span>Step</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
           <button
@@ -811,10 +797,10 @@ const LeibnizControls: React.FC = () => {
             onClick={() =>
               setField({ builtLevel: 0, animPhase: 'idle', phaseProgress: 1, isPlaying: false, activeTermK: null })
             }
-            title={language === 'vi' ? 'Đặt lại về u·v' : 'Reset to u·v'}
-            className="h-7.5 w-8 rounded border border-[#262626] bg-[#080808] text-[#a3a3a3] hover:text-white hover:bg-[#141414] flex items-center justify-center cursor-pointer"
+            title="Reset to u·v"
+            className="h-8 w-8 rounded border border-[#262626] bg-[#080808] text-[#a3a3a3] hover:text-white hover:bg-[#141414] flex items-center justify-center cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -824,10 +810,10 @@ const LeibnizControls: React.FC = () => {
         <button
           type="button"
           onClick={() => setField({ showConcrete: false })}
-          className="h-7 rounded-sm text-[11px] font-medium cursor-pointer transition-colors"
+          className="h-7.5 rounded-sm text-[12px] font-medium cursor-pointer transition-colors"
           style={{
             backgroundColor: !showConcrete ? '#1c1c1c' : 'transparent',
-            color: !showConcrete ? '#ffffff' : '#808080',
+            color: !showConcrete ? '#ffffff' : '#8a8a8a',
           }}
         >
           <KaTeXBlock math={'u,\\, v'} throttleMs={0} />
@@ -835,13 +821,13 @@ const LeibnizControls: React.FC = () => {
         <button
           type="button"
           onClick={() => setField({ showConcrete: true })}
-          className="h-7 rounded-sm text-[11px] font-medium cursor-pointer transition-colors"
+          className="h-7.5 rounded-sm text-[12px] font-medium cursor-pointer transition-colors"
           style={{
             backgroundColor: showConcrete ? '#1c1c1c' : 'transparent',
-            color: showConcrete ? '#ffffff' : '#808080',
+            color: showConcrete ? '#ffffff' : '#8a8a8a',
           }}
         >
-          {language === 'vi' ? 'Hàm cụ thể' : 'Substituted'}
+          Substituted
         </button>
       </div>
 
@@ -866,8 +852,8 @@ const LeibnizControls: React.FC = () => {
       />
 
       <div className="space-y-1.5 pt-2 border-t border-[#1a1a1a]">
-        <div className="text-[11px] text-[#58C4DD]">
-          <KaTeXBlock math={'u(x)'} throttleMs={0} /> · {language === 'vi' ? 'đa thức' : 'polynomial'}
+        <div className="text-[12px] text-[#8a8a8a]">
+          <KaTeXBlock math={'u(x)'} throttleMs={0} /> · polynomial
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {U_OPTIONS.map((o) => (
@@ -885,8 +871,8 @@ const LeibnizControls: React.FC = () => {
       </div>
 
       <div className="space-y-1.5 pt-2 border-t border-[#1a1a1a]">
-        <div className="text-[11px] text-[#F4D03F]">
-          <KaTeXBlock math={'v(x)'} throttleMs={0} /> · {language === 'vi' ? 'chu kỳ / log' : 'cyclic / log'}
+        <div className="text-[12px] text-[#F4D03F]">
+          <KaTeXBlock math={'v(x)'} throttleMs={0} /> · cyclic / log
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {V_OPTIONS.map((o) => (
@@ -904,7 +890,7 @@ const LeibnizControls: React.FC = () => {
       </div>
 
       {viewTab === 'curves' && (
-        <label className="flex items-center gap-2 text-[11.5px] text-[#a3a3a3] cursor-pointer pt-1">
+        <label className="flex items-center gap-2 text-[12px] text-[#a3a3a3] cursor-pointer pt-1">
           <input
             type="checkbox"
             checked={showFactors}
@@ -912,8 +898,7 @@ const LeibnizControls: React.FC = () => {
             className="accent-white"
           />
           <span>
-            {language === 'vi' ? 'Hiện nét đứt ' : 'Overlay dashed '}
-            <KaTeXBlock math={'u(x),\\, v(x)'} throttleMs={0} />
+            Overlay dashed <KaTeXBlock math={'u(x),\\, v(x)'} throttleMs={0} />
           </span>
         </label>
       )}

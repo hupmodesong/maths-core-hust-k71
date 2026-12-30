@@ -120,6 +120,8 @@ interface PlotCanvas2DProps {
   draw: (context: Plot2DRenderContext) => void
   initialScale?: number
   initialOffset?: [number, number]
+  /** Changing cameraKey resets manual pan/zoom so mode switches frame the new plot cleanly. */
+  cameraKey?: string | number
   showGrid?: boolean
   polarGrid?: boolean
   interactivePanZoom?: boolean
@@ -138,6 +140,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   draw,
   initialScale = 64,
   initialOffset = [0, 0],
+  cameraKey,
   showGrid = true,
   polarGrid = false,
   interactivePanZoom = true,
@@ -172,13 +175,25 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   const userAdjustedRef = useRef(false)
   const glideRafRef = useRef<number | null>(null)
   const initialMountedRef = useRef(false)
+  const prevCameraKeyRef = useRef<string | number | undefined>(cameraKey)
+  const prevInitRef = useRef<{ scale: number; ox: number; oy: number }>({
+    scale: initialScale,
+    ox: initialOffset[0],
+    oy: initialOffset[1],
+  })
+  const probeRafRef = useRef<number | null>(null)
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
+  const pinchRef = useRef<{ dist: number; scale: number; midX: number; midY: number } | null>(null)
   const dragRef = useRef<{
     down: boolean
+    pointerId: number | null
     handleId: string | null
+    downX: number
+    downY: number
     lastX: number
     lastY: number
     moved: boolean
-  }>({ down: false, handleId: null, lastX: 0, lastY: 0, moved: false })
+  }>({ down: false, pointerId: null, handleId: null, downX: 0, downY: 0, lastX: 0, lastY: 0, moved: false })
 
   const cancelGlide = useCallback(() => {
     if (glideRafRef.current !== null) {
@@ -230,8 +245,8 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.save()
-    ctx.scale(dpr, dpr)
 
     const {
       showGrid: curShowGrid,
@@ -322,7 +337,8 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
       ctx.fillStyle = theme.muted
       ctx.font = CANVAS_AXIS_FONT
-      const xLabelY = Math.max(14, Math.min(height - 16, oy + 12))
+      // Keep pinned axis labels clear of bottom legend/controls bar and top-right HUD
+      const xLabelY = Math.max(14, Math.min(height - 44, oy + 12))
       for (
         let x = Math.floor(wxMin / step) * step;
         x <= Math.ceil(wxMax / step) * step;
@@ -334,7 +350,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
         ctx.fillText(Number(x.toFixed(1)).toString(), sx + 3, xLabelY)
       }
 
-      const yLabelX = Math.max(6, Math.min(width - 32, ox + 5))
+      const yLabelX = Math.max(6, Math.min(width - 42, ox + 5))
       for (
         let y = Math.floor(wyMin / step) * step;
         y <= Math.ceil(wyMax / step) * step;
@@ -342,12 +358,13 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       ) {
         if (Math.abs(y) < 1e-6) continue
         const [, sy] = toScreen(0, y)
-        if (sy < 12 || sy > height - 10) continue
+        if (sy < 12 || sy > height - 42) continue
         ctx.fillText(Number(y.toFixed(1)).toString(), yLabelX, sy - 3)
       }
     }
 
     const hover = hoverStateRef.current
+    ctx.save()
     drawRef.current({
       ctx,
       width,
@@ -359,6 +376,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       toScreen,
       toWorld,
     })
+    ctx.restore()
 
     // Subtle live hover probe crosshair
     if (curProbe && hover && !dragRef.current.down && !curHoverHandle) {
@@ -380,7 +398,8 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       ctx.restore()
     }
 
-    // Crisp 3B1B draggable handles
+    // Crisp 3B1B draggable handles with simple pill collision avoidance
+    const placedPills: Array<{ x: number; y: number; w: number; h: number }> = []
     for (const h of curHandles) {
       if (!Number.isFinite(h.x) || !Number.isFinite(h.y)) continue
       const [hx, hy] = toScreen(h.x, h.y)
@@ -390,7 +409,6 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       const r = h.radius ?? (isHot ? 7.5 : 6)
 
       ctx.save()
-      // Soft halo ring
       ctx.fillStyle = hex
       ctx.globalAlpha = isHot ? 0.34 : 0.18
       ctx.beginPath()
@@ -398,7 +416,6 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       ctx.fill()
       ctx.globalAlpha = 1
 
-      // Inner crisp handle dot
       ctx.fillStyle = '#000000'
       ctx.strokeStyle = hex
       ctx.lineWidth = isHot ? 2.5 : 2
@@ -432,6 +449,17 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
         }
         lx = Math.max(4, Math.min(width - pillW - 4, lx))
         py = Math.max(4, Math.min(height - pillH - 4, py))
+
+        for (const p of placedPills) {
+          const overlapX = lx < p.x + p.w + 2 && lx + pillW + 2 > p.x
+          const overlapY = py < p.y + p.h + 2 && py + pillH + 2 > p.y
+          if (overlapX && overlapY) {
+            const candidateBelow = p.y + p.h + 3
+            py = candidateBelow + pillH < height - 4 ? candidateBelow : Math.max(4, p.y - pillH - 3)
+          }
+        }
+        placedPills.push({ x: lx, y: py, w: pillW, h: pillH })
+
         ctx.fillStyle = 'rgba(4, 4, 4, 0.92)'
         ctx.strokeStyle = isHot ? hex : `${hex}77`
         ctx.lineWidth = 1
@@ -452,7 +480,21 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     ctx.restore()
   }, [])
 
-  // Mount-only ResizeObserver & non-passive wheel zoom toward cursor
+  const syncHoverProbe = useCallback(() => {
+    const hover = hoverStateRef.current
+    const canvas = canvasRef.current
+    if (!hover || !canvas || !propsRef.current.enableHoverProbe) return
+    const rect = canvas.getBoundingClientRect()
+    const cam = camRef.current
+    const wx = (hover.sx - rect.width / 2) / cam.scale + cam.offsetX
+    const wy = -(hover.sy - rect.height / 2) / cam.scale + cam.offsetY
+    hover.wx = wx
+    hover.wy = wy
+    const extra = propsRef.current.probeReadout?.(wx, wy) ?? null
+    setProbeSnapshot({ wx, wy, lines: extra })
+  }, [])
+
+  // Mount-only ResizeObserver, DPR change watcher & non-passive wheel zoom toward cursor
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -460,6 +502,18 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
     renderCanvas()
     const observer = new ResizeObserver(() => renderCanvas())
     observer.observe(canvas)
+
+    let dprQuery: MediaQueryList | null = null
+    const bindDpr = () => {
+      if (dprQuery) dprQuery.removeEventListener('change', onDprChange)
+      dprQuery = window.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`) ?? null
+      dprQuery?.addEventListener('change', onDprChange)
+    }
+    const onDprChange = () => {
+      renderCanvas()
+      bindDpr()
+    }
+    bindDpr()
 
     const onWheel = (e: WheelEvent) => {
       if (!propsRef.current.interactivePanZoom) return
@@ -481,16 +535,19 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       cam.scale = nextScale
       cam.offsetX = wxBefore - (sx - rect.width / 2) / nextScale
       cam.offsetY = wyBefore + (sy - rect.height / 2) / nextScale
+      syncHoverProbe()
       renderCanvas()
     }
 
     canvas.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       cancelGlide()
+      if (probeRafRef.current !== null) cancelAnimationFrame(probeRafRef.current)
       observer.disconnect()
+      dprQuery?.removeEventListener('change', onDprChange)
       canvas.removeEventListener('wheel', onWheel)
     }
-  }, [renderCanvas, cancelGlide])
+  }, [renderCanvas, cancelGlide, syncHoverProbe])
 
   const glideCameraTo = useCallback(
     (targetOffsetX: number, targetOffsetY: number, targetScale: number, durationMs = 280) => {
@@ -540,11 +597,25 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   useEffect(() => {
     if (!initialMountedRef.current) {
       initialMountedRef.current = true
+      prevCameraKeyRef.current = cameraKey
+      prevInitRef.current = { scale: initialScale, ox: initOx, oy: initOy }
       return
     }
-    if (userAdjustedRef.current) return
+    const keyChanged = cameraKey !== undefined && cameraKey !== prevCameraKeyRef.current
+    const initChanged =
+      prevInitRef.current.scale !== initialScale ||
+      prevInitRef.current.ox !== initOx ||
+      prevInitRef.current.oy !== initOy
+    prevCameraKeyRef.current = cameraKey
+    prevInitRef.current = { scale: initialScale, ox: initOx, oy: initOy }
+
+    if (keyChanged || initChanged) {
+      userAdjustedRef.current = false
+    } else if (userAdjustedRef.current) {
+      return
+    }
     glideCameraTo(initOx, initOy, initialScale, 260)
-  }, [initialScale, initOx, initOy, glideCameraTo])
+  }, [cameraKey, initialScale, initOx, initOy, glideCameraTo])
 
   // Redraw whenever draw callback, handles, hover state, theme, or grid flags update
   useEffect(() => {
@@ -564,12 +635,14 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   const resetCamera = () => {
     userAdjustedRef.current = false
     glideCameraTo(initialOffset[0], initialOffset[1], initialScale, 300)
+    syncHoverProbe()
   }
 
   const zoomBy = (factor: number) => {
     cancelGlide()
     userAdjustedRef.current = true
     camRef.current.scale = Math.max(10, Math.min(360, camRef.current.scale * factor))
+    syncHoverProbe()
     renderCanvas()
   }
 
@@ -598,9 +671,17 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
   }
 
   const endDrag = (e: React.PointerEvent<HTMLCanvasElement>, fireClick: boolean) => {
+    activePointersRef.current.delete(e.pointerId)
+    if (activePointersRef.current.size < 2) {
+      pinchRef.current = null
+    }
+    if (dragRef.current.pointerId !== null && e.pointerId !== dragRef.current.pointerId) {
+      return
+    }
     const wasHandle = dragRef.current.handleId !== null
     const moved = dragRef.current.moved
     dragRef.current.down = false
+    dragRef.current.pointerId = null
     dragRef.current.handleId = null
     setActiveHandleId(null)
     setIsDragging(false)
@@ -632,14 +713,37 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
           cursor: cursorStyle,
           touchAction: 'none',
         }}
+        onDoubleClick={() => {
+          if (interactivePanZoom) resetCamera()
+        }}
         onPointerDown={(e) => {
+          activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          if (activePointersRef.current.size === 2 && interactivePanZoom) {
+            const pts = [...activePointersRef.current.values()]
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+            pinchRef.current = {
+              dist: Math.max(10, dist),
+              scale: camRef.current.scale,
+              midX: (pts[0].x + pts[1].x) / 2,
+              midY: (pts[0].y + pts[1].y) / 2,
+            }
+            dragRef.current.handleId = null
+            setActiveHandleId(null)
+            return
+          }
+          if (dragRef.current.down && dragRef.current.pointerId !== e.pointerId) return
           const c = getCoords(e)
           if (!c) return
-          const hit = findHitHandle(propsRef.current.dragHandles, c.sx, c.sy, c.toScreen, 16)
+          const hitRadius = e.pointerType === 'touch' ? 28 : 16
+          const hit = findHitHandle(propsRef.current.dragHandles, c.sx, c.sy, c.toScreen, hitRadius)
           if (hit) {
+            cancelGlide()
             dragRef.current = {
               down: true,
+              pointerId: e.pointerId,
               handleId: hit.id,
+              downX: e.clientX,
+              downY: e.clientY,
               lastX: e.clientX,
               lastY: e.clientY,
               moved: false,
@@ -651,7 +755,10 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
           }
           dragRef.current = {
             down: true,
+            pointerId: e.pointerId,
             handleId: null,
+            downX: e.clientX,
+            downY: e.clientY,
             lastX: e.clientX,
             lastY: e.clientY,
             moved: false,
@@ -660,6 +767,29 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {
+          if (activePointersRef.current.has(e.pointerId)) {
+            activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          }
+          if (activePointersRef.current.size >= 2 && pinchRef.current && interactivePanZoom) {
+            const pts = [...activePointersRef.current.values()]
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+            const rect = e.currentTarget.getBoundingClientRect()
+            const midX = (pts[0].x + pts[1].x) / 2 - rect.left
+            const midY = (pts[0].y + pts[1].y) / 2 - rect.top
+            const cam = camRef.current
+            const wxBefore = (midX - rect.width / 2) / cam.scale + cam.offsetX
+            const wyBefore = -(midY - rect.height / 2) / cam.scale + cam.offsetY
+            const nextScale = Math.max(10, Math.min(360, pinchRef.current.scale * (dist / pinchRef.current.dist)))
+            cancelGlide()
+            userAdjustedRef.current = true
+            cam.scale = nextScale
+            cam.offsetX = wxBefore - (midX - rect.width / 2) / nextScale
+            cam.offsetY = wyBefore + (midY - rect.height / 2) / nextScale
+            renderCanvas()
+            return
+          }
+          if (dragRef.current.down && dragRef.current.pointerId !== e.pointerId) return
+
           const c = getCoords(e)
           if (!c) return
 
@@ -674,9 +804,10 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
           }
 
           if (dragRef.current.down) {
+            const totalDist = Math.hypot(e.clientX - dragRef.current.downX, e.clientY - dragRef.current.downY)
             const dx = e.clientX - dragRef.current.lastX
             const dy = e.clientY - dragRef.current.lastY
-            if (Math.hypot(dx, dy) > 3) dragRef.current.moved = true
+            if (totalDist > 4) dragRef.current.moved = true
             dragRef.current.lastX = e.clientX
             dragRef.current.lastY = e.clientY
             if (interactivePanZoom && dragRef.current.moved) {
@@ -689,7 +820,8 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
             return
           }
 
-          const hit = findHitHandle(propsRef.current.dragHandles, c.sx, c.sy, c.toScreen, 16)
+          const hitRadius = e.pointerType === 'touch' ? 28 : 16
+          const hit = findHitHandle(propsRef.current.dragHandles, c.sx, c.sy, c.toScreen, hitRadius)
           const nextHoverId = hit ? hit.id : null
           if (nextHoverId !== propsRef.current.hoverHandleId) {
             setHoverHandleId(nextHoverId)
@@ -697,9 +829,13 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
           if (propsRef.current.enableHoverProbe) {
             hoverStateRef.current = { sx: c.sx, sy: c.sy, wx: c.wx, wy: c.wy }
-            const extra = propsRef.current.probeReadout?.(c.wx, c.wy) ?? null
-            setProbeSnapshot({ wx: c.wx, wy: c.wy, lines: extra })
             renderCanvas()
+            if (probeRafRef.current === null) {
+              probeRafRef.current = requestAnimationFrame(() => {
+                probeRafRef.current = null
+                syncHoverProbe()
+              })
+            }
           }
         }}
         onPointerLeave={() => {
@@ -767,10 +903,10 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
       )}
 
       <div className="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1.5 pointer-events-none">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+        <div className="flex items-center gap-1.5 min-w-0 max-w-full">
           {legendItems && legendItems.length > 0 && (
             <div
-              className="glass-panel no-scrollbar min-w-0 max-w-full overflow-x-auto rounded border px-2 py-0.5 flex items-center gap-2 sm:gap-2.5 flex-nowrap sm:flex-wrap text-[10px] sm:text-[10.5px] whitespace-nowrap"
+              className="pointer-events-auto glass-panel no-scrollbar min-w-0 max-w-full overflow-x-auto rounded border px-2.5 py-1 flex items-center gap-2.5 sm:gap-3 flex-nowrap text-[11.5px] whitespace-nowrap"
               style={{
                 borderColor: 'var(--border-grid)',
                 color: 'var(--fg-secondary)',
@@ -811,7 +947,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
 
           {enableHoverProbe && probeSnapshot && !activeHandleId && (
             <div
-              className="glass-panel hidden sm:flex items-center gap-2 rounded border px-2 py-0.5 text-[10px] whitespace-nowrap"
+              className="glass-panel hidden md:flex items-center gap-2 rounded border px-2.5 py-1 text-[11.5px] whitespace-nowrap shrink-0"
               style={{ borderColor: '#262626', color: '#d4d4d4' }}
             >
               <span className="font-mono-num text-[#808080]">
@@ -847,16 +983,17 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
                 onClick={animation.onToggle}
                 title={animation.playing ? 'Pause' : animation.label ?? 'Play'}
                 aria-label={animation.playing ? 'Pause animation' : 'Play animation'}
-                className="h-6 px-2 flex items-center gap-1 text-[10px] font-medium cursor-pointer transition-colors hover:bg-[#1a1a1a]"
+                className="h-7 px-2.5 flex items-center gap-1.5 text-[11.5px] font-medium cursor-pointer transition-colors"
                 style={{
-                  color: animation.playing ? '#58c4dd' : '#e5e5e5',
+                  backgroundColor: animation.playing ? '#ffffff' : 'transparent',
+                  color: animation.playing ? '#000000' : '#e5e5e5',
                   borderRight: '1px solid var(--border-grid)',
                 }}
               >
                 {animation.playing ? (
-                  <Pause className="w-2.5 h-2.5" />
+                  <Pause className="w-3 h-3" />
                 ) : (
-                  <Play className="w-2.5 h-2.5" />
+                  <Play className="w-3 h-3" />
                 )}
                 {animation.label && (
                   <span className="hidden sm:inline">{animation.label}</span>
@@ -866,7 +1003,7 @@ export const PlotCanvas2D: React.FC<PlotCanvas2DProps> = ({
                 type="button"
                 onClick={animation.onCycleSpeed}
                 title="Animation speed"
-                className="h-6 px-1.5 font-mono-num text-[9.5px] text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors"
+                className="h-7 px-2 font-mono-num text-[11px] text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors"
               >
                 {animation.speed}×
               </button>

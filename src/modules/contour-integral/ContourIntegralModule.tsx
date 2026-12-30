@@ -294,7 +294,6 @@ export const ContourIntegralModule: MathModuleContract = {
   id: 'contour-integral',
   courseCode: 'MI1121E',
   title: 'Contour & Line Integrals',
-  subtitleVi: 'Tích phân đường & Trường vector',
   beginnerSummary:
     'A vector line integral ∫_C F · dr sums the tangential component of a force field F along a curve C, measuring the total work performed moving a particle from start to finish.',
   guidedSteps: [

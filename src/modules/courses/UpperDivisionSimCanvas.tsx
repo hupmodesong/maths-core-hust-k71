@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { create } from 'zustand'
+import { MathText } from '../../components/common/MathText'
 import {
   getDefaultSimParams,
   getUpperDivSimConfig,
@@ -351,11 +352,11 @@ const PlotVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'plot' | 'scatte
           }}
         >
           <div className="text-[#a3a3a3]">
-            {visual.xLabel}: <span className="text-white font-semibold">{(hoveredSamples[0]?.x ?? hoverX).toFixed(3)}</span>
+            <MathText text={visual.xLabel} />: <span className="text-white font-semibold">{(hoveredSamples[0]?.x ?? hoverX).toFixed(3)}</span>
           </div>
           {hoveredSamples.slice(0, 4).map((pt) => (
             <div key={pt.label} className="flex items-center justify-between gap-2.5">
-              <span style={{ color: colorVar(pt.color) }}>{pt.label}</span>
+              <span style={{ color: colorVar(pt.color) }}><MathText text={pt.label} /></span>
               <span className="text-white font-semibold">{pt.y.toFixed(3)}</span>
             </div>
           ))}
@@ -374,7 +375,7 @@ const PlotVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'plot' | 'scatte
                   borderTop: s.dashed ? `2px dashed ${colorVar(s.color)}` : undefined,
                 }}
               />
-              <span style={{ color: 'var(--fg-secondary)' }}>{s.label}</span>
+              <span style={{ color: 'var(--fg-secondary)' }}><MathText text={s.label} /></span>
             </div>
           ))}
         </div>
@@ -393,7 +394,7 @@ const BarsVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'bars' }> }> = (
         className="font-mono-num text-[10px]"
         style={{ color: 'var(--fg-muted)' }}
       >
-        {visual.yLabel}
+        <MathText text={visual.yLabel} />
       </div>
       <div className="grid gap-2.5">
         {visual.items.map((item) => {
@@ -404,7 +405,7 @@ const BarsVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'bars' }> }> = (
                 className="font-mono-num text-[11.5px] text-right"
                 style={{ color: 'var(--fg-secondary)' }}
               >
-                {item.label}
+                <MathText text={item.label} />
               </span>
               <div
                 className="h-6 rounded-md overflow-hidden border"
@@ -448,7 +449,7 @@ const MatrixVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'matrix' }> }>
         className="text-center text-[12px] font-medium"
         style={{ color: 'var(--fg-primary)' }}
       >
-        {visual.title}
+        <MathText text={visual.title} />
       </div>
       <div className="flex justify-center">
         <table className="border-collapse font-mono-num text-[11.5px]">
@@ -500,7 +501,7 @@ const MatrixVisual: React.FC<{ visual: Extract<SimVisual, { kind: 'matrix' }> }>
         className="text-center font-mono-num text-[10.5px]"
         style={{ color: 'var(--fg-muted)' }}
       >
-        {visual.legend}
+        <MathText text={visual.legend} />
       </div>
     </div>
   )
@@ -531,7 +532,7 @@ export const UpperDivisionSimCanvas: React.FC<{ chapterId: string }> = ({
           className="text-[13.5px] font-semibold"
           style={{ color: 'var(--fg-primary)' }}
         >
-          {cfg.title}
+          <MathText text={cfg.title} />
         </h3>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -548,13 +549,13 @@ export const UpperDivisionSimCanvas: React.FC<{ chapterId: string }> = ({
                 className="font-mono-num text-[9.5px]"
                 style={{ color: 'var(--fg-muted)' }}
               >
-                {m.label}
+                <MathText text={m.label} />
               </span>
               <span
                 className="font-mono-num text-[11.5px] font-semibold"
                 style={{ color: colorVar(m.color) }}
               >
-                {m.value}
+                <MathText text={m.value} />
               </span>
             </div>
           ))}
@@ -576,7 +577,7 @@ export const UpperDivisionSimCanvas: React.FC<{ chapterId: string }> = ({
           borderColor: 'var(--border-grid)',
         }}
       >
-        {output.caption}
+        <MathText text={output.caption} />
       </p>
     </div>
   )
@@ -652,7 +653,7 @@ export const UpperDivisionSimControls: React.FC<{ chapterId: string }> = ({
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
                 className="h-5 px-1.5 inline-flex items-center gap-1 text-[10px] cursor-pointer hover:bg-[#141414]"
-                style={{ color: playing ? '#58c4dd' : '#d4d4d4' }}
+                style={{ color: playing ? '#ffffff' : '#a3a3a3' }}
               >
                 {playing ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
                 <span>{playing ? 'Pause' : 'Sweep'}</span>
@@ -672,8 +673,8 @@ export const UpperDivisionSimControls: React.FC<{ chapterId: string }> = ({
               setPlaying(false)
               resetChapter(chapterId)
             }}
-            className="font-mono-num text-[10px] cursor-pointer hover:underline"
-            style={{ color: 'var(--hl-sky)' }}
+            className="font-mono-num text-[10px] cursor-pointer hover:underline hover:text-white"
+            style={{ color: 'var(--fg-secondary)' }}
           >
             Reset
           </button>
@@ -685,7 +686,7 @@ export const UpperDivisionSimControls: React.FC<{ chapterId: string }> = ({
         return (
           <label key={p.key} className="block space-y-1">
             <div className="flex items-center justify-between text-[12px]">
-              <span style={{ color: 'var(--fg-secondary)' }}>{p.label}</span>
+              <span style={{ color: 'var(--fg-secondary)' }}><MathText text={p.label} /></span>
               <span
                 className="font-mono-num font-semibold"
                 style={{ color: 'var(--fg-primary)' }}

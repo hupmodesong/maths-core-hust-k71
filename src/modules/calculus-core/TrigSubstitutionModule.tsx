@@ -213,7 +213,7 @@ const TrigSubCanvas: React.FC = () => {
           <div className="grid grid-cols-2 gap-2 text-[12px]">
             <div className="rounded border p-2.5 bg-[#050505]" style={{ borderColor: '#1f1f1f' }}>
               <div className="text-[#737373] text-[10.5px]"><KaTeXBlock math={'x(\\theta)'} throttleMs={0} /></div>
-              <div className="font-mono-num text-[#58C4DD] font-semibold">{xVal.toFixed(3)}</div>
+              <div className="font-mono-num text-[#8a8a8a] font-semibold">{xVal.toFixed(3)}</div>
             </div>
             <div className="rounded border p-2.5 bg-[#050505]" style={{ borderColor: '#1f1f1f' }}>
               <div className="text-[#737373] text-[10.5px]"><KaTeXBlock math={c.radical} throttleMs={0} /></div>

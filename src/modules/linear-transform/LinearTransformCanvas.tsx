@@ -202,8 +202,8 @@ const Scene3DContent: React.FC = () => {
         )
       })}
       {kerPlaneGeo && (
-        <mesh geometry={kerPlaneGeo}>
-          <meshBasicMaterial color={rose} transparent opacity={0.16} side={THREE.DoubleSide} />
+        <mesh geometry={kerPlaneGeo} renderOrder={1}>
+          <meshBasicMaterial color={rose} transparent opacity={0.16} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       )}
       {kerCollapsePoints.map((kp, idx) => {
@@ -243,8 +243,8 @@ const Scene3DContent: React.FC = () => {
         />
       )}
       {imPlaneGeo && (
-        <mesh geometry={imPlaneGeo}>
-          <meshBasicMaterial color={sky} transparent opacity={0.18} side={THREE.DoubleSide} />
+        <mesh geometry={imPlaneGeo} renderOrder={2}>
+          <meshBasicMaterial color={sky} transparent opacity={0.18} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       )}
       {im.length > 0 && (

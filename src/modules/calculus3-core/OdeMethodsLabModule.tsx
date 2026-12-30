@@ -168,7 +168,7 @@ const OdeMethodsControls: React.FC = () => {
   return (
     <div className="space-y-2.5">
       <div className="space-y-1">
-        <div className="font-mono-num text-[10px] text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a]">
           First-Order ODE Family
         </div>
         {FAMILIES.map((f) => (

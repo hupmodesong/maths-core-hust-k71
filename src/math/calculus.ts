@@ -161,6 +161,43 @@ function stripDomainGuard(node: MathNode): MathNode {
   })
 }
 
+function replaceBalancedExpLeftRight(tex: string): string {
+  const marker = '\\exp\\left('
+  let out = ''
+  let i = 0
+  while (i < tex.length) {
+    const idx = tex.indexOf(marker, i)
+    if (idx === -1) {
+      out += tex.slice(i)
+      break
+    }
+    out += tex.slice(i, idx)
+    let j = idx + marker.length
+    let depth = 1
+    while (j < tex.length && depth > 0) {
+      if (tex.startsWith('\\left(', j)) {
+        depth++
+        j += '\\left('.length
+      } else if (tex.startsWith('\\right)', j)) {
+        depth--
+        if (depth === 0) break
+        j += '\\right)'.length
+      } else {
+        j++
+      }
+    }
+    if (depth === 0) {
+      const inner = replaceBalancedExpLeftRight(tex.slice(idx + marker.length, j))
+      out += `e^{${inner.trim()}}`
+      i = j + '\\right)'.length
+    } else {
+      out += marker
+      i = idx + marker.length
+    }
+  }
+  return out
+}
+
 /** Converts a mathjs expression into clean textbook LaTeX (no raw `*` or `sqrt()`). */
 export function exprToLatex(exprStr: string): string {
   const trimmed = exprStr.trim()
@@ -168,9 +205,9 @@ export function exprToLatex(exprStr: string): string {
   try {
     const ast = stripDomainGuard(parse(trimmed))
     let tex = ast.toTex({ parenthesis: 'auto', implicit: 'hide' })
+    tex = replaceBalancedExpLeftRight(tex)
     tex = tex
       .replace(/\\cdot\s*(?=[a-zA-Z\\(])/g, ' ')
-      .replace(/\\exp\\left\(([^)]+)\\right\)/g, 'e^{$1}')
       .replace(/\\mathrm\{([^}]+)\}/g, '\\text{$1}')
       .replace(/\{\s+/g, '{')
       .replace(/\s+\}/g, '}')

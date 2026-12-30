@@ -314,7 +314,6 @@ export const NumericalAnalysisModule: MathModuleContract = {
   id: 'numerical-analysis',
   courseCode: 'MI3041E',
   title: 'Root-Finding & Polynomial Interpolation (Runge)',
-  subtitleVi: 'Giải phương trình & Nội suy đa thức',
   beginnerSummary:
     'Root-finding algorithms trade guaranteed bracketing (Bisection) for quadratic local speed (Newton–Raphson), while Chebyshev nodes suppress the edge oscillation (Runge Phenomenon) of high-degree polynomial interpolation.',
   guidedSteps: [

@@ -1,13 +1,14 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract, MathPreset } from '../../types/curriculum'
 import { matVecMul, similarityTransform2x2, type Matrix } from '../../math/linearAlgebra'
 import { fmtNum } from '../../math/constants'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ParameterPanel } from '../../components/primitives/ParameterPanel'
 import { MatrixEditor } from '../../components/primitives/MatrixEditor'
 import { GraphFormulaCard } from '../../components/primitives/GraphFormulaCard'
 import { drawArrow2D, drawCanvasTag } from '../../components/primitives/canvasAnnotations'
+import { prefersReducedMotion } from '../../utils/tween'
 
 interface BasisState {
   b1x: number
@@ -61,6 +62,48 @@ export const useCbStore = create<
 
 const ChangeBasisCanvas: React.FC = () => {
   const st = useCbStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [animT, setAnimT] = useState(st.stage)
+  const trailRef = useRef<[number, number][]>([])
+
+  useEffect(() => {
+    if (!playing) {
+      setAnimT(st.stage)
+    }
+  }, [st.stage, playing])
+
+  useEffect(() => {
+    if (!playing) return
+    if (prefersReducedMotion()) {
+      setPlaying(false)
+      return
+    }
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      setAnimT((prev) => {
+        const next = prev + dt * 0.72 * speed
+        if (next >= 3.4) {
+          trailRef.current = []
+          st.setVal('stage', 0)
+          return 0
+        }
+        const clamped = Math.min(3, next)
+        const stageRound = Math.round(clamped)
+        if (useCbStore.getState().stage !== stageRound) {
+          useCbStore.getState().setVal('stage', stageRound)
+        }
+        return clamped
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
+
   const P: Matrix = [
     [st.b1x, st.b2x],
     [st.b1y, st.b2y],
@@ -70,6 +113,41 @@ const ChangeBasisCanvas: React.FC = () => {
   const vStd = matVecMul(P, [st.vxB, st.vyB])
   const AvStd = matVecMul(A, vStd)
   const AvB = AB ? matVecMul(AB, [st.vxB, st.vyB]) : null
+
+  const t = Math.max(0, Math.min(3, animT))
+  const t1 = Math.max(0, Math.min(1, t))
+  const t2 = Math.max(0, Math.min(1, t - 1))
+  const t3 = Math.max(0, Math.min(1, t - 2))
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () => [
+      {
+        id: 'cb-b1',
+        x: st.b1x,
+        y: st.b1y,
+        color: 'sky',
+        label: 'b₁',
+        onDrag: (wx, wy) => {
+          setPlaying(false)
+          st.setVal('b1x', Number(wx.toFixed(2)))
+          st.setVal('b1y', Number(wy.toFixed(2)))
+        },
+      },
+      {
+        id: 'cb-b2',
+        x: st.b2x,
+        y: st.b2y,
+        color: 'sky',
+        label: 'b₂',
+        onDrag: (wx, wy) => {
+          setPlaying(false)
+          st.setVal('b2x', Number(wx.toFixed(2)))
+          st.setVal('b2y', Number(wy.toFixed(2)))
+        },
+      },
+    ],
+    [st.b1x, st.b1y, st.b2x, st.b2y],
+  )
 
   const bannerTex = AB
     ? `P^{-1}AP = \\begin{bmatrix}${fmtNum(AB[0][0], 2)} & ${fmtNum(AB[0][1], 2)}\\\\${fmtNum(AB[1][0], 2)} & ${fmtNum(AB[1][1], 2)}\\end{bmatrix}`
@@ -87,6 +165,21 @@ const ChangeBasisCanvas: React.FC = () => {
   return (
     <PlotCanvas2D
       initialScale={64}
+      dragHandles={dragHandles}
+      animation={{
+        playing,
+        onToggle: () => {
+          if (!playing && animT >= 2.95) {
+            trailRef.current = []
+            setAnimT(0)
+            st.setVal('stage', 0)
+          }
+          setPlaying((p) => !p)
+        },
+        speed,
+        onCycleSpeed: () => setSpeed((v) => (v === 0.5 ? 1 : v === 1 ? 2 : 0.5)),
+        label: 'Play P⁻¹AP',
+      }}
       topLeftBanner={
         <GraphFormulaCard
           latex={bannerTex}
@@ -105,12 +198,13 @@ const ChangeBasisCanvas: React.FC = () => {
         { label: 'Transformed A v', style: 'rose' },
       ]}
       draw={({ ctx, theme, toScreen }) => {
-        // Draw custom basis grid in subtle sky
+        // Draw custom basis grid in subtle sky (pulses gently during P and P^-1 steps)
         if (AB) {
+          const gridAlpha = t < 1 ? 0.34 - 0.14 * t1 : t > 2 ? 0.18 + 0.18 * t3 : 0.12
           ctx.save()
           ctx.strokeStyle = theme.sky
-          ctx.globalAlpha = 0.2
-          ctx.lineWidth = 1
+          ctx.globalAlpha = gridAlpha
+          ctx.lineWidth = 1.1
           for (let k = -5; k <= 5; k++) {
             const [p1x, p1y] = toScreen(k * st.b1x - 5 * st.b2x, k * st.b1y - 5 * st.b2y)
             const [p2x, p2y] = toScreen(k * st.b1x + 5 * st.b2x, k * st.b1y + 5 * st.b2y)
@@ -133,14 +227,61 @@ const ChangeBasisCanvas: React.FC = () => {
           drawCanvasTag(ctx, sx + 6, sy - 6, label, theme.bg, color, color)
         }
 
+        // Animated morphing vector (P -> A -> P^-1)
+        const curV: [number, number] = [
+          vStd[0] + (AvStd[0] - vStd[0]) * t2,
+          vStd[1] + (AvStd[1] - vStd[1]) * t2,
+        ]
+        if (t > 1 && t < 2.05) {
+          trailRef.current.push(curV)
+          if (trailRef.current.length > 36) trailRef.current.shift()
+        } else if (t < 0.05) {
+          trailRef.current = []
+        }
+
+        // Draw motion trail during A action
+        if (trailRef.current.length > 1) {
+          ctx.save()
+          ctx.strokeStyle = 'rgba(252, 98, 85, 0.55)'
+          ctx.lineWidth = 2.2
+          ctx.beginPath()
+          trailRef.current.forEach(([px, py], i) => {
+            const [sx, sy] = toScreen(px, py)
+            if (i === 0) ctx.moveTo(sx, sy)
+            else ctx.lineTo(sx, sy)
+          })
+          ctx.stroke()
+          ctx.restore()
+        }
+
         drawVec(st.b1x, st.b1y, theme.sky, 'b₁')
         drawVec(st.b2x, st.b2y, theme.sky, 'b₂')
-        drawVec(vStd[0], vStd[1], theme.amber, 'v')
-        if (st.stage >= 2) {
+        drawVec(vStd[0], vStd[1], theme.amber, t < 1 ? 'v = P[v]_B' : 'v')
+        if (t2 > 0.02) {
           const [vxS, vyS] = toScreen(vStd[0], vStd[1])
-          const [axS, ayS] = toScreen(AvStd[0], AvStd[1])
+          const [axS, ayS] = toScreen(curV[0], curV[1])
           drawArrow2D(ctx, vxS, vyS, axS, ayS, theme.muted, 1.8, true)
-          drawVec(AvStd[0], AvStd[1], theme.rose, 'Av')
+          drawVec(curV[0], curV[1], theme.rose, t3 > 0.4 && AvB ? `[Av]_B` : 'Av')
+        }
+
+        // Highlight [Av]_B grid decomposition lines in stage 3
+        if (t3 > 0.05 && AvB) {
+          const [ox, oy] = toScreen(0, 0)
+          const [px, py] = toScreen(AvB[0] * st.b1x * t3, AvB[0] * st.b1y * t3)
+          const [ex, ey] = toScreen(
+            AvB[0] * st.b1x * t3 + AvB[1] * st.b2x * t3,
+            AvB[0] * st.b1y * t3 + AvB[1] * st.b2y * t3,
+          )
+          ctx.save()
+          ctx.setLineDash([4, 3])
+          ctx.strokeStyle = '#83C167'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.moveTo(ox, oy)
+          ctx.lineTo(px, py)
+          ctx.lineTo(ex, ey)
+          ctx.stroke()
+          ctx.restore()
         }
       }}
     />
@@ -194,7 +335,6 @@ export const ChangeOfBasisModule: MathModuleContract = {
   id: 'change-of-basis',
   courseCode: 'MI1141E',
   title: 'Change of Basis & Similarity (P⁻¹AP)',
-  subtitleVi: 'Chuyển cơ sở & Ma trận đồng dạng',
   beginnerSummary:
     'Two people looking at the same geometric arrow write down different coordinate numbers if they use different grid axes (bases). P⁻¹AP is a 3-step translator: convert custom coordinates to standard (P), apply A, then convert back (P⁻¹)!',
   guidedSteps: [

@@ -275,7 +275,7 @@ const GradientDescentCanvas: React.FC = () => {
       <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
         {(st.viewMode === 'split' || st.viewMode === '3d') && (
           <div
-            className={`relative flex-1 min-h-[240px] ${st.viewMode === 'split' ? 'border-b md:border-b-0 md:border-r' : ''}`}
+            className={`relative flex-1 min-h-[240px] flex flex-col ${st.viewMode === 'split' ? 'border-b md:border-b-0 md:border-r' : ''}`}
             style={{ borderColor: 'var(--border-grid)' }}
           >
             <InteractiveSpace3D
@@ -287,14 +287,14 @@ const GradientDescentCanvas: React.FC = () => {
               }
               hudItems={st.viewMode === '3d' ? hudItems : undefined}
             >
-              <MonochromeSurfaceMesh evalHeight={evalHeight} range={3} segments={44} />
+              <MonochromeSurfaceMesh evalHeight={evalHeight} range={3} segments={44} showGroundProjection={false} />
               {traj3D.length >= 2 && <Line points={traj3D} color={amber} lineWidth={3.2} />}
             </InteractiveSpace3D>
           </div>
         )}
 
         {(st.viewMode === 'split' || st.viewMode === '2d') && (
-          <div className="flex-1 min-h-[240px]">
+          <div className="flex-1 min-h-[240px] flex flex-col">
             <PlotCanvas2D
               initialScale={56}
               hudItems={hudItems}
@@ -496,7 +496,6 @@ export const GradientDescentModule: MathModuleContract = {
   id: 'gradient-descent',
   courseCode: 'MI3050E',
   title: 'Gradient Descent & Loss Surfaces',
-  subtitleVi: 'Tối ưu hóa & Thuật toán Gradient Descent',
   beginnerSummary:
     'Gradient descent steps opposite the gradient −∇f to minimize a multivariable loss surface. Its convergence speed and stability depend on the step size α relative to the surface curvature L (α < 2/L) and momentum β.',
   guidedSteps: [

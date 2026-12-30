@@ -6,7 +6,6 @@ export const EigenQuadraticModule: MathModuleContract = {
   id: 'eigen-quadratic',
   courseCode: 'MI1141E',
   title: 'Bilinear Forms, Eigenvalues & Quadratic Forms',
-  subtitleVi: 'Dạng song tuyến tính, Trị riêng & Dạng toàn phương',
   beginnerSummary:
     'An eigenvector is a special direction that a matrix only stretches (never turns) by a factor λ. When you plot q(x,y) = xᵀAx as a 3D terrain, those eigenvectors point straight along the steepest and flattest axes of the bowl, trough, or saddle!',
   guidedSteps: [

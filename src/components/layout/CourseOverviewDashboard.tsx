@@ -19,7 +19,7 @@ import { HUST_K71_COURSES } from '../../data/syllabus'
 import { getMaterialsForCourse } from '../../data/materials'
 import { getInteractivePack } from '../../data/interactive'
 import { ALL_PRACTICE_PROBLEMS, getProblemsForModule } from '../../data/practiceProblems'
-import { UI_TEXT, pickText } from '../../data/i18n'
+import { UI_TEXT } from '../../data/i18n'
 import { ALL_MODULES, getModuleById, getModulesForCourse } from '../../modules/registry'
 import { useAppStore } from '../../store/useAppStore'
 import { FamiLogo } from '../common/FamiLogo'
@@ -30,16 +30,13 @@ const GITHUB_URL = 'https://github.com/hupmodesong/maths-core-hust-k71'
 
 export const CourseOverviewDashboard: React.FC = () => {
   const {
-    language,
     activeCourseCode,
     activeModuleId,
     completedChallengeIds,
     solvedProblemIds,
-    mistakeProblemIds,
     bookmarks,
     selectCourse,
     setViewMode,
-    setActiveWorkspaceTab,
     setCommandPaletteOpen,
     setShortcutsModalOpen,
     removeBookmark,
@@ -48,6 +45,7 @@ export const CourseOverviewDashboard: React.FC = () => {
   } = useAppStore()
   const [backupStatus, setBackupStatus] = useState<string | null>(null)
   const [selectedSem, setSelectedSem] = useState<number | 'all'>('all')
+  const [showAllBookmarks, setShowAllBookmarks] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const roadmapRef = useRef<HTMLDivElement | null>(null)
 
@@ -60,7 +58,7 @@ export const CourseOverviewDashboard: React.FC = () => {
     a.download = `hust-math-studio-progress-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
-    setBackupStatus(pickText(UI_TEXT.exportedMsg, language))
+    setBackupStatus(UI_TEXT.exportedMsg)
     window.setTimeout(() => setBackupStatus(null), 2500)
   }
 
@@ -70,7 +68,7 @@ export const CourseOverviewDashboard: React.FC = () => {
     if (!file) return
     const text = await file.text()
     const res = importProgressJson(text)
-    setBackupStatus(res.ok ? pickText(UI_TEXT.importedMsg, language) : (res.error ?? 'Error'))
+    setBackupStatus(res.ok ? UI_TEXT.importedMsg : (res.error ?? 'Error'))
     window.setTimeout(() => setBackupStatus(null), 3000)
   }
 
@@ -84,10 +82,6 @@ export const CourseOverviewDashboard: React.FC = () => {
     const problems = Object.values(solvedProblemIds).filter(Boolean).length
     return challenges + problems
   }, [completedChallengeIds, solvedProblemIds])
-  const mistakeCount = useMemo(
-    () => Object.values(mistakeProblemIds).filter(Boolean).length,
-    [mistakeProblemIds],
-  )
 
   const hasUserProgress =
     totalSolved > 0 || activeModuleId !== 'limits-epsilon-delta' || bookmarks.length > 0
@@ -114,27 +108,23 @@ export const CourseOverviewDashboard: React.FC = () => {
   const howItWorks = [
     {
       icon: MousePointerClick,
-      color: '#58C4DD',
-      title: pickText(UI_TEXT.howDragTitle, language),
-      desc: pickText(UI_TEXT.howDragDesc, language),
+      title: UI_TEXT.howDragTitle,
+      desc: UI_TEXT.howDragDesc,
     },
     {
       icon: Sparkles,
-      color: '#F4D03F',
-      title: pickText(UI_TEXT.howStoryTitle, language),
-      desc: pickText(UI_TEXT.howStoryDesc, language),
+      title: UI_TEXT.howStoryTitle,
+      desc: UI_TEXT.howStoryDesc,
     },
     {
       icon: Target,
-      color: '#83C167',
-      title: pickText(UI_TEXT.howChallengeTitle, language),
-      desc: pickText(UI_TEXT.howChallengeDesc, language),
+      title: UI_TEXT.howChallengeTitle,
+      desc: UI_TEXT.howChallengeDesc,
     },
     {
       icon: ClipboardCheck,
-      color: '#9A72AC',
-      title: pickText(UI_TEXT.howPracticeTitle, language),
-      desc: pickText(UI_TEXT.howPracticeDesc, language),
+      title: UI_TEXT.howPracticeTitle,
+      desc: UI_TEXT.howPracticeDesc,
     },
   ]
 
@@ -142,81 +132,78 @@ export const CourseOverviewDashboard: React.FC = () => {
     {
       courseCode: 'MI1111E',
       moduleId: 'limits-epsilon-delta',
-      color: '#58C4DD',
-      title: pickText(UI_TEXT.pathCalc1Title, language),
-      desc: pickText(UI_TEXT.pathCalc1Desc, language),
+      title: UI_TEXT.pathCalc1Title,
+      desc: UI_TEXT.pathCalc1Desc,
     },
     {
       courseCode: 'MI1141E',
       moduleId: 'lin-transform',
-      color: '#83C167',
-      title: pickText(UI_TEXT.pathLinAlgTitle, language),
-      desc: pickText(UI_TEXT.pathLinAlgDesc, language),
+      title: UI_TEXT.pathLinAlgTitle,
+      desc: UI_TEXT.pathLinAlgDesc,
     },
     {
-      courseCode: 'MI1121E',
+      courseCode: 'MI1111E',
       moduleId: 'lagrange-multipliers',
-      color: '#F4D03F',
-      title: pickText(UI_TEXT.pathCalc2Title, language),
-      desc: pickText(UI_TEXT.pathCalc2Desc, language),
+      title: UI_TEXT.pathCalc2Title,
+      desc: UI_TEXT.pathCalc2Desc,
     },
     {
       courseCode: 'MI1131E',
       moduleId: 'first-order-ode',
-      color: '#9A72AC',
-      title: pickText(UI_TEXT.pathCalc3Title, language),
-      desc: pickText(UI_TEXT.pathCalc3Desc, language),
+      title: UI_TEXT.pathCalc3Title,
+      desc: UI_TEXT.pathCalc3Desc,
     },
   ]
 
+  const visibleBookmarks = showAllBookmarks ? bookmarks : bookmarks.slice(0, 6)
+
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-black">
+      {/* Main scrollable Studio Home body (Resume strip inside so it doesn't eat mobile viewport) */}
+      <div className="flex-1 overflow-y-auto">
       {/* Slim 1-line Resume + Bookmarks + Backup strip */}
-      <div className="px-3 sm:px-4 py-1.5 border-b border-[#1a1a1a] flex flex-wrap items-center justify-between gap-2 shrink-0 bg-black">
+      <div className="px-4 sm:px-5 py-2 border-b border-[#1a1a1a] flex flex-wrap items-center justify-between gap-2 bg-black">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="text-[11px] text-[#808080]">
-            {pickText(UI_TEXT.continueLabel, language)}
+          <span className="text-[12.5px] text-[#8a8a8a]">
+            {UI_TEXT.continueLabel}
           </span>
-          <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#1f1f1f] text-[#a3a3a3]">
+          <span className="font-mono-num text-[11.5px] px-1.5 py-0.5 rounded border border-[#1f1f1f] text-[#a3a3a3]">
             {activeCourseCode}
           </span>
-          <span className="text-[12px] font-medium text-white truncate max-w-[240px] sm:max-w-[360px]">
+          <span className="text-[13.5px] font-medium text-white truncate max-w-[260px] sm:max-w-[380px]">
             <MathText text={currentModule.title} />
           </span>
           <button
             type="button"
-            onClick={() => {
-              setActiveWorkspaceTab('learn')
-              selectCourse(currentModule.courseCode, currentModule.id)
-            }}
-            className="h-6 px-2.5 rounded inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-90 bg-white text-black shrink-0"
+            onClick={() => selectCourse(currentModule.courseCode, currentModule.id)}
+            className="h-7 px-3 rounded inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90 bg-white text-black shrink-0"
           >
-            <span>{pickText(UI_TEXT.resume, language)}</span>
-            <ArrowRight className="w-3 h-3" />
+            <span>{UI_TEXT.resume}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {backupStatus && (
-            <span className="font-mono-num text-[10px] text-[#83c167] mr-1">
+            <span className="font-mono-num text-[11.5px] text-white mr-1">
               {backupStatus}
             </span>
           )}
           <button
             type="button"
             onClick={handleExport}
-            className="h-6 px-2 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1 text-[10.5px] text-[#a3a3a3] hover:text-white cursor-pointer"
+            className="h-7 px-2.5 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1.5 text-[12px] text-[#a3a3a3] hover:text-white cursor-pointer"
           >
-            <Download className="w-3 h-3" />
-            <span>{pickText(UI_TEXT.exportJson, language)}</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>{UI_TEXT.exportJson}</span>
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="h-6 px-2 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1 text-[10.5px] text-[#a3a3a3] hover:text-white cursor-pointer"
+            className="h-7 px-2.5 rounded border border-[#242424] bg-[#080808] inline-flex items-center gap-1.5 text-[12px] text-[#a3a3a3] hover:text-white cursor-pointer"
           >
-            <Upload className="w-3 h-3" />
-            <span>{pickText(UI_TEXT.importJson, language)}</span>
+            <Upload className="w-3.5 h-3.5" />
+            <span>{UI_TEXT.importJson}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -229,98 +216,106 @@ export const CourseOverviewDashboard: React.FC = () => {
 
         {bookmarks.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 w-full pt-0.5">
-            <Bookmark className="w-3 h-3 text-[#808080] shrink-0" />
-            {bookmarks.slice(0, 6).map((bm) => (
+            <Bookmark className="w-3.5 h-3.5 text-[#8a8a8a] shrink-0" />
+            {visibleBookmarks.map((bm) => (
               <span
                 key={bm.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#242424] bg-[#080808] text-[11px] max-w-[200px]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#242424] bg-[#080808] text-[12px] max-w-[230px]"
               >
                 <button
                   type="button"
                   onClick={() => selectCourse(bm.courseCode, bm.moduleId)}
                   className="truncate text-[#d4d4d4] hover:text-white cursor-pointer"
                 >
-                  <span className="font-mono-num text-[9.5px] text-[#808080] mr-1">
+                  <span className="font-mono-num text-[11px] text-[#8a8a8a] mr-1">
                     {bm.courseCode}
                   </span>
-                  {bm.label}
+                  <MathText text={bm.label} />
                 </button>
                 <button
                   type="button"
                   onClick={() => removeBookmark(bm.id)}
                   aria-label="Remove bookmark"
-                  className="text-[#808080] hover:text-white cursor-pointer shrink-0"
+                  className="text-[#8a8a8a] hover:text-white cursor-pointer shrink-0"
                 >
-                  <X className="w-2.5 h-2.5" />
+                  <X className="w-3 h-3" />
                 </button>
               </span>
             ))}
+            {bookmarks.length > 6 && (
+              <button
+                type="button"
+                onClick={() => setShowAllBookmarks((v) => !v)}
+                className="px-2 py-0.5 rounded-full border border-[#2a2a2a] text-[11.5px] text-[#a3a3a3] hover:text-white cursor-pointer"
+              >
+                {showAllBookmarks ? 'Show less' : `Show all ${bookmarks.length}`}
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {/* Main scrollable Studio Home body */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <div className="max-w-[1440px] mx-auto space-y-10 pb-8">
           {/* Editorial Academic Hero */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[#1f1f1f] bg-[#070707] text-[11px] text-[#a3a3a3]">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1f1f1f] bg-[#070707] text-[12px] text-[#a3a3a3]">
                 <FamiLogo variant="mark" className="w-4 h-4 shrink-0" />
-                <span>FaMI 1956 · {pickText(UI_TEXT.programBadge, language)}</span>
+                <span>FaMI 1956 · {UI_TEXT.programBadge}</span>
               </div>
 
               <div className="space-y-3">
-                <h2 className="font-editorial text-3xl sm:text-[2.65rem] font-medium tracking-[-0.02em] text-white leading-[1.08]">
-                  {pickText(UI_TEXT.heroTitle, language)}
+                <h2 className="font-editorial text-3xl sm:text-[2.75rem] font-medium tracking-[-0.02em] text-white leading-[1.08]">
+                  {UI_TEXT.heroTitle}
                 </h2>
-                <p className="text-[13.5px] sm:text-[14.5px] text-[#a3a3a3] leading-relaxed max-w-[62ch]">
-                  {pickText(UI_TEXT.heroSubtitle, language)}
+                <p className="text-[15px] sm:text-[16px] text-[#a3a3a3] leading-relaxed max-w-[62ch]">
+                  {UI_TEXT.heroSubtitle}
                 </p>
               </div>
 
               {/* Metrics Row */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-2.5 border-y border-[#1a1a1a] font-mono-num">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 border-y border-[#1a1a1a] font-mono-num">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[15px] font-semibold text-white">
+                  <span className="text-[16.5px] font-semibold text-white">
                     {HUST_K71_COURSES.length}
                   </span>
-                  <span className="text-[11px] text-[#808080] font-sans">
-                    {pickText(UI_TEXT.coursesWord, language)}
+                  <span className="text-[12.5px] text-[#8a8a8a] font-sans">
+                    {UI_TEXT.coursesWord}
                   </span>
                 </div>
-                <span className="h-3.5 w-px bg-[#1f1f1f] hidden sm:inline-block" />
+                <span className="h-4 w-px bg-[#1f1f1f] hidden sm:inline-block" />
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[15px] font-semibold text-white">
+                  <span className="text-[16.5px] font-semibold text-white">
                     {ALL_MODULES.length}
                   </span>
-                  <span className="text-[11px] text-[#808080] font-sans">
-                    {pickText(UI_TEXT.labsWord, language)}
+                  <span className="text-[12.5px] text-[#8a8a8a] font-sans">
+                    {UI_TEXT.labsWord}
                   </span>
                 </div>
-                <span className="h-3.5 w-px bg-[#1f1f1f] hidden sm:inline-block" />
+                <span className="h-4 w-px bg-[#1f1f1f] hidden sm:inline-block" />
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[15px] font-semibold text-white">
+                  <span className="text-[16.5px] font-semibold text-white">
                     {ALL_PRACTICE_PROBLEMS.length}
                   </span>
-                  <span className="text-[11px] text-[#808080] font-sans">
-                    {pickText(UI_TEXT.problemsWord, language)}
+                  <span className="text-[12.5px] text-[#8a8a8a] font-sans">
+                    {UI_TEXT.problemsWord}
                   </span>
                 </div>
-                <span className="h-3.5 w-px bg-[#1f1f1f] hidden sm:inline-block" />
+                <span className="h-4 w-px bg-[#1f1f1f] hidden sm:inline-block" />
                 <div className="flex items-baseline gap-1.5">
                   {totalSolved > 0 ? (
                     <>
-                      <span className="text-[15px] font-semibold text-[#83c167]">
+                      <span className="text-[16.5px] font-semibold text-white">
                         {totalSolved}
                       </span>
-                      <span className="text-[11px] text-[#808080] font-sans">
-                        {pickText(UI_TEXT.solved, language).toLowerCase()}
+                      <span className="text-[12.5px] text-[#8a8a8a] font-sans">
+                        {UI_TEXT.solved.toLowerCase()}
                       </span>
                     </>
                   ) : (
-                    <span className="text-[12px] text-[#a3a3a3]">
-                      {pickText(UI_TEXT.semestersRange, language)}
+                    <span className="text-[13px] text-[#a3a3a3]">
+                      {UI_TEXT.semestersRange}
                     </span>
                   )}
                 </div>
@@ -331,21 +326,18 @@ export const CourseOverviewDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveWorkspaceTab('learn')
                     if (hasUserProgress) {
                       selectCourse(currentModule.courseCode, currentModule.id)
                     } else {
                       selectCourse('MI1111E', 'limits-epsilon-delta')
                     }
                   }}
-                  className="h-9 px-4 rounded-md bg-white text-black text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+                  className="h-10 px-4.5 rounded-md bg-white text-black text-[13.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
                 >
                   <span>
-                    {hasUserProgress
-                      ? pickText(UI_TEXT.resume, language)
-                      : pickText(UI_TEXT.startExploring, language)}
+                    {hasUserProgress ? UI_TEXT.resume : UI_TEXT.startExploring}
                   </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
 
                 <button
@@ -353,19 +345,19 @@ export const CourseOverviewDashboard: React.FC = () => {
                   onClick={() =>
                     roadmapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }
-                  className="h-9 px-3.5 rounded-md border border-[#2a2a2a] bg-[#080808] text-[#e5e5e5] hover:text-white hover:border-[#444444] text-[12.5px] font-medium cursor-pointer transition-colors"
+                  className="h-10 px-4 rounded-md border border-[#2a2a2a] bg-[#080808] text-[#e5e5e5] hover:text-white hover:border-[#444444] text-[13.5px] font-medium cursor-pointer transition-colors"
                 >
-                  {pickText(UI_TEXT.browseCurriculum, language)}
+                  {UI_TEXT.browseCurriculum}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setCommandPaletteOpen(true)}
-                  className="h-9 px-3 rounded-md border border-[#1f1f1f] bg-black text-[#808080] hover:text-white hover:border-[#333333] text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-10 px-3.5 rounded-md border border-[#1f1f1f] bg-black text-[#a3a3a3] hover:text-white hover:border-[#333333] text-[13px] inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>{pickText(UI_TEXT.quickSearch, language)}</span>
-                  <kbd className="font-mono-num text-[10px] px-1 py-0.5 rounded border border-[#242424] text-[#737373]">
+                  <Search className="w-4 h-4" />
+                  <span>{UI_TEXT.quickSearch}</span>
+                  <kbd className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border border-[#242424] text-[#8a8a8a]">
                     ⌘K
                   </kbd>
                 </button>
@@ -377,70 +369,50 @@ export const CourseOverviewDashboard: React.FC = () => {
             </div>
           </section>
 
-          {/* Interactive Tools Quick-Launch Strip */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {/* Interactive Tools Quick-Launch Strip (monochrome chrome) */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {[
               {
                 mode: 'graph' as const,
                 icon: GitFork,
-                color: '#58C4DD',
-                title: pickText(UI_TEXT.knowledgeGraph, language),
-                desc: pickText(UI_TEXT.knowledgeGraphDesc, language),
+                title: UI_TEXT.knowledgeGraph,
+                desc: UI_TEXT.knowledgeGraphDesc,
                 badge: '19 → 7',
               },
               {
                 mode: 'exam' as const,
                 icon: ClipboardCheck,
-                color: '#83C167',
-                title: pickText(UI_TEXT.examSimulator, language),
-                desc: pickText(UI_TEXT.examSimulatorDesc, language),
-                badge:
-                  mistakeCount > 0
-                    ? `${mistakeCount} review`
-                    : `${ALL_PRACTICE_PROBLEMS.length} Qs`,
+                title: UI_TEXT.examSimulator,
+                desc: 'Unfinished — being rebuilt to match real HUST exam difficulty and pacing.',
+                badge: 'Unfinished',
               },
               {
                 mode: 'sandbox' as const,
                 icon: Compass,
-                color: '#9A72AC',
-                title: pickText(UI_TEXT.mathSandbox, language),
-                desc: pickText(UI_TEXT.mathSandboxDesc, language),
-                badge: '4 modes',
+                title: UI_TEXT.mathSandbox,
+                desc: UI_TEXT.mathSandboxDesc,
+                badge: '5 modes',
               },
-            ].map(({ mode, icon: Icon, color, title, desc, badge }) => (
+            ].map(({ mode, icon: Icon, title, desc, badge }) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setViewMode(mode)}
-                className="group text-left rounded-lg border border-[#1f1f1f] bg-[#050505] hover:bg-[#0b0b0b] hover:border-[#3a3a3a] p-3.5 space-y-1.5 cursor-pointer transition-colors"
+                className="group text-left rounded-lg border border-[#1f1f1f] bg-[#050505] hover:bg-[#0b0b0b] hover:border-[#404040] p-4 space-y-2 cursor-pointer transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div
-                    className="w-7 h-7 rounded-md border flex items-center justify-center"
-                    style={{
-                      borderColor: `${color}44`,
-                      backgroundColor: `${color}14`,
-                      color,
-                    }}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
+                  <div className="w-8 h-8 rounded-md border border-[#2a2a2a] bg-[#0d0d0d] text-[#d4d4d4] flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
                   </div>
-                  <span
-                    className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border"
-                    style={{
-                      borderColor: `${color}44`,
-                      color,
-                      backgroundColor: `${color}10`,
-                    }}
-                  >
+                  <span className="font-mono-num text-[11.5px] px-2 py-0.5 rounded border border-[#2a2a2a] bg-[#0d0d0d] text-[#a3a3a3]">
                     {badge}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-white">{title}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#737373] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                  <span className="text-[15px] font-semibold text-white">{title}</span>
+                  <ArrowRight className="w-4 h-4 text-[#8a8a8a] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
                 </div>
-                <p className="text-[11.5px] text-[#8f8f8f] leading-relaxed">{desc}</p>
+                <p className="text-[13px] text-[#a3a3a3] leading-relaxed">{desc}</p>
               </button>
             ))}
           </section>
@@ -448,30 +420,23 @@ export const CourseOverviewDashboard: React.FC = () => {
           {/* How the Studio Works */}
           <section className="space-y-3">
             <div className="flex items-center gap-3">
-              <h3 className="text-[12px] font-medium text-[#a3a3a3] shrink-0">
-                {pickText(UI_TEXT.howItWorksTitle, language)}
+              <h3 className="text-[15px] font-semibold text-[#d4d4d4] shrink-0">
+                {UI_TEXT.howItWorksTitle}
               </h3>
               <div className="h-px flex-1 bg-[#161616]" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {howItWorks.map(({ icon: Icon, color, title, desc }) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {howItWorks.map(({ icon: Icon, title, desc }) => (
                 <div
                   key={title}
-                  className="rounded-lg border border-[#1a1a1a] bg-[#050505] p-3.5 space-y-2"
+                  className="rounded-lg border border-[#1a1a1a] bg-[#050505] p-4 space-y-2"
                 >
-                  <div
-                    className="w-7 h-7 rounded-md flex items-center justify-center border"
-                    style={{
-                      backgroundColor: `${color}12`,
-                      borderColor: `${color}33`,
-                      color,
-                    }}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
+                  <div className="w-8 h-8 rounded-md flex items-center justify-center border border-[#2a2a2a] bg-[#0d0d0d] text-[#d4d4d4]">
+                    <Icon className="w-4 h-4" />
                   </div>
-                  <div className="text-[12.5px] font-semibold text-white">{title}</div>
-                  <p className="text-[11.5px] text-[#8f8f8f] leading-relaxed">{desc}</p>
+                  <div className="text-[14px] font-semibold text-white">{title}</div>
+                  <p className="text-[13px] text-[#9a9a9a] leading-relaxed">{desc}</p>
                 </div>
               ))}
             </div>
@@ -481,36 +446,32 @@ export const CourseOverviewDashboard: React.FC = () => {
           <section className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="flex items-center gap-3 flex-1 min-w-[200px]">
-                <h3 className="text-[12px] font-medium text-[#a3a3a3] shrink-0">
-                  {pickText(UI_TEXT.startHereTitle, language)}
+                <h3 className="text-[15px] font-semibold text-[#d4d4d4] shrink-0">
+                  {UI_TEXT.startHereTitle}
                 </h3>
                 <div className="h-px flex-1 bg-[#161616]" />
               </div>
-              <span className="text-[11px] text-[#737373]">
-                {pickText(UI_TEXT.startHereSubtitle, language)}
+              <span className="text-[12.5px] text-[#8a8a8a]">
+                {UI_TEXT.startHereSubtitle}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {featuredPaths.map((path) => (
                 <button
                   key={path.moduleId}
                   type="button"
-                  onClick={() => {
-                    setActiveWorkspaceTab('learn')
-                    selectCourse(path.courseCode, path.moduleId)
-                  }}
-                  className="group text-left rounded-lg border border-[#1f1f1f] bg-[#050505] hover:bg-[#0b0b0b] hover:border-[#3a3a3a] p-3.5 flex flex-col gap-2 cursor-pointer transition-colors"
-                  style={{ borderTopColor: path.color, borderTopWidth: '2px' }}
+                  onClick={() => selectCourse(path.courseCode, path.moduleId)}
+                  className="group text-left rounded-lg border border-[#1f1f1f] border-t-2 border-t-[#525252] bg-[#050505] hover:bg-[#0b0b0b] hover:border-[#404040] hover:border-t-white p-4 flex flex-col gap-2 cursor-pointer transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-num text-[10px] font-semibold text-[#a3a3a3]">
+                    <span className="font-mono-num text-[11.5px] font-semibold text-[#a3a3a3]">
                       {path.courseCode}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#737373] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-[#8a8a8a] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
                   </div>
-                  <div className="text-[13px] font-semibold text-white">{path.title}</div>
-                  <p className="text-[11.5px] text-[#8f8f8f] leading-relaxed">{path.desc}</p>
+                  <div className="text-[14.5px] font-semibold text-white">{path.title}</div>
+                  <p className="text-[13px] text-[#9a9a9a] leading-relaxed">{path.desc}</p>
                 </button>
               ))}
             </div>
@@ -520,26 +481,26 @@ export const CourseOverviewDashboard: React.FC = () => {
           <section ref={roadmapRef} id="curriculum-roadmap" className="space-y-4 scroll-mt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-[200px]">
-                <h3 className="text-[13px] font-semibold text-white shrink-0">
-                  {pickText(UI_TEXT.curriculumTitle, language)}
+                <h3 className="text-[18px] font-semibold text-white shrink-0">
+                  {UI_TEXT.curriculumTitle}
                 </h3>
-                <span className="font-mono-num text-[10.5px] text-[#737373]">
-                  {HUST_K71_COURSES.length} · {ALL_MODULES.length} {pickText(UI_TEXT.modulesWord, language)}
+                <span className="font-mono-num text-[12px] text-[#8a8a8a]">
+                  {HUST_K71_COURSES.length} · {ALL_MODULES.length} {UI_TEXT.modulesWord}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSelectedSem('all')}
-                  className="h-6.5 px-2.5 rounded border text-[11px] font-medium cursor-pointer transition-colors"
+                  className="h-7.5 px-3 rounded border text-[12.5px] font-medium cursor-pointer transition-colors"
                   style={{
                     backgroundColor: selectedSem === 'all' ? '#ffffff' : '#050505',
                     borderColor: selectedSem === 'all' ? '#ffffff' : '#1f1f1f',
                     color: selectedSem === 'all' ? '#000000' : '#a3a3a3',
                   }}
                 >
-                  {pickText(UI_TEXT.allSemesters, language)}
+                  {UI_TEXT.allSemesters}
                 </button>
                 {semesters.map(({ sem }) => {
                   const active = selectedSem === sem
@@ -548,11 +509,11 @@ export const CourseOverviewDashboard: React.FC = () => {
                       key={`sem-filter-${sem}`}
                       type="button"
                       onClick={() => setSelectedSem(sem)}
-                      className="h-6.5 px-2 rounded border font-mono-num text-[11px] cursor-pointer transition-colors"
+                      className="h-7.5 px-2.5 rounded border font-mono-num text-[12px] cursor-pointer transition-colors"
                       style={{
-                        backgroundColor: active ? '#1f1f1f' : '#050505',
-                        borderColor: active ? '#58C4DD66' : '#1f1f1f',
-                        color: active ? '#ffffff' : '#808080',
+                        backgroundColor: active ? '#ffffff' : '#050505',
+                        borderColor: active ? '#ffffff' : '#1f1f1f',
+                        color: active ? '#000000' : '#8a8a8a',
                       }}
                     >
                       {sem}
@@ -562,17 +523,17 @@ export const CourseOverviewDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               {visibleSemesters.map(({ sem, courses }) => (
-                <div key={sem} className="space-y-2">
+                <div key={sem} className="space-y-2.5">
                   <div className="flex items-center gap-2.5">
-                    <h4 className="text-[11px] font-medium text-[#808080] shrink-0">
-                      {pickText(UI_TEXT.semester, language)} {sem}
+                    <h4 className="text-[12.5px] font-medium text-[#8a8a8a] shrink-0">
+                      {UI_TEXT.semester} {sem}
                     </h4>
                     <div className="h-px flex-1 bg-[#161616]" />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                     {courses.map((course) => {
                       const mods = getModulesForCourse(course.code)
                       const pdfs = getMaterialsForCourse(course.code)
@@ -587,14 +548,6 @@ export const CourseOverviewDashboard: React.FC = () => {
                         ).length
                         return sum + ch + pr
                       }, 0)
-                      const localizedSummary =
-                        language === 'vi'
-                          ? (course.summaryVi ?? course.summary)
-                          : course.summary
-                      const primaryTitle =
-                        language === 'vi' && course.subtitleVi ? course.subtitleVi : course.name
-                      const secondaryTitle =
-                        language === 'vi' && course.subtitleVi ? course.name : course.subtitleVi
 
                       return (
                         <button
@@ -602,58 +555,50 @@ export const CourseOverviewDashboard: React.FC = () => {
                           type="button"
                           onClick={() => {
                             if (mods[0]) {
-                              setActiveWorkspaceTab('learn')
                               selectCourse(course.code, mods[0].id)
                             }
                           }}
-                          className="text-left rounded-md border px-3 py-2.5 space-y-1.5 cursor-pointer transition-colors hover:border-[#555555] hover:bg-[#0a0a0a] flex flex-col"
+                          className="text-left rounded-md border px-3.5 py-3 space-y-2 cursor-pointer transition-colors hover:border-[#555555] hover:bg-[#0a0a0a] flex flex-col"
                           style={{
                             backgroundColor: isActive ? '#0a0a0a' : '#030303',
-                            borderColor: isActive ? '#3a3a3a' : '#1f1f1f',
+                            borderColor: isActive ? '#404040' : '#1f1f1f',
                           }}
                         >
                           <div className="flex items-center justify-between gap-2 w-full">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-mono-num text-[10px] font-semibold text-[#a3a3a3]">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono-num text-[11.5px] font-semibold text-[#b3b3b3]">
                                 {course.code}
                               </span>
-                              <span className="font-mono-num text-[9.5px] text-[#737373]">
+                              <span className="font-mono-num text-[11px] text-[#8a8a8a]">
                                 {course.credits}
                               </span>
                             </div>
-                            <div className="flex items-center gap-1.5 shrink-0 font-mono-num text-[9.5px] text-[#808080]">
+                            <div className="flex items-center gap-1.5 shrink-0 font-mono-num text-[11px] text-[#8a8a8a]">
                               {solvedCount > 0 && (
                                 <span
-                                  className="inline-flex items-center gap-1 text-[#83c167]"
-                                  title={pickText(UI_TEXT.solved, language)}
+                                  className="inline-flex items-center gap-1 text-[#d4d4d4]"
+                                  title={UI_TEXT.solved}
                                 >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#83c167]" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-white" />
                                   {solvedCount}
                                 </span>
                               )}
                               <span>{mods.length}</span>
                               {pdfs.length > 0 && (
                                 <span className="inline-flex items-center gap-0.5 text-[#a3a3a3]">
-                                  <FileText className="w-2.5 h-2.5" />
+                                  <FileText className="w-3 h-3" />
                                   {pdfs.length}
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          <div className="space-y-0.5 w-full min-w-0">
-                            <div className="text-[12.5px] font-medium truncate text-white">
-                              {primaryTitle}
-                            </div>
-                            {secondaryTitle && (
-                              <div className="text-[10.5px] truncate text-[#737373]">
-                                {secondaryTitle}
-                              </div>
-                            )}
+                          <div className="text-[14.5px] font-semibold truncate text-white w-full">
+                            {course.name}
                           </div>
 
-                          <p className="text-[11px] text-[#8a8a8a] leading-snug line-clamp-2 pt-0.5">
-                            {localizedSummary}
+                          <p className="text-[13px] text-[#9a9a9a] leading-snug line-clamp-2">
+                            <MathText text={course.summary} />
                           </p>
                         </button>
                       )
@@ -665,14 +610,14 @@ export const CourseOverviewDashboard: React.FC = () => {
           </section>
 
           {/* Clean Academic Footer */}
-          <footer className="pt-6 border-t border-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[11px] text-[#737373]">
+          <footer className="pt-6 border-t border-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[12.5px] text-[#8a8a8a]">
             <div className="flex items-center gap-3">
-              <FamiLogo variant="lockup" className="w-11 h-auto shrink-0" />
+              <FamiLogo variant="lockup" className="w-12 h-auto shrink-0" />
               <div className="space-y-0.5">
-                <div className="text-[#a3a3a3] font-medium">
-                  {pickText(UI_TEXT.footerAttribution, language)}
+                <div className="text-[#d4d4d4] font-medium">
+                  {UI_TEXT.footerAttribution}
                 </div>
-                <div>{pickText(UI_TEXT.footerSubnote, language)}</div>
+                <div>{UI_TEXT.footerSubnote}</div>
               </div>
             </div>
 
@@ -682,11 +627,11 @@ export const CourseOverviewDashboard: React.FC = () => {
                 onClick={() => setShortcutsModalOpen(true)}
                 className="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors"
               >
-                <span>{pickText(UI_TEXT.shortcutsLabel, language)}:</span>
-                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
+                <span>{UI_TEXT.shortcutsLabel}:</span>
+                <kbd className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
                   ⌘K
                 </kbd>
-                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
+                <kbd className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border border-[#222222] bg-[#080808] text-[#a3a3a3]">
                   ?
                 </kbd>
               </button>
@@ -696,12 +641,13 @@ export const CourseOverviewDashboard: React.FC = () => {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-[#a3a3a3] hover:text-white transition-colors"
               >
-                <span>{pickText(UI_TEXT.githubRepo, language)}</span>
-                <ExternalLink className="w-3 h-3" />
+                <span>{UI_TEXT.githubRepo}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           </footer>
         </div>
+      </div>
       </div>
     </div>
   )

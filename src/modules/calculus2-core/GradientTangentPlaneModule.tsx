@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
+import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
 export const useGradStore = create<{
   px: number
@@ -136,8 +137,8 @@ const GradientControls: React.FC = () => {
   const { px, py, angleDeg, setField } = useGradStore()
   return (
     <div className="space-y-2.5">
-      <div className="font-mono-num text-[11px] text-[#a3a3a3]">
-        Surface: f(x, y) = ½x² + y²
+      <div className="text-[12px] text-[#a3a3a3]">
+        <KaTeXBlock math={'f(x, y) = \\tfrac{1}{2}x^2 + y^2'} throttleMs={0} />
       </div>
       <ScrubbableNumberInput label="Point x₀" value={px} min={-2.5} max={2.5} step={0.1} onChange={(v) => setField({ px: v })} />
       <ScrubbableNumberInput label="Point y₀" value={py} min={-2.0} max={2.0} step={0.1} onChange={(v) => setField({ py: v })} />
@@ -148,8 +149,8 @@ const GradientControls: React.FC = () => {
 
 export const GradientTangentPlaneModule: MathModuleContract = {
   id: 'gradient-tangent-plane',
-  courseCode: 'MI1111E',
-  section: 'Multivariable & Partial Calculus',
+  courseCode: 'MI1121E',
+  section: 'Vector Fields & Scalar Calculus',
   title: 'Gradient Vector & Directional Derivatives',
   kind: 'visual',
   beginnerSummary:

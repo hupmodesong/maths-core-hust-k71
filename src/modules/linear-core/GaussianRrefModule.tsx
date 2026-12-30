@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pause, Play } from 'lucide-react'
 import { Line } from '@react-three/drei'
 import * as THREE from 'three'
 import type { MathModuleContract } from '../../types/curriculum'
@@ -176,8 +176,8 @@ const Parallelepiped3D: React.FC<{ m: number[][]; det: number }> = ({ m, det }) 
 
   return (
     <group>
-      <mesh geometry={facesGeo}>
-        <meshBasicMaterial color={col} transparent opacity={0.14} side={THREE.DoubleSide} />
+      <mesh geometry={facesGeo} renderOrder={1}>
+        <meshBasicMaterial color={col} transparent opacity={0.14} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       {edges.map((seg, i) => (
         <Line key={i} points={seg} color={i < 3 ? (i === 0 ? '#58C4DD' : i === 1 ? '#F4D03F' : '#83C167') : col} lineWidth={i < 3 ? 3 : 1.4} />
@@ -194,19 +194,20 @@ const EquationPlane3D: React.FC<{ a: number; b: number; c: number; d: number; co
   d,
   color,
 }) => {
-  const n = useMemo(() => new THREE.Vector3(...to3(a, b, c)), [a, b, c])
-  const len = n.length()
-  if (len < 1e-6) return null
-  const unitN = n.clone().divideScalar(len)
-  const quat = useMemo(() => {
-    const q = new THREE.Quaternion()
-    q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), unitN)
-    return q
-  }, [unitN.x, unitN.y, unitN.z])
-  const center = unitN.clone().multiplyScalar(Math.max(-3.5, Math.min(3.5, d / len)))
+  const geom = useMemo(() => {
+    const n = new THREE.Vector3(...to3(a, b, c))
+    const len = n.length()
+    if (len < 1e-6) return null
+    const unitN = n.divideScalar(len)
+    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), unitN)
+    const center = unitN.clone().multiplyScalar(Math.max(-3.5, Math.min(3.5, d / len)))
+    return { center, quat }
+  }, [a, b, c, d])
+
+  if (!geom) return null
 
   return (
-    <mesh position={[center.x, center.y, center.z]} quaternion={quat}>
+    <mesh position={[geom.center.x, geom.center.y, geom.center.z]} quaternion={geom.quat}>
       <planeGeometry args={[5.2, 5.2]} />
       <meshBasicMaterial color={color} transparent opacity={0.18} side={THREE.DoubleSide} depthWrite={false} />
     </mesh>
@@ -215,11 +216,26 @@ const EquationPlane3D: React.FC<{ a: number; b: number; c: number; d: number; co
 
 const GaussianRrefCanvas: React.FC = () => {
   const { dim, viewMode, matrix, stepIdx, setCell, setStepIdx } = useRrefStore()
+  const [autoPlay, setAutoPlay] = useState(false)
   const res = useMemo(() => computeRrefSteps(matrix, dim), [matrix, dim])
   const clampedIdx = Math.min(stepIdx, res.steps.length - 1)
   const cur = res.steps[clampedIdx]
   const prev = res.steps[Math.max(0, clampedIdx - 1)]
   const badge = OP_BADGE[cur.opType]
+
+  useEffect(() => {
+    if (!autoPlay) return
+    const timer = window.setInterval(() => {
+      const s = useRrefStore.getState()
+      const total = computeRrefSteps(s.matrix, s.dim).steps.length
+      if (s.stepIdx >= total - 1) {
+        setAutoPlay(false)
+      } else {
+        s.setStepIdx(s.stepIdx + 1)
+      }
+    }, 1250)
+    return () => window.clearInterval(timer)
+  }, [autoPlay])
 
   // Unique solution pin (when full rank)
   const solutionPt = useMemo((): [number, number, number] | null => {
@@ -242,15 +258,16 @@ const GaussianRrefCanvas: React.FC = () => {
             det(A₀) = <strong className="text-white">{fmtDet(res.detOriginal)}</strong>
           </span>
           <span
-            className="px-2 py-0.5 rounded border font-semibold"
+            key={`op-${clampedIdx}`}
+            className="anim-term-pop px-2 py-0.5 rounded border font-semibold"
             style={{ borderColor: `${badge.color}66`, color: badge.color, backgroundColor: `${badge.color}14` }}
           >
             {badge.label}
           </span>
-          <span className="px-2 py-0.5 rounded border border-[#262626]">
+          <span key={`tex-${clampedIdx}`} className="anim-term-pop px-2 py-0.5 rounded border border-[#262626]">
             <KaTeXBlock math={cur.opLatex} throttleMs={0} />
           </span>
-          <span className="px-2 py-0.5 rounded border border-[#58C4DD55] text-[#58C4DD]">
+          <span className="px-2 py-0.5 rounded border border-[#58C4DD55] text-[#8a8a8a]">
             det(A<sub>{clampedIdx}</sub>) = <strong>{fmtDet(cur.detCurrent)}</strong>
           </span>
           <span className="text-[#737373]">
@@ -262,7 +279,30 @@ const GaussianRrefCanvas: React.FC = () => {
         <div className="flex items-center gap-1 font-mono-num text-[10.5px]">
           <button
             type="button"
-            onClick={() => setStepIdx(0)}
+            onClick={() => {
+              if (!autoPlay && clampedIdx >= res.steps.length - 1) {
+                setStepIdx(0)
+              }
+              setAutoPlay((p) => !p)
+            }}
+            title={autoPlay ? 'Pause elimination' : 'Auto-eliminate'}
+            aria-label={autoPlay ? 'Pause elimination' : 'Auto-eliminate'}
+            className="h-7 px-2 rounded border flex items-center gap-1 cursor-pointer transition-colors"
+            style={{
+              borderColor: autoPlay ? '#58C4DD66' : '#2e2e2e',
+              backgroundColor: autoPlay ? '#58C4DD14' : '#0a0a0a',
+              color: autoPlay ? '#58C4DD' : '#e5e5e5',
+            }}
+          >
+            {autoPlay ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            <span className="hidden sm:inline">{autoPlay ? 'Pause' : 'Play'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAutoPlay(false)
+              setStepIdx(0)
+            }}
             title="Start"
             aria-label="Start"
             className="h-7 w-7 rounded border border-[#1f1f1f] flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-[#141414] cursor-pointer"
@@ -271,7 +311,10 @@ const GaussianRrefCanvas: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setStepIdx(Math.max(0, clampedIdx - 1))}
+            onClick={() => {
+              setAutoPlay(false)
+              setStepIdx(Math.max(0, clampedIdx - 1))
+            }}
             title="Previous step"
             aria-label="Previous step"
             className="h-7 w-7 rounded border border-[#2e2e2e] flex items-center justify-center text-white hover:bg-[#141414] cursor-pointer"
@@ -283,7 +326,10 @@ const GaussianRrefCanvas: React.FC = () => {
           </span>
           <button
             type="button"
-            onClick={() => setStepIdx(Math.min(res.steps.length - 1, clampedIdx + 1))}
+            onClick={() => {
+              setAutoPlay(false)
+              setStepIdx(Math.min(res.steps.length - 1, clampedIdx + 1))
+            }}
             className="h-7 px-2 rounded border border-[#2e2e2e] flex items-center gap-0.5 text-white hover:bg-[#141414] cursor-pointer"
           >
             <span>E<sub>k</sub></span>
@@ -291,9 +337,12 @@ const GaussianRrefCanvas: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setStepIdx(res.steps.length - 1)}
+            onClick={() => {
+              setAutoPlay(false)
+              setStepIdx(res.steps.length - 1)
+            }}
             title="Final RREF"
-            className="h-7 px-2 rounded border border-[#58C4DD55] text-[#58C4DD] hover:bg-[#58C4DD14] cursor-pointer flex items-center gap-0.5"
+            className="h-7 px-2 rounded border border-[#2e2e2e] text-[#d4d4d4] hover:text-white hover:bg-[#141414] cursor-pointer flex items-center gap-0.5"
           >
             <span>RREF</span>
             <ChevronsRight className="w-3.5 h-3.5" />
@@ -303,7 +352,7 @@ const GaussianRrefCanvas: React.FC = () => {
 
       {/* Interactive Geometry Stage + Step Matrix */}
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.9fr)] min-h-[260px]">
-        <div className="min-h-[280px] border-b xl:border-b-0 xl:border-r" style={{ borderColor: '#1f1f1f' }}>
+        <div className="min-h-[280px] flex flex-col border-b xl:border-b-0 xl:border-r" style={{ borderColor: '#1f1f1f' }}>
           {dim === 2 && viewMode === 'space' && (
             <PlotCanvas2D
               initialScale={64}
@@ -539,7 +588,7 @@ const GaussianRrefCanvas: React.FC = () => {
           <div className="grid grid-cols-3 gap-1.5 font-mono-num text-center max-w-[260px]">
             <div className="rounded border py-1" style={{ borderColor: '#1f1f1f' }}>
               <div className="text-[9.5px] text-[#808080]">rank</div>
-              <div className="text-[13.5px] font-semibold text-[#58C4DD]">{res.rank}</div>
+              <div className="text-[13.5px] font-semibold text-[#8a8a8a]">{res.rank}</div>
             </div>
             <div className="rounded border py-1" style={{ borderColor: '#1f1f1f' }}>
               <div className="text-[9.5px] text-[#808080]">nullity</div>
@@ -566,7 +615,7 @@ const GaussianRrefCanvas: React.FC = () => {
           <span className="w-2 h-2 rounded-full bg-[#F4D03F] shrink-0" />
           <span className="truncate">Swap: Rᵢ↔Rⱼ → ×−1 (flip orient.)</span>
         </div>
-        <div className="flex items-center gap-1.5 text-[#58C4DD]">
+        <div className="flex items-center gap-1.5 text-[#8a8a8a]">
           <span className="w-2 h-2 rounded-full bg-[#58C4DD] shrink-0" />
           <span className="truncate">Scale: cRᵢ → ×c (stretch axis)</span>
         </div>

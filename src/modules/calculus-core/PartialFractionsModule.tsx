@@ -244,7 +244,7 @@ const PartialFractionsControls: React.FC = () => {
       </div>
 
       <div className="space-y-2 pt-1 border-t" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a]">
           Numerator Coefficients
         </div>
         {st.caseType !== 'distinct-linear' && (
@@ -255,7 +255,7 @@ const PartialFractionsControls: React.FC = () => {
       </div>
 
       <div className="space-y-2 pt-1 border-t" style={{ borderColor: '#1f1f1f' }}>
-        <div className="font-mono-num text-[10px] text-[#666666]">
+        <div className="font-mono-num text-[10px] text-[#8a8a8a]">
           Denominator Roots / Factor
         </div>
         <ScrubbableNumberInput label="r₁" value={st.r1} min={-4} max={4} step={0.5} onChange={(v) => st.setField('r1', v)} />

@@ -333,7 +333,7 @@ const RotationAxisIndicator3D: React.FC<{ axis: 'Ox' | 'Oy'; anchor: number }> =
       <Line points={[lineStart, lineEnd]} color={color} lineWidth={2.4} />
       <Line points={arcPts} color={color} lineWidth={1.8} />
       <Line points={arrowHeadPts} color={color} lineWidth={1.8} />
-      <Html position={badgePos} center>
+      <Html position={badgePos} center zIndexRange={[10, 0]}>
         <div
           className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none"
           style={{
@@ -407,8 +407,8 @@ const GeneratingRegion3D: React.FC = () => {
 
   return (
     <group>
-      <mesh geometry={fillGeo}>
-        <meshBasicMaterial color="#58c4dd" transparent opacity={0.14} side={THREE.DoubleSide} />
+      <mesh geometry={fillGeo} renderOrder={3}>
+        <meshBasicMaterial color="#58c4dd" transparent opacity={0.16} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <Line points={fPts} color="#58c4dd" lineWidth={2.2} />
       {hasG && <Line points={gPts} color="#83c167" lineWidth={1.8} />}
@@ -487,14 +487,14 @@ const DiskWasherSlice3D: React.FC = () => {
 
   return (
     <group>
-      <mesh geometry={geo}>
-        <meshBasicMaterial color="#f4d03f" transparent opacity={0.44} side={THREE.DoubleSide} />
+      <mesh geometry={geo} renderOrder={5}>
+        <meshBasicMaterial color="#f4d03f" transparent opacity={0.44} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <lineSegments geometry={edgeGeo}>
+      <lineSegments geometry={edgeGeo} renderOrder={6}>
         <lineBasicMaterial color="#f4d03f" />
       </lineSegments>
       {rOuter > 0.05 && (
-        <Html position={[xMid, Math.min(5.2, rOuter) + 0.42, 0]} center>
+        <Html position={[xMid, Math.min(5.2, rOuter) + 0.42, 0]} center zIndexRange={[10, 0]}>
           <div
             className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none shadow-sm"
             style={{
@@ -560,10 +560,10 @@ const RiemannDiskStack3D: React.FC = () => {
 
   return (
     <group>
-      <mesh geometry={geo}>
-        <meshBasicMaterial color="#58c4dd" transparent opacity={0.26} side={THREE.DoubleSide} />
+      <mesh geometry={geo} renderOrder={4}>
+        <meshBasicMaterial color="#58c4dd" transparent opacity={0.26} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <lineSegments geometry={edgeGeo}>
+      <lineSegments geometry={edgeGeo} renderOrder={5}>
         <lineBasicMaterial color="#58c4dd" transparent opacity={0.62} />
       </lineSegments>
     </group>
@@ -631,13 +631,13 @@ const FrustumRibbon3D: React.FC<{ axis: 'Ox' | 'Oy' }> = ({ axis }) => {
 
   return (
     <group>
-      <mesh geometry={geo}>
-        <meshBasicMaterial color="#f4d03f" transparent opacity={0.56} side={THREE.DoubleSide} />
+      <mesh geometry={geo} renderOrder={5}>
+        <meshBasicMaterial color="#f4d03f" transparent opacity={0.56} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <lineSegments geometry={edgeGeo}>
+      <lineSegments geometry={edgeGeo} renderOrder={6}>
         <lineBasicMaterial color="#f4d03f" />
       </lineSegments>
-      <Html position={badgePos} center>
+      <Html position={badgePos} center zIndexRange={[10, 0]}>
         <div
           className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none"
           style={{
@@ -665,7 +665,10 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
   useFrame((_, delta) => {
     const st = useCalcStudioStore.getState()
     if (st.playingUnroll) {
-      const next = st.unrollFrac + delta * 0.35
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const next = reduced ? 1 : st.unrollFrac + Math.min(delta, 0.05) * 0.35
       if (next >= 1) {
         st.setUnrollFrac(1)
         st.setPlayingUnroll(false)
@@ -746,13 +749,13 @@ const ShellUnroll3D: React.FC<{ r: number; h: number; baseY: number; dr: number;
 
   return (
     <group position={[0, 0, unrollFrac * 2.2]}>
-      <mesh geometry={geo}>
-        <meshBasicMaterial color={amber} transparent opacity={0.44} side={THREE.DoubleSide} />
+      <mesh geometry={geo} renderOrder={5}>
+        <meshBasicMaterial color={amber} transparent opacity={0.44} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <lineSegments geometry={edgeGeo}>
+      <lineSegments geometry={edgeGeo} renderOrder={6}>
         <lineBasicMaterial color={amber} />
       </lineSegments>
-      <Html position={badgePos} center>
+      <Html position={badgePos} center zIndexRange={[10, 0]}>
         <div
           className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap pointer-events-none shadow-sm"
           style={{ backgroundColor: 'rgba(0,0,0,0.92)', borderColor: amber, color: amber }}
@@ -777,7 +780,10 @@ const RevolutionSolidMesh: React.FC = () => {
   useFrame((_, delta) => {
     const st = useCalcStudioStore.getState()
     if (st.playingSweep) {
-      const next = st.sweepDeg + delta * 95
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const next = reduced ? 360 : st.sweepDeg + Math.min(delta, 0.05) * 95
       if (next >= 360) {
         st.setSweepDeg(360)
         st.setPlayingSweep(false)
@@ -796,10 +802,22 @@ const RevolutionSolidMesh: React.FC = () => {
     const colors: number[] = []
     const indices: number[] = []
 
+    const outerStart = new THREE.Color('#2b8fa8')
+    const outerEnd = new THREE.Color('#78d7ee')
+    const innerStart = new THREE.Color('#3a9c50')
+    const innerEnd = new THREE.Color('#95d87a')
+    const tmpColor = new THREE.Color()
+
     for (let i = 0; i <= uSteps; i++) {
       const u = a + (i / uSteps) * (b - a)
       const raw = fn(u)
       const sy = Number.isFinite(raw) ? Math.max(-6, Math.min(6, raw)) : 0
+      const t = i / uSteps
+      if (isInner) {
+        tmpColor.lerpColors(innerStart, innerEnd, t)
+      } else {
+        tmpColor.lerpColors(outerStart, outerEnd, t)
+      }
       for (let j = 0; j <= phiSteps; j++) {
         const phi = (j / phiSteps) * phiMax
         let vx: number
@@ -819,12 +837,7 @@ const RevolutionSolidMesh: React.FC = () => {
           vz = u * Math.sin(phi)
         }
         verts.push(vx, vy, vz)
-        const t = i / uSteps
-        if (isInner) {
-          colors.push(0.06, 0.65 + 0.15 * t, 0.5)
-        } else {
-          colors.push(0.18 + 0.1 * t, 0.55 + 0.2 * t, 0.85)
-        }
+        colors.push(tmpColor.r, tmpColor.g, tmpColor.b)
       }
     }
 
@@ -897,19 +910,19 @@ const RevolutionSolidMesh: React.FC = () => {
 
       {showSmoothSolid && (
         <group>
-          <mesh geometry={solidGeo}>
-            <meshBasicMaterial vertexColors transparent opacity={outerOpacity} side={THREE.DoubleSide} />
+          <mesh geometry={solidGeo} renderOrder={1}>
+            <meshBasicMaterial vertexColors transparent opacity={outerOpacity} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
-          <lineSegments geometry={wireGeo}>
+          <lineSegments geometry={wireGeo} renderOrder={2}>
             <lineBasicMaterial color="#58c4dd" transparent opacity={outerWireOpacity} />
           </lineSegments>
 
           {innerSolidGeo && innerWireGeo && (
             <group>
-              <mesh geometry={innerSolidGeo}>
-                <meshBasicMaterial vertexColors transparent opacity={inStack ? 0.12 : 0.28} side={THREE.DoubleSide} />
+              <mesh geometry={innerSolidGeo} renderOrder={2}>
+                <meshBasicMaterial vertexColors transparent opacity={inStack ? 0.12 : 0.28} side={THREE.DoubleSide} depthWrite={false} />
               </mesh>
-              <lineSegments geometry={innerWireGeo}>
+              <lineSegments geometry={innerWireGeo} renderOrder={3}>
                 <lineBasicMaterial color="#83c167" transparent opacity={inStack ? 0.18 : 0.45} />
               </lineSegments>
             </group>
@@ -947,7 +960,7 @@ const CrossSectionInsetCard: React.FC<{
       <button
         type="button"
         onClick={() => setShow(true)}
-        className="glass-panel h-6 px-2 rounded border flex items-center gap-1 text-[10px] text-[#d4d4d4] hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors"
+        className="glass-panel h-7.5 px-2.5 rounded border flex items-center gap-1.5 text-[12px] text-[#d4d4d4] hover:text-white hover:bg-[#1a1a1a] cursor-pointer transition-colors"
         style={{ borderColor: 'var(--border-grid)' }}
       >
         <span>Cross-section</span>
@@ -1055,7 +1068,7 @@ const CrossSectionInsetCard: React.FC<{
         )}
       </svg>
 
-      <div className="min-w-0 flex-1 space-y-0.5 text-[10px] leading-tight">
+      <div className="min-w-0 flex-1 space-y-0.5 text-[11.5px] leading-tight">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[#a3a3a3]">
             {isDisk
@@ -1258,6 +1271,7 @@ export const CalculusStudioCanvas: React.FC = () => {
   if (mode.is3D) {
     return (
       <InteractiveSpace3D
+        mathUpAxis="z"
         topLeftBanner={<GraphFormulaCard latex={liveEq} explanation={modeNote} />}
         hudItems={hudItems}
         bottomBar={
@@ -1278,7 +1292,7 @@ export const CalculusStudioCanvas: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => st.setConstructionStage(opt.id)}
-                    className="h-6 px-2 rounded text-[10px] font-medium cursor-pointer transition-colors"
+                    className="h-7.5 px-2.5 rounded text-[12px] font-medium cursor-pointer transition-colors"
                     style={
                       st.constructionStage === opt.id
                         ? { backgroundColor: '#f4d03f', color: '#000000' }
@@ -1292,18 +1306,18 @@ export const CalculusStudioCanvas: React.FC = () => {
                   type="button"
                   onClick={toggleSweepPlay}
                   aria-label={st.playingSweep ? 'Pause revolution sweep' : 'Play revolution sweep'}
-                  className="h-6 px-2 rounded border flex items-center gap-1 text-[10px] font-medium cursor-pointer hover:bg-[#1a1a1a] transition-colors"
+                  className="h-7.5 px-2.5 rounded border flex items-center gap-1.5 text-[12px] font-medium cursor-pointer hover:bg-[#1a1a1a] transition-colors"
                   style={{
                     borderColor: 'var(--border-grid)',
                     color: st.playingSweep ? '#58c4dd' : '#e5e5e5',
                   }}
                 >
-                  {st.playingSweep ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                  {st.playingSweep ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                   <span>{st.playingSweep ? 'Pause' : 'Play φ'}</span>
                 </button>
                 {st.constructionStage === 'stack' && (
                   <div className="flex items-center gap-1.5 pl-1 pr-0.5">
-                    <span className="text-[10px] text-[#a3a3a3]">
+                    <span className="text-[12px] text-[#a3a3a3]">
                       <KaTeXBlock math="N" throttleMs={0} />
                     </span>
                     <input
@@ -1315,7 +1329,7 @@ export const CalculusStudioCanvas: React.FC = () => {
                       onChange={(e) => st.setStackN(Number(e.target.value))}
                       className="w-20"
                     />
-                    <span className="font-mono-num text-[10px] text-[#f4d03f] w-5 text-right">
+                    <span className="font-mono-num text-[12px] text-[#f4d03f] w-6 text-right">
                       {st.stackN}
                     </span>
                   </div>
@@ -1334,7 +1348,7 @@ export const CalculusStudioCanvas: React.FC = () => {
                     if (st.unrollFrac >= 0.99) st.setUnrollFrac(0)
                     st.setPlayingUnroll(!st.playingUnroll)
                   }}
-                  className="h-6 text-[10px] px-2 rounded font-semibold cursor-pointer flex items-center gap-1"
+                  className="h-7.5 text-[12px] px-2.5 rounded font-semibold cursor-pointer flex items-center gap-1"
                   style={{
                     backgroundColor: 'var(--hl-amber)',
                     color: 'var(--hl-on-accent)',
@@ -1354,7 +1368,7 @@ export const CalculusStudioCanvas: React.FC = () => {
                   }}
                   className="w-24"
                 />
-                <span className="font-mono-num text-[10px]" style={{ color: 'var(--hl-amber)' }}>
+                <span className="font-mono-num text-[12px]" style={{ color: 'var(--hl-amber)' }}>
                   {Math.round(st.unrollFrac * 100)}% flat
                 </span>
               </div>
@@ -1369,16 +1383,16 @@ export const CalculusStudioCanvas: React.FC = () => {
                   type="button"
                   onClick={toggleSweepPlay}
                   aria-label={st.playingSweep ? 'Pause surface sweep' : 'Play surface sweep'}
-                  className="h-6 px-2 rounded flex items-center gap-1 text-[10px] font-semibold cursor-pointer"
+                  className="h-7.5 px-2.5 rounded flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer"
                   style={{
                     backgroundColor: st.playingSweep ? '#58c4dd' : '#f4d03f',
                     color: '#000000',
                   }}
                 >
-                  {st.playingSweep ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                  {st.playingSweep ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                   <span>{st.playingSweep ? 'Pause φ' : 'Sweep φ'}</span>
                 </button>
-                <span className="font-mono-num text-[10px] text-[#a3a3a3]">
+                <span className="font-mono-num text-[12px] text-[#a3a3a3]">
                   {Math.round(st.sweepDeg)}°
                 </span>
               </div>
@@ -1594,6 +1608,40 @@ export const CalculusStudioCanvas: React.FC = () => {
           else ctx.lineTo(sx, sy)
         })
         ctx.stroke()
+
+        // Highlight active chord segment driven by sliceFrac slider
+        if (chord.points.length >= 2) {
+          const segIdx = Math.min(
+            chord.points.length - 2,
+            Math.max(0, Math.floor(sliceFrac * (chord.points.length - 1))),
+          )
+          const [wx1, wy1] = chord.points[segIdx]
+          const [wx2, wy2] = chord.points[segIdx + 1]
+          const [sx1, sy1] = toScreen(wx1, wy1)
+          const [sx2, sy2] = toScreen(wx2, wy2)
+          // Pythagorean dx / dy legs
+          ctx.save()
+          ctx.setLineDash([4, 3])
+          ctx.strokeStyle = '#58c4dd'
+          ctx.lineWidth = 1.6
+          ctx.beginPath()
+          ctx.moveTo(sx1, sy1)
+          ctx.lineTo(sx2, sy1)
+          ctx.stroke()
+          ctx.strokeStyle = '#83c167'
+          ctx.beginPath()
+          ctx.moveTo(sx2, sy1)
+          ctx.lineTo(sx2, sy2)
+          ctx.stroke()
+          ctx.setLineDash([])
+          ctx.strokeStyle = '#f4d03f'
+          ctx.lineWidth = 3.2
+          ctx.beginPath()
+          ctx.moveTo(sx1, sy1)
+          ctx.lineTo(sx2, sy2)
+          ctx.stroke()
+          ctx.restore()
+        }
       }}
     />
   )

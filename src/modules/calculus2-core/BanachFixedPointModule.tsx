@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
 import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { evalBanachCobweb, type BanachPresetId } from '../../math/hustCalcExtras'
+import { prefersReducedMotion } from '../../utils/tween'
 
 const PRESET_LIST: { id: BanachPresetId; label: string }[] = [
   { id: 'cos-fixed', label: 'T(x) = cos(x) (Dottie number)' },
@@ -30,8 +31,45 @@ export const useBfpStore = create<BfpState>((set) => ({
 
 const BfpCanvas: React.FC = () => {
   const { presetId, x0, steps, qLinear } = useBfpStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [progress, setProgress] = useState(steps)
   const res = evalBanachCobweb(presetId, x0, steps, qLinear)
   const xn = res.iterates[res.iterates.length - 1]
+
+  useEffect(() => {
+    if (!playing) {
+      setProgress(steps)
+    }
+  }, [steps, presetId, x0, qLinear, playing])
+
+  useEffect(() => {
+    if (!playing) return
+    if (prefersReducedMotion()) {
+      setProgress(steps)
+      setPlaying(false)
+      return
+    }
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      setProgress((prev) => {
+        const next = prev + dt * 1.4 * speed
+        if (next >= steps) {
+          setPlaying(false)
+          return steps
+        }
+        return next
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, steps])
+
+  const activeProg = playing ? progress : steps
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -43,6 +81,18 @@ const BfpCanvas: React.FC = () => {
         <PlotCanvas2D
           initialScale={presetId === 'linear-contraction' ? 62 : 160}
           initialOffset={presetId === 'linear-contraction' ? [2.0, 2.0] : presetId === 'heron-root' ? [1.6, 1.5] : [0.65, 0.65]}
+          animation={{
+            playing,
+            onToggle: () => {
+              if (!playing && progress >= steps - 0.05) {
+                setProgress(0)
+              }
+              setPlaying((p) => !p)
+            },
+            speed,
+            onCycleSpeed: () => setSpeed((v) => (v === 0.5 ? 1 : v === 1 ? 2 : 0.5)),
+            label: 'Cobweb',
+          }}
           legendItems={[
             { label: 'y = T(x)', style: 'sky' },
             { label: 'Cobweb iterates', style: 'amber' },
@@ -101,22 +151,48 @@ const BfpCanvas: React.FC = () => {
             ctx.stroke()
             ctx.restore()
 
-            // Cobweb staircase
+            // Animated cobweb staircase with glowing tracer dot
             ctx.save()
             ctx.strokeStyle = '#f4d03f'
-            ctx.lineWidth = 1.8
+            ctx.lineWidth = 1.9
             ctx.beginPath()
             const [startX, startY] = toScreen(res.iterates[0], 0)
             ctx.moveTo(startX, startY)
+            let tracerX = res.iterates[0]
+            let tracerY = 0
             for (let i = 0; i < res.iterates.length - 1; i++) {
+              if (activeProg <= i) break
+              const frac = Math.min(1, activeProg - i)
               const xi = res.iterates[i]
               const xNext = res.iterates[i + 1]
-              const [sx1, sy1] = toScreen(xi, xNext)
-              const [sx2, sy2] = toScreen(xNext, xNext)
-              ctx.lineTo(sx1, sy1)
-              ctx.lineTo(sx2, sy2)
+              if (frac <= 0.5) {
+                const t = frac * 2
+                tracerX = xi
+                tracerY = (i === 0 ? 0 : xi) + (xNext - (i === 0 ? 0 : xi)) * t
+                const [sx, sy] = toScreen(tracerX, tracerY)
+                ctx.lineTo(sx, sy)
+              } else {
+                const [sx1, sy1] = toScreen(xi, xNext)
+                ctx.lineTo(sx1, sy1)
+                const t = (frac - 0.5) * 2
+                tracerX = xi + (xNext - xi) * t
+                tracerY = xNext
+                const [sx2, sy2] = toScreen(tracerX, tracerY)
+                ctx.lineTo(sx2, sy2)
+              }
             }
             ctx.stroke()
+
+            if (playing) {
+              const [tx, ty] = toScreen(tracerX, tracerY)
+              ctx.fillStyle = '#f4d03f'
+              ctx.beginPath()
+              ctx.arc(tx, ty, 5.2, 0, Math.PI * 2)
+              ctx.fill()
+              ctx.strokeStyle = '#000000'
+              ctx.lineWidth = 1.6
+              ctx.stroke()
+            }
             ctx.restore()
 
             // Fixed point dot
@@ -173,7 +249,7 @@ const BfpControls: React.FC = () => {
 
 export const BanachFixedPointModule: MathModuleContract = {
   id: 'banach-fixed-point',
-  courseCode: 'MI1121E',
+  courseCode: 'MI2060E',
   title: 'Metric spaces & Banach fixed-point theorem',
   kind: 'visual',
   beginnerSummary:

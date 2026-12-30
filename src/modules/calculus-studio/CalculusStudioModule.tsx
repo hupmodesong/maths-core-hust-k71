@@ -6,7 +6,6 @@ export const CalculusStudioModule: MathModuleContract = {
   id: 'calculus-studio',
   courseCode: 'MI1111E',
   title: 'Integral Calculus Studio & Cylindrical Shells',
-  subtitleVi: 'Tích phân xác định, Độ dài cung & Vật thể tròn xoay',
   beginnerSummary:
     'Every definite integral decomposes a curved geometry—areas, arc lengths, polar sectors, disks, or cylindrical shells—into infinitesimal simple elements and sums them in the limit.',
   guidedSteps: [

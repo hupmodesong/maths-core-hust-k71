@@ -162,7 +162,11 @@ export const InteractiveGrid2D: React.FC<InteractiveGrid2DProps> = ({
                         : 'var(--fg-primary)',
                     }}
                   >
-                    {item.value}
+                    {/^[+\-−]?\d[\d.,/\s%eE°×\-−+]*$/.test(item.value.trim()) ? (
+                      item.value
+                    ) : (
+                      <MathText text={item.value} />
+                    )}
                   </span>
                 </div>
               ))}

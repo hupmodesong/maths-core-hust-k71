@@ -225,7 +225,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
               <h2 className="text-[12.5px] font-semibold text-white">
                 Study Sheet
               </h2>
-              <div className="font-mono-num text-[10px] text-[#808080]">
+              <div className="font-mono-num text-[11.5px] text-[#8a8a8a]">
                 {selectedModules.length} selected · {layout === '2col' ? '2-col' : '1-col'} · {fontSize.toUpperCase()}
               </div>
             </div>
@@ -286,7 +286,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
 
           {/* Section toggles */}
           <div className="space-y-1">
-            <div className="text-[10.5px] text-[#808080]">Include</div>
+            <div className="text-[12px] text-[#8a8a8a]">Include</div>
             <div className="flex flex-wrap gap-1">
               {SECTION_META.map((sec) => {
                 const on = sections[sec.key]
@@ -297,7 +297,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                     onClick={() =>
                       setSections((prev) => ({ ...prev, [sec.key]: !prev[sec.key] }))
                     }
-                    className="px-2 py-0.5 rounded-full border text-[10.5px] cursor-pointer transition-colors"
+                    className="px-2.5 py-0.5 rounded-full border text-[12px] cursor-pointer transition-colors"
                     style={{
                       borderColor: on ? '#d4d4d4' : '#242424',
                       backgroundColor: on ? '#1a1a1a' : '#000000',
@@ -313,7 +313,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
 
           {/* Sheet Title */}
           <label className="space-y-1 block">
-            <span className="text-[10.5px] text-[#808080]">Header title</span>
+            <span className="text-[12px] text-[#8a8a8a]">Header title</span>
             <input
               type="text"
               value={customTitle}
@@ -327,10 +327,10 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
           {/* Lesson Checklist */}
           <div className="space-y-1.5 pt-2 border-t border-[#1a1a1a]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10.5px] text-[#808080]">
+              <span className="text-[12px] text-[#8a8a8a]">
                 Lessons ({course.code})
               </span>
-              <div className="flex items-center gap-1.5 text-[10.5px]">
+              <div className="flex items-center gap-1.5 text-[12px]">
                 <button
                   type="button"
                   onClick={selectAllCourse}
@@ -412,7 +412,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                       type="button"
                       onClick={addExtraModule}
                       disabled={!extraModuleId}
-                      className="flex-1 h-6.5 px-2 rounded border border-[#303030] text-[10.5px] inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 text-white hover:bg-[#141414]"
+                      className="flex-1 h-7.5 px-2.5 rounded border border-[#303030] text-[12px] inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 text-white hover:bg-[#141414]"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Add</span>
@@ -420,7 +420,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                     <button
                       type="button"
                       onClick={addEntireExtraCourse}
-                      className="h-6.5 px-2 rounded border border-[#242424] text-[10.5px] cursor-pointer text-[#a3a3a3] hover:text-white hover:bg-[#141414]"
+                      className="h-7.5 px-2.5 rounded border border-[#242424] text-[12px] cursor-pointer text-[#a3a3a3] hover:text-white hover:bg-[#141414]"
                     >
                       All {extraCourseCode}
                     </button>
@@ -434,12 +434,12 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
                 {extraModules.map((m) => (
                   <span
                     key={m.id}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#2e2e2e] bg-[#0c0c0c] text-[10.5px] text-[#d4d4d4]"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#2e2e2e] bg-[#0c0c0c] text-[12px] text-[#d4d4d4]"
                   >
-                    <span className="font-mono-num text-[9px] text-[#808080]">
+                    <span className="font-mono-num text-[11px] text-[#8a8a8a]">
                       {m.courseCode}
                     </span>
-                    <span className="truncate max-w-[140px]">{m.title}</span>
+                    <span className="truncate max-w-[140px]"><MathText text={m.title} /></span>
                     <button
                       type="button"
                       onClick={() => toggleModule(m.id)}
@@ -456,7 +456,7 @@ export const CourseMaterialsView: React.FC<{ courseCode: string }> = ({
 
           {/* Personal Notes */}
           <label className="space-y-1 block pt-2 border-t border-[#1a1a1a]">
-            <span className="text-[10.5px] text-[#808080]">
+            <span className="text-[12px] text-[#8a8a8a]">
               Notes / LaTeX ($...$, $$...$$)
             </span>
             <textarea

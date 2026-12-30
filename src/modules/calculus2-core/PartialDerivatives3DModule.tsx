@@ -14,6 +14,7 @@ import {
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
 
 interface PdState {
   preset: SurfacePresetId
@@ -92,18 +93,18 @@ const PartialDerivativesCanvas: React.FC = () => {
         className="px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2"
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
-        <div className="text-[0.95em]">
+        <div className="text-[0.95em] overflow-x-auto max-w-full">
           <KaTeXBlock
             math={`${PRESET_META[preset].latex}\\quad\\text{at }(${x0.toFixed(1)}, ${y0.toFixed(1)})`}
             throttleMs={0}
           />
         </div>
         <div className="font-mono-num text-[10.5px] text-[#83C167]">
-          Clairaut: f_xy = {info.fxy.toFixed(2)} = f_yx ({info.fyx.toFixed(2)})
+          <MathText text={`Clairaut: f_xy = ${info.fxy.toFixed(2)} = f_yx (${info.fyx.toFixed(2)})`} />
         </div>
       </div>
 
-      <div className="flex-1 min-h-[380px]">
+      <div className="flex-1 min-h-[380px] flex flex-col">
         <InteractiveSpace3D
           cameraPosition={[5.4, 4.1, 5.4]}
           hudItems={[

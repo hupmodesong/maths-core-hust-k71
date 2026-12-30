@@ -6,7 +6,7 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 
-const useChainStore = create<{
+export const useChainStore = create<{
   mode: 'chain' | 'implicit'
   tDeg: number
   radius: number
@@ -31,34 +31,39 @@ const ChainRuleImplicitCanvas: React.FC = () => {
     const dy = radius * Math.cos(t)
     const fx = x
     const fy = 2 * y
-    const dzdt = fx * dx + fy * dy
+    const xContrib = fx * dx
+    const yContrib = fy * dy
+    const dzdt = xContrib + yContrib
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+        <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
           <KaTeXBlock
-            math={`\\frac{dz}{dt} = \\textcolor{#58C4DD}{f_x x'} + \\textcolor{#F4D03F}{f_y y'} = \\textcolor{#58C4DD}{(${(fx * dx).toFixed(2)})} + \\textcolor{#F4D03F}{(${(fy * dy).toFixed(2)})} = \\textcolor{#83C167}{${dzdt.toFixed(2)}}`}
+            math={`\\frac{dz}{dt} = \\textcolor{#58C4DD}{f_x x'} + \\textcolor{#F4D03F}{f_y y'} = \\textcolor{#58C4DD}{(${xContrib.toFixed(2)})} + \\textcolor{#F4D03F}{(${yContrib.toFixed(2)})} = \\textcolor{#83C167}{${dzdt.toFixed(2)}}`}
             displayMode
             throttleMs={0}
           />
         </div>
-        <div className="flex-1 min-h-[260px]">
+        <div className="flex-1 min-h-[260px] flex flex-col">
           <PlotCanvas2D
+            cameraKey="chain"
             initialScale={74}
             hudItems={[
-              { label: 'f_x · x′', value: (fx * dx).toFixed(3), accent: 'sky' },
-              { label: 'f_y · y′', value: (fy * dy).toFixed(3), accent: 'amber' },
+              { label: 'f_x · x′', value: xContrib.toFixed(3), accent: 'sky' },
+              { label: 'f_y · y′', value: yContrib.toFixed(3), accent: 'amber' },
               { label: 'dz/dt total', value: dzdt.toFixed(3), accent: 'emerald' },
             ]}
             legendItems={[
               { label: 'Path r(t)', style: 'dashed' },
-              { label: 'Gradient ∇f', style: 'sky' },
-              { label: 'Velocity r′(t)', style: 'amber' },
+              { label: 'Level curves f = c', style: 'solid' },
+              { label: 'dx/dt component', style: 'sky' },
+              { label: 'dy/dt component', style: 'amber' },
+              { label: 'Velocity (x′, y′)', style: 'emerald' },
             ]}
-            draw={({ ctx, toScreen }) => {
-              // Level curves
+            draw={({ ctx, cam, toScreen }) => {
               ctx.save()
-              ctx.strokeStyle = '#202020'
+              // Level curves
+              ctx.strokeStyle = '#262626'
               ctx.lineWidth = 1.1
               for (const c of [0.5, 1.5, 3, 5]) {
                 ctx.beginPath()
@@ -71,28 +76,54 @@ const ChainRuleImplicitCanvas: React.FC = () => {
                 ctx.stroke()
               }
 
-              // Circle path r(t)
+              // Active level curve passing through (x, y)
+              const cNow = 0.5 * x * x + y * y
+              if (cNow > 0.02) {
+                ctx.strokeStyle = '#83C16766'
+                ctx.lineWidth = 1.6
+                ctx.beginPath()
+                for (let i = 0; i <= 100; i++) {
+                  const u = (i / 100) * Math.PI * 2
+                  const [sx, sy] = toScreen(Math.sqrt(2 * cNow) * Math.cos(u), Math.sqrt(cNow) * Math.sin(u))
+                  if (i === 0) ctx.moveTo(sx, sy)
+                  else ctx.lineTo(sx, sy)
+                }
+                ctx.stroke()
+              }
+
+              // Circle path r(t) — scales with zoom via cam.scale
               const [ox, oy] = toScreen(0, 0)
               ctx.setLineDash([4, 4])
-              ctx.strokeStyle = '#555555'
+              ctx.strokeStyle = '#666666'
               ctx.lineWidth = 1.5
               ctx.beginPath()
-              ctx.arc(ox, oy, radius * 74, 0, Math.PI * 2)
+              ctx.arc(ox, oy, radius * cam.scale, 0, Math.PI * 2)
               ctx.stroke()
               ctx.setLineDash([])
 
+              const vScale = 0.55
               const [px, py] = toScreen(x, y)
-              const [gx, gy] = toScreen(x + fx * 0.45, y + fy * 0.45)
-              const [vx, vy] = toScreen(x + dx * 0.6, y + dy * 0.6)
+              const [hx, hy] = toScreen(x + dx * vScale, y)
+              const [vx, vy] = toScreen(x + dx * vScale, y + dy * vScale)
 
+              // Horizontal dx/dt leg
               ctx.strokeStyle = '#58C4DD'
-              ctx.lineWidth = 2.8
+              ctx.lineWidth = 2.4
               ctx.beginPath()
               ctx.moveTo(px, py)
-              ctx.lineTo(gx, gy)
+              ctx.lineTo(hx, hy)
               ctx.stroke()
 
+              // Vertical dy/dt leg
               ctx.strokeStyle = '#F4D03F'
+              ctx.lineWidth = 2.4
+              ctx.beginPath()
+              ctx.moveTo(hx, hy)
+              ctx.lineTo(vx, vy)
+              ctx.stroke()
+
+              // Resultant velocity (x', y')
+              ctx.strokeStyle = '#83C167'
               ctx.lineWidth = 2.8
               ctx.beginPath()
               ctx.moveTo(px, py)
@@ -122,20 +153,27 @@ const ChainRuleImplicitCanvas: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
+      <div className="px-3 py-1.5 border-b text-center overflow-x-auto" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math={`\\frac{dy}{dx} = -\\frac{\\textcolor{#58C4DD}{F_x}}{\\textcolor{#F4D03F}{F_y}} = -\\frac{${Fx.toFixed(2)}}{${Fy.toFixed(2)}} = \\textcolor{#83C167}{${Number.isFinite(dydx) ? dydx.toFixed(3) : '\\infty'}}`}
+          math={`F_x\\,dx + F_y\\,dy = 0 \\implies \\frac{dy}{dx} = -\\frac{\\textcolor{#58C4DD}{F_x}}{\\textcolor{#F4D03F}{F_y}} = -\\frac{${Fx.toFixed(2)}}{${Fy.toFixed(2)}} = \\textcolor{#83C167}{${Number.isFinite(dydx) ? dydx.toFixed(3) : '\\infty'}}`}
           displayMode
           throttleMs={0}
         />
       </div>
-      <div className="flex-1 min-h-[260px]">
+      <div className="flex-1 min-h-[260px] flex flex-col">
         <PlotCanvas2D
+          cameraKey="implicit"
           initialScale={78}
           hudItems={[
             { label: 'F_x', value: Fx.toFixed(3), accent: 'sky' },
             { label: 'F_y', value: Fy.toFixed(3), accent: 'amber' },
             { label: 'dy/dx = −F_x/F_y', value: Number.isFinite(dydx) ? dydx.toFixed(3) : 'Vertical', accent: 'emerald' },
+          ]}
+          legendItems={[
+            { label: 'F(x,y) = 0', style: 'solid' },
+            { label: 'Tangent line', style: 'emerald' },
+            { label: 'Δx (run)', style: 'sky' },
+            { label: 'Δy (rise)', style: 'amber' },
           ]}
           draw={({ ctx, toScreen }) => {
             ctx.save()
@@ -152,16 +190,7 @@ const ChainRuleImplicitCanvas: React.FC = () => {
             ctx.stroke()
 
             const [px, py] = toScreen(x, y)
-            // Normal ∇F
-            const [nx, ny] = toScreen(x + Fx * 0.85, y + Fy * 0.85)
-            ctx.strokeStyle = '#58C4DD'
-            ctx.lineWidth = 2.6
-            ctx.beginPath()
-            ctx.moveTo(px, py)
-            ctx.lineTo(nx, ny)
-            ctx.stroke()
-
-            // Tangent line orthogonal to ∇F
+            // Unit tangent direction from F_x dx + F_y dy = 0 => (dx, dy) parallel to (-F_y, F_x)
             const norm = Math.hypot(Fx, Fy) || 1
             const tx = -Fy / norm
             const ty = Fx / norm
@@ -173,6 +202,24 @@ const ChainRuleImplicitCanvas: React.FC = () => {
             ctx.moveTo(t1x, t1y)
             ctx.lineTo(t2x, t2y)
             ctx.stroke()
+
+            // Rise/run differential triangle illustrating F_x Δx + F_y Δy = 0
+            const stepLen = 0.85
+            const [rx, ry] = toScreen(x + tx * stepLen, y)
+            const [ex, ey] = toScreen(x + tx * stepLen, y + ty * stepLen)
+            ctx.setLineDash([4, 3])
+            ctx.strokeStyle = '#58C4DD'
+            ctx.lineWidth = 1.8
+            ctx.beginPath()
+            ctx.moveTo(px, py)
+            ctx.lineTo(rx, ry)
+            ctx.stroke()
+            ctx.strokeStyle = '#F4D03F'
+            ctx.beginPath()
+            ctx.moveTo(rx, ry)
+            ctx.lineTo(ex, ey)
+            ctx.stroke()
+            ctx.setLineDash([])
 
             ctx.fillStyle = '#F4D03F'
             ctx.beginPath()
@@ -224,14 +271,14 @@ export const ChainRuleImplicitModule: MathModuleContract = {
   title: 'Multivariable Chain Rule & Implicit Differentiation',
   kind: 'visual',
   beginnerSummary:
-    'The multivariable chain rule adds up every pathway a parameter t pushes into f(x, y). Setting dz/dt = 0 along an implicit curve F(x, y) = 0 immediately yields dy/dx = −F_x / F_y.',
+    'The multivariable chain rule adds up every pathway a parameter t pushes into f(x, y): dz/dt = f_x x′(t) + f_y y′(t). Setting dF = F_x dx + F_y dy = 0 along an implicit curve F(x, y) = 0 immediately yields dy/dx = −F_x / F_y.',
   formulaAnatomy: {
     title: 'Chain Rule & Implicit Function Theorem',
     fullLatex:
       '\\frac{dz}{dt} = \\textcolor{#58C4DD}{\\frac{\\partial f}{\\partial x}}\\frac{dx}{dt} + \\textcolor{#F4D03F}{\\frac{\\partial f}{\\partial y}}\\frac{dy}{dt},\\qquad \\textcolor{#83C167}{\\frac{dy}{dx} = -\\frac{F_x}{F_y}}',
     terms: [
-      { id: 'cr-x', latex: 'f_x x\'', color: 'blue', label: 'x-Channel Rate', meaning: 'Height change contributed via motion in x.' },
-      { id: 'cr-y', latex: 'f_y y\'', color: 'yellow', label: 'y-Channel Rate', meaning: 'Height change contributed via motion in y.' },
+      { id: 'cr-x', latex: "f_x x'", color: 'blue', label: 'x-Channel Rate', meaning: 'Height change contributed via motion in x.' },
+      { id: 'cr-y', latex: "f_y y'", color: 'yellow', label: 'y-Channel Rate', meaning: 'Height change contributed via motion in y.' },
       { id: 'cr-imp', latex: '-F_x/F_y', color: 'green', label: 'Implicit Slope', meaning: 'Slope of F(x, y) = 0 without solving explicitly for y.' },
     ],
   },
@@ -243,7 +290,7 @@ export const ChainRuleImplicitModule: MathModuleContract = {
     },
   ],
   guidedSteps: [
-    { id: 'cri-1', prompt: 'In Chain Rule mode, move t to 0°, 90°, 180°, and 270° and check dz/dt.', hint: 'At those four points the circle path touches an ellipse level curve, so ∇f ⊥ r′(t) and dz/dt = 0.' },
+    { id: 'cri-1', prompt: 'In Chain Rule mode, move t to 0°, 90°, 180°, and 270° and check dz/dt.', hint: 'At those four points the two partial contributions f_x x′ and f_y y′ cancel completely so dz/dt = 0.' },
     { id: 'cri-2', prompt: 'Switch to Implicit mode and move t to 0°.', hint: 'At the horizontal vertices of the ellipse, F_y = 0 so the tangent line becomes strictly vertical.' },
   ],
   glossary: [
@@ -251,7 +298,7 @@ export const ChainRuleImplicitModule: MathModuleContract = {
     { term: 'Implicit Function Theorem', plainEnglish: 'Guarantees a local smooth graph y = y(x) whenever F_y ≠ 0.' },
   ],
   theoryLatex: [
-    '\\frac{dz}{dt} = \\nabla f(\\mathbf{r}(t)) \\cdot \\mathbf{r}\'(t)',
+    '\\frac{dz}{dt} = f_x\\frac{dx}{dt} + f_y\\frac{dy}{dt}',
     '\\frac{dy}{dx} = -\\frac{F_x(x,y)}{F_y(x,y)} \\quad (F_y \\neq 0)',
   ],
   hypotheses: ['Implicit slope formula requires F_y(x, y) ≠ 0 and continuous first partials.'],

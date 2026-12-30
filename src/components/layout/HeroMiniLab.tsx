@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react'
 import { KaTeXBlock } from '../common/KaTeXBlock'
-import { UI_TEXT, pickText } from '../../data/i18n'
+import { UI_TEXT } from '../../data/i18n'
 import { useAppStore } from '../../store/useAppStore'
 import { prefersReducedMotion } from '../../utils/tween'
 
@@ -38,7 +38,7 @@ const DEFAULT_HARMONICS = 5
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
 export const HeroMiniLab: React.FC = () => {
-  const { language, selectCourse } = useAppStore()
+  const { selectCourse } = useAppStore()
   const [tab, setTab] = useState<MiniLabTab>('calc')
 
   // Calculus state
@@ -280,10 +280,10 @@ export const HeroMiniLab: React.FC = () => {
     return { path: pts.join(' '), peakX, peakY }
   }, [fourierMap, harmonics])
 
-  const tabMeta: Array<{ id: MiniLabTab; label: string; color: string }> = [
-    { id: 'calc', label: pickText(UI_TEXT.miniLabCalc, language), color: '#58C4DD' },
-    { id: 'linalg', label: pickText(UI_TEXT.miniLabLinAlg, language), color: '#83C167' },
-    { id: 'fourier', label: pickText(UI_TEXT.miniLabFourier, language), color: '#9A72AC' },
+  const tabMeta: Array<{ id: MiniLabTab; label: string }> = [
+    { id: 'calc', label: UI_TEXT.miniLabCalc },
+    { id: 'linalg', label: UI_TEXT.miniLabLinAlg },
+    { id: 'fourier', label: UI_TEXT.miniLabFourier },
   ]
 
   const fmt = (n: number) => (Object.is(n, -0) ? 0 : n).toFixed(2)
@@ -296,9 +296,9 @@ export const HeroMiniLab: React.FC = () => {
 
   return (
     <div ref={containerRef} className="rounded-lg border border-[#1f1f1f] bg-[#050505] overflow-hidden flex flex-col">
-      {/* Header tabs */}
-      <div className="h-9 px-2 border-b border-[#1a1a1a] bg-black flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      {/* Header tabs (monochrome chrome, keeping 3B1B colors inside the SVG math plot) */}
+      <div className="min-h-9 py-1 px-2 border-b border-[#1a1a1a] bg-black flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
           {tabMeta.map((item) => {
             const active = tab === item.id
             return (
@@ -309,17 +309,12 @@ export const HeroMiniLab: React.FC = () => {
                   setDraggingHandle(null)
                   setTab(item.id)
                 }}
-                className="h-6 px-2 rounded text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                className="h-7 px-2.5 rounded text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 whitespace-nowrap"
                 style={{
-                  backgroundColor: active ? '#141414' : 'transparent',
-                  color: active ? '#ffffff' : '#808080',
-                  border: active ? `1px solid ${item.color}44` : '1px solid transparent',
+                  backgroundColor: active ? '#ffffff' : 'transparent',
+                  color: active ? '#000000' : '#8a8a8a',
                 }}
               >
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: item.color, opacity: active ? 1 : 0.45 }}
-                />
                 <span>{item.label}</span>
               </button>
             )
@@ -329,28 +324,28 @@ export const HeroMiniLab: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
-            title={pickText(isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel, language)}
-            aria-label={pickText(isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel, language)}
-            className="h-6 px-1.5 rounded border inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer transition-colors"
+            title={isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel}
+            aria-label={isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel}
+            className="h-7 px-2 rounded border inline-flex items-center gap-1 text-[11.5px] font-medium cursor-pointer transition-colors"
             style={{
-              borderColor: isPlaying ? '#58C4DD55' : '#242424',
-              backgroundColor: isPlaying ? '#58C4DD14' : '#0a0a0a',
-              color: isPlaying ? '#58C4DD' : '#a3a3a3',
+              borderColor: isPlaying ? '#ffffff' : '#242424',
+              backgroundColor: isPlaying ? '#ffffff' : '#0a0a0a',
+              color: isPlaying ? '#000000' : '#a3a3a3',
             }}
           >
-            {isPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+            {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             <span className="hidden sm:inline">
-              {pickText(isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel, language)}
+              {isPlaying ? UI_TEXT.pauseAnimateLabel : UI_TEXT.animateLabel}
             </span>
           </button>
           <button
             type="button"
             onClick={resetCurrent}
-            title={pickText(UI_TEXT.reset, language)}
-            aria-label={pickText(UI_TEXT.reset, language)}
-            className="h-6 w-6 rounded flex items-center justify-center text-[#737373] hover:text-white hover:bg-[#141414] cursor-pointer shrink-0"
+            title={UI_TEXT.reset}
+            aria-label={UI_TEXT.reset}
+            className="h-7 w-7 rounded flex items-center justify-center text-[#8a8a8a] hover:text-white hover:bg-[#141414] cursor-pointer shrink-0"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -696,11 +691,11 @@ export const HeroMiniLab: React.FC = () => {
             </g>
           )}
         </svg>
-        <div className="px-1 pt-1 text-[10.5px] text-[#737373] flex items-center justify-between gap-2">
+        <div className="px-1 pt-1 text-[11.5px] text-[#8a8a8a] flex items-center justify-between gap-2">
           <span>
             {tab === 'fourier'
-              ? pickText(UI_TEXT.miniLabFourierHint, language)
-              : pickText(UI_TEXT.miniLabDragHint, language)}
+              ? UI_TEXT.miniLabFourierHint
+              : UI_TEXT.miniLabDragHint}
           </span>
         </div>
       </div>
@@ -711,13 +706,13 @@ export const HeroMiniLab: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
-            aria-label={isPlaying ? pickText(UI_TEXT.pause, language) : pickText(UI_TEXT.play, language)}
-            className="h-6 w-6 rounded border border-[#262626] bg-black flex items-center justify-center text-[#d4d4d4] hover:text-white cursor-pointer shrink-0"
+            aria-label={isPlaying ? UI_TEXT.pause : UI_TEXT.play}
+            className="h-7 w-7 rounded border border-[#262626] bg-black flex items-center justify-center text-[#d4d4d4] hover:text-white cursor-pointer shrink-0"
           >
             {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
           </button>
-          <span className="text-[11px] text-[#a3a3a3] shrink-0">
-            {pickText(UI_TEXT.miniLabHarmonics, language)}
+          <span className="text-[12px] text-[#a3a3a3] shrink-0">
+            {UI_TEXT.miniLabHarmonics}
           </span>
           <input
             type="range"
@@ -729,15 +724,15 @@ export const HeroMiniLab: React.FC = () => {
               setIsPlaying(false)
               setHarmonics(Number(e.target.value))
             }}
-            className="flex-1 accent-[#9A72AC] cursor-pointer h-1"
+            className="flex-1 cursor-pointer h-1"
           />
-          <span className="font-mono-num text-[11px] text-white w-5 text-right">{harmonics}</span>
+          <span className="font-mono-num text-[12px] text-white w-5 text-right">{harmonics}</span>
         </div>
       )}
 
       {/* Live KaTeX readout footer */}
-      <div className="px-3 py-2 border-t border-[#1a1a1a] bg-[#050505] flex flex-wrap items-center justify-between gap-2 min-h-[42px]">
-        <div className="text-[12px] text-[#e5e5e5] overflow-x-auto">
+      <div className="px-3 py-2 border-t border-[#1a1a1a] bg-[#050505] flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
+        <div className="text-[12.5px] text-[#e5e5e5] overflow-x-auto">
           {tab === 'calc' && (
             <KaTeXBlock
               math={`f'(${fmt(x0)}) = ${fmt(calcStats.slope)}, \\quad \\int_0^{${fmt(x0)}} f = ${fmt(calcStats.area)}`}
@@ -758,9 +753,9 @@ export const HeroMiniLab: React.FC = () => {
         <button
           type="button"
           onClick={openFullTarget}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#d4d4d4] hover:text-white cursor-pointer shrink-0 transition-colors"
+          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#d4d4d4] hover:text-white cursor-pointer shrink-0 transition-colors"
         >
-          <span>{pickText(UI_TEXT.miniLabOpenFull, language)}</span>
+          <span>{UI_TEXT.miniLabOpenFull}</span>
           <ArrowRight className="w-3 h-3" />
         </button>
       </div>

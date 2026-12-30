@@ -88,7 +88,7 @@ const LogicCanvas: React.FC = () => {
         <table className="w-full text-center font-mono-num text-xs">
           <thead className="border-b" style={{ borderColor: '#1f1f1f', backgroundColor: '#080808' }}>
             <tr>
-              <th className="py-2.5 text-[#58C4DD]">p</th>
+              <th className="py-2.5 text-[#8a8a8a]">p</th>
               <th className="py-2.5 text-[#F4D03F]">q</th>
               <th className="py-2.5 text-[#a3a3a3]">{f.lhsLabel}</th>
               <th className="py-2.5 text-[#a3a3a3]">{f.rhsLabel}</th>
@@ -121,7 +121,7 @@ const LogicControls: React.FC = () => {
   const { id, setId } = useLogicStore()
   return (
     <div className="space-y-2">
-      <div className="font-mono-num text-[10px] text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#8a8a8a]">
         Logical Law
       </div>
       {FORMULAS.map((f) => (

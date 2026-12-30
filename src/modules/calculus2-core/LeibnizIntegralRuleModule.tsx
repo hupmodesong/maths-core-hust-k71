@@ -7,7 +7,6 @@ import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNum
 import { drawArrow2D, drawCanvasTag } from '../../components/primitives/canvasAnnotations'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { MathText } from '../../components/common/MathText'
-import { useAppStore } from '../../store/useAppStore'
 import { prefersReducedMotion } from '../../utils/tween'
 
 export type LirStage = 0 | 1 | 2 | 3
@@ -100,13 +99,9 @@ function computeIntegralStats(alpha: number, delta: number, movingLower: boolean
   }
 }
 
-const STAGE_LABELS = {
-  en: ['1. Base area', '2. Nudge α', '3. Split ΔI', '4. Limit Δα → 0'],
-  vi: ['1. Diện tích gốc', '2. Tăng α', '3. Tách ΔI', '4. Giới hạn Δα → 0'],
-}
+const STAGE_LABELS = ['1. Base area', '2. Nudge α', '3. Split ΔI', '4. Limit Δα → 0']
 
 const LirCanvas: React.FC = () => {
-  const language = useAppStore((s) => s.language)
   const { alpha, delta, movingLower, stage, animProgress, isPlaying, setField } = useLirStore()
 
   // Smooth rAF progression per stage
@@ -192,24 +187,16 @@ const LirCanvas: React.FC = () => {
 
   const caption = useMemo(() => {
     if (stage === 0) {
-      return language === 'vi'
-        ? 'Bắt đầu với diện tích I(α) nằm dưới đường xanh f(x, α).'
-        : 'Start with the shaded area I(α) beneath the blue curve f(x, α).'
+      return 'Start with the shaded area I(α) beneath the blue curve f(x, α).'
     }
     if (stage === 1) {
-      return language === 'vi'
-        ? 'Khi tăng α → α + Δα, đường cong hạ thấp xuống đồng thời biên phải dịch sang phải.'
-        : 'Nudging α → α + Δα pulls the curve downward while sliding the right boundary outward.'
+      return 'Nudging α → α + Δα pulls the curve downward while sliding the right boundary outward.'
     }
     if (stage === 2) {
-      return language === 'vi'
-        ? 'ΔI tách thành 2 (hoặc 3) mảnh: dải xanh cộng thêm ở biên phải, dải vàng mất đi ở biên trái, và phần đỏ bị hạ xuống bên trong.'
-        : 'ΔI splits cleanly into the green sliver gained at b(α), optional amber sliver lost at a(α), and the red interior height drop.'
+      return 'ΔI splits cleanly into the green sliver gained at b(α), optional amber sliver lost at a(α), and the red interior height drop.'
     }
-    return language === 'vi'
-      ? `Chia cho Δα và cho Δα → 0: tỉ số ΔI/Δα hội tụ về đúng đạo hàm I′(α) = ${stats.exactDeriv.toFixed(4)}.`
-      : `Divide by Δα and shrink Δα → 0: the ratio ΔI/Δα locks onto exact I′(α) = ${stats.exactDeriv.toFixed(4)}.`
-  }, [stage, stats.exactDeriv, language])
+    return `Divide by Δα and shrink Δα → 0: the ratio ΔI/Δα locks onto exact I′(α) = ${stats.exactDeriv.toFixed(4)}.`
+  }, [stage, stats.exactDeriv])
 
   const dragHandles = useMemo<PlotDragHandle[]>(
     () => [
@@ -265,7 +252,7 @@ const LirCanvas: React.FC = () => {
                   color: stage === s ? '#ffffff' : '#808080',
                 }}
               >
-                {STAGE_LABELS[language][s]}
+                {STAGE_LABELS[s]}
               </button>
             ))}
           </div>
@@ -474,7 +461,6 @@ const LirCanvas: React.FC = () => {
 }
 
 const LirControls: React.FC = () => {
-  const language = useAppStore((s) => s.language)
   const { alpha, delta, movingLower, stage, isPlaying, setField, startPlayback, setStage } =
     useLirStore()
 
@@ -488,14 +474,10 @@ const LirControls: React.FC = () => {
             if (isPlaying) setField({ isPlaying: false })
             else startPlayback()
           }}
-          className="w-full h-8.5 px-3 rounded-md bg-white text-black text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer"
+          className="w-full h-9 px-3 rounded-md bg-white text-black text-[12.5px] font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer"
         >
           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          <span>
-            {isPlaying
-              ? language === 'vi' ? 'Tạm dừng' : 'Pause'
-              : language === 'vi' ? 'Phát dựng công thức' : 'Play Construction'}
-          </span>
+          <span>{isPlaying ? 'Pause' : 'Play Construction'}</span>
         </button>
 
         <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5">
@@ -503,27 +485,27 @@ const LirControls: React.FC = () => {
             type="button"
             disabled={stage <= 0}
             onClick={() => setStage(Math.max(0, stage - 1) as LirStage)}
-            className="h-7.5 px-2 rounded border border-[#262626] bg-[#080808] text-[11px] text-[#d4d4d4] hover:text-white disabled:opacity-35 flex items-center justify-center gap-1 cursor-pointer"
+            className="h-8 px-2 rounded border border-[#262626] bg-[#080808] text-[12px] text-[#d4d4d4] hover:text-white disabled:opacity-35 flex items-center justify-center gap-1 cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-            <span>{language === 'vi' ? 'Lùi' : 'Back'}</span>
+            <span>Back</span>
           </button>
           <button
             type="button"
             disabled={stage >= 3}
             onClick={() => setStage(Math.min(3, stage + 1) as LirStage)}
-            className="h-7.5 px-2 rounded border border-[#262626] bg-[#080808] text-[11px] text-[#d4d4d4] hover:text-white disabled:opacity-35 flex items-center justify-center gap-1 cursor-pointer"
+            className="h-8 px-2 rounded border border-[#262626] bg-[#080808] text-[12px] text-[#d4d4d4] hover:text-white disabled:opacity-35 flex items-center justify-center gap-1 cursor-pointer"
           >
-            <span>{language === 'vi' ? 'Tiếp' : 'Next'}</span>
+            <span>Next</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={() => setStage(0)}
-            title={language === 'vi' ? 'Đặt lại' : 'Reset'}
-            className="h-7.5 w-8 rounded border border-[#262626] bg-[#080808] text-[#a3a3a3] hover:text-white flex items-center justify-center cursor-pointer"
+            title="Reset"
+            className="h-8 w-8 rounded border border-[#262626] bg-[#080808] text-[#a3a3a3] hover:text-white flex items-center justify-center cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -557,8 +539,7 @@ const LirControls: React.FC = () => {
           className="accent-[#f4d03f]"
         />
         <span>
-          {language === 'vi' ? 'Cận dưới động ' : 'Moving lower bound '}
-          <KaTeXBlock math={'a(\\alpha) = 0.35\\alpha'} throttleMs={0} />
+          Moving lower bound <KaTeXBlock math={'a(\\alpha) = 0.35\\alpha'} throttleMs={0} />
         </span>
       </label>
 

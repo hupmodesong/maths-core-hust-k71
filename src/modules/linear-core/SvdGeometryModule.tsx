@@ -6,6 +6,7 @@ import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { prefersReducedMotion, tweenValues } from '../../utils/tween'
 
 export const useSvdStore = create<{
   a: number
@@ -13,43 +14,80 @@ export const useSvdStore = create<{
   c: number
   d: number
   stage: number
-  setField: (patch: Partial<{ a: number; b: number; c: number; d: number; stage: number }>) => void
+  animT: number
+  setField: (patch: Partial<{ a: number; b: number; c: number; d: number; stage: number; animT: number }>) => void
 }>((set) => ({
   a: 1.8,
   b: 0.7,
   c: 0.4,
   d: 1.1,
   stage: 3,
-  setField: (patch) => set(patch),
+  animT: 3,
+  setField: (patch) =>
+    set((prev) => ({
+      ...prev,
+      ...patch,
+      ...(patch.stage !== undefined && patch.animT === undefined ? { animT: patch.stage } : {}),
+    })),
 }))
 
 const SvdGeometryCanvas: React.FC = () => {
-  const { a, b, c, d, stage } = useSvdStore()
+  const { a, b, c, d, stage, animT } = useSvdStore()
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
   const svd = useMemo(() => svd2x2(a, b, c, d), [a, b, c, d])
 
   useEffect(() => {
     if (!playing) return
-    const timer = window.setInterval(() => {
-      const cur = useSvdStore.getState().stage
-      useSvdStore.getState().setField({ stage: (cur + 1) % 4 })
-    }, Math.round(1300 / speed))
-    return () => window.clearInterval(timer)
+    if (prefersReducedMotion()) {
+      setPlaying(false)
+      return
+    }
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const cur = useSvdStore.getState().animT
+      const next = cur + dt * 0.72 * speed
+      if (next >= 3.4) {
+        useSvdStore.getState().setField({ animT: 0, stage: 0 })
+      } else {
+        const clamped = Math.min(3, next)
+        useSvdStore.getState().setField({ animT: clamped, stage: Math.round(clamped) })
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
   }, [playing, speed])
 
-  const applyMat = (m: [[number, number], [number, number]], v: [number, number]): [number, number] => [
-    m[0][0] * v[0] + m[0][1] * v[1],
-    m[1][0] * v[0] + m[1][1] * v[1],
-  ]
+  // Interpolate orthogonal matrix smoothly (handles both det = +1 rotations and det = -1 reflections)
+  const lerpOrtho = (M: [[number, number], [number, number]], v: [number, number], t: number): [number, number] => {
+    const det = M[0][0] * M[1][1] - M[0][1] * M[1][0]
+    if (det >= 0) {
+      const ang = Math.atan2(M[1][0], M[0][0]) * t
+      const cs = Math.cos(ang)
+      const sn = Math.sin(ang)
+      return [cs * v[0] - sn * v[1], sn * v[0] + cs * v[1]]
+    }
+    // Smooth linear blend for improper reflection
+    const mvx = M[0][0] * v[0] + M[0][1] * v[1]
+    const mvy = M[1][0] * v[0] + M[1][1] * v[1]
+    return [v[0] + (mvx - v[0]) * t, v[1] + (mvy - v[1]) * t]
+  }
 
   const stageTransform = (v: [number, number]): [number, number] => {
-    if (stage <= 0) return v
-    const p1 = applyMat(svd.Vt, v)
-    if (stage === 1) return p1
-    const p2: [number, number] = [svd.S[0] * p1[0], svd.S[1] * p1[1]]
-    if (stage === 2) return p2
-    return applyMat(svd.U, p2)
+    const t = Math.max(0, Math.min(3, animT))
+    const t1 = Math.max(0, Math.min(1, t))
+    const t2 = Math.max(0, Math.min(1, t - 1))
+    const t3 = Math.max(0, Math.min(1, t - 2))
+    const p1 = lerpOrtho(svd.Vt, v, t1)
+    const p2: [number, number] = [
+      p1[0] * (1 + (svd.S[0] - 1) * t2),
+      p1[1] * (1 + (svd.S[1] - 1) * t2),
+    ]
+    return lerpOrtho(svd.U, p2, t3)
   }
 
   const stageNames = ['0: Unit Circle', '1: Rotate by Vᵀ', '2: Stretch by Σ', '3: Rotate by U (= A)']
@@ -62,12 +100,22 @@ const SvdGeometryCanvas: React.FC = () => {
             <button
               key={s}
               type="button"
-              onClick={() => useSvdStore.getState().setField({ stage: s })}
-              className="px-2.5 py-1 rounded border font-mono-num text-[10.5px] cursor-pointer"
+              onClick={() => {
+                setPlaying(false)
+                const cur = useSvdStore.getState().animT
+                tweenValues({
+                  from: { t: cur },
+                  to: { t: s },
+                  durationMs: 420,
+                  key: 'svd-stage',
+                  onUpdate: (v) => useSvdStore.getState().setField({ animT: v.t, stage: s }),
+                })
+              }}
+              className="px-2.5 py-1 rounded border font-mono-num text-[11.5px] cursor-pointer"
               style={{
                 borderColor: stage === s ? '#ffffff' : '#1f1f1f',
                 backgroundColor: stage === s ? '#141414' : '#000000',
-                color: stage === s ? '#ffffff' : '#737373',
+                color: stage === s ? '#ffffff' : '#8a8a8a',
               }}
             >
               {stageNames[s]}
@@ -104,6 +152,24 @@ const SvdGeometryCanvas: React.FC = () => {
             { label: 'v₂ → σ₂u₂', style: 'amber' },
           ]}
           draw={({ ctx, toScreen }) => {
+            // Morphing faint coordinate grid showing rigid V^T -> Σ -> U action
+            ctx.save()
+            ctx.strokeStyle = 'rgba(88, 196, 221, 0.14)'
+            ctx.lineWidth = 1
+            for (let k = -3; k <= 3; k++) {
+              ctx.beginPath()
+              const [p1x, p1y] = toScreen(...stageTransform([k, -3]))
+              const [p2x, p2y] = toScreen(...stageTransform([k, 3]))
+              ctx.moveTo(p1x, p1y)
+              ctx.lineTo(p2x, p2y)
+              const [q1x, q1y] = toScreen(...stageTransform([-3, k]))
+              const [q2x, q2y] = toScreen(...stageTransform([3, k]))
+              ctx.moveTo(q1x, q1y)
+              ctx.lineTo(q2x, q2y)
+              ctx.stroke()
+            }
+            ctx.restore()
+
             // Dashed reference unit circle
             ctx.save()
             ctx.setLineDash([4, 4])
@@ -167,7 +233,7 @@ const SvdGeometryControls: React.FC = () => {
   const { a, b, c, d, setField } = useSvdStore()
   return (
     <div className="space-y-3">
-      <div className="font-mono-num text-[10px] text-[#666666]">
+      <div className="font-mono-num text-[10px] text-[#8a8a8a]">
         Matrix A Entries
       </div>
       <ScrubbableNumberInput label="a (row1,col1)" value={a} min={-3} max={3} step={0.1} onChange={(v) => setField({ a: v })} />

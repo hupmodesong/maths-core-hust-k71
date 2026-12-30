@@ -2,11 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { HUST_K71_COURSES } from '../../data/syllabus'
 import { ALL_MODULES } from '../../modules/registry'
-import { useAppStore } from '../../store/useAppStore'
+import { useAppStore, type AppViewMode } from '../../store/useAppStore'
+import { MathText } from '../common/MathText'
+
+type PaletteEntry =
+  | { kind: 'view'; id: AppViewMode; title: string; badge: string; keywords: string }
+  | { kind: 'module'; id: string; courseCode: string; title: string; courseName: string }
+
+const WORKSPACE_VIEWS: Array<{ id: AppViewMode; title: string; badge: string; keywords: string }> = [
+  { id: 'overview', title: 'Studio Home', badge: 'VIEW', keywords: 'home dashboard overview roadmap' },
+  { id: 'graph', title: 'Knowledge Graph', badge: 'VIEW', keywords: 'prerequisites map dependencies dag' },
+  { id: 'exam', title: 'Exam Simulator (Unfinished)', badge: 'UNFINISHED', keywords: 'mock test quiz simulator unfinished pending' },
+  { id: 'sandbox', title: 'Math Sandbox', badge: 'VIEW', keywords: 'plot graph calculator parametric polar vector matrix' },
+]
 
 export const CommandPalette: React.FC = () => {
   const {
-    language,
     commandPaletteOpen,
     setCommandPaletteOpen,
     setViewMode,
@@ -42,9 +53,17 @@ export const CommandPalette: React.FC = () => {
     return map
   }, [])
 
-  const results = useMemo(() => {
+  const results = useMemo<PaletteEntry[]>(() => {
     const tokens = query.trim().replace(/-/g, ' ').toLowerCase().split(/\s+/).filter(Boolean)
-    return ALL_MODULES.filter((mod) => {
+    const viewHits: PaletteEntry[] =
+      tokens.length === 0
+        ? []
+        : WORKSPACE_VIEWS.filter((v) => {
+            const hay = `${v.title} ${v.keywords}`.toLowerCase()
+            return tokens.every((t) => hay.includes(t))
+          }).map((v) => ({ kind: 'view', ...v }))
+
+    const modHits: PaletteEntry[] = ALL_MODULES.filter((mod) => {
       if (tokens.length === 0) return true
       const haystack = [
         mod.courseCode,
@@ -58,7 +77,15 @@ export const CommandPalette: React.FC = () => {
         .replace(/-/g, ' ')
         .toLowerCase()
       return tokens.every((t) => haystack.includes(t))
-    })
+    }).map((mod) => ({
+      kind: 'module',
+      id: mod.id,
+      courseCode: mod.courseCode,
+      title: mod.title,
+      courseName: courseNameByCode[mod.courseCode] ?? '',
+    }))
+
+    return [...viewHits, ...modHits]
   }, [query, courseNameByCode])
 
   useEffect(() => {
@@ -72,10 +99,14 @@ export const CommandPalette: React.FC = () => {
 
   if (!commandPaletteOpen) return null
 
-  const openModule = (idx: number) => {
-    const mod = results[idx]
-    if (!mod) return
-    selectCourse(mod.courseCode, mod.id)
+  const openEntry = (idx: number) => {
+    const entry = results[idx]
+    if (!entry) return
+    if (entry.kind === 'view') {
+      setViewMode(entry.id)
+    } else {
+      selectCourse(entry.courseCode, entry.id)
+    }
     setCommandPaletteOpen(false)
   }
 
@@ -96,10 +127,10 @@ export const CommandPalette: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="flex items-center gap-2 px-3 py-2 border-b"
+          className="flex items-center gap-2.5 px-4 py-3 border-b"
           style={{ borderColor: '#1a1a1a' }}
         >
-          <Search className="w-3.5 h-3.5 shrink-0 text-[#808080]" />
+          <Search className="w-4 h-4 shrink-0 text-[#8a8a8a]" />
           <input
             autoFocus
             value={query}
@@ -117,87 +148,81 @@ export const CommandPalette: React.FC = () => {
                 }
               } else if (e.key === 'Enter') {
                 e.preventDefault()
-                openModule(selectedIndex)
+                openEntry(selectedIndex)
               }
             }}
-            placeholder="Jump to course, topic, theorem..."
-            className="w-full bg-transparent outline-none text-[12px] text-white placeholder:text-[#737373]"
+            placeholder="Jump to course, topic, theorem, or view..."
+            className="w-full bg-transparent outline-none text-[14px] text-white placeholder:text-[#737373]"
           />
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(false)}
             aria-label="Close search"
-            className="p-0.5 rounded hover:bg-[#141414] cursor-pointer text-[#808080] hover:text-white transition-colors"
+            className="p-1 rounded hover:bg-[#141414] cursor-pointer text-[#8a8a8a] hover:text-white transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-72 overflow-y-auto divide-y divide-[#161616]">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[#161616]">
           {query.trim() === '' && (
-            <div className="px-3 py-2 flex flex-wrap gap-1.5 bg-[#050505]">
-              {(
-                [
-                  ['overview', language === 'vi' ? 'Trang chủ' : 'Studio Home', '#ffffff'],
-                  ['graph', language === 'vi' ? 'Bản đồ kiến thức' : 'Knowledge Graph', '#58C4DD'],
-                  ['exam', language === 'vi' ? 'Thi thử HUST' : 'Exam Simulator', '#83C167'],
-                  ['sandbox', language === 'vi' ? 'Phòng thí nghiệm' : 'Math Sandbox', '#9A72AC'],
-                ] as const
-              ).map(([mode, label, color]) => (
+            <div className="px-4 py-2.5 flex flex-wrap gap-2 bg-[#050505]">
+              {WORKSPACE_VIEWS.map((v) => (
                 <button
-                  key={mode}
+                  key={v.id}
                   type="button"
                   onClick={() => {
-                    setViewMode(mode)
+                    setViewMode(v.id)
                     setCommandPaletteOpen(false)
                   }}
-                  className="h-6 px-2 rounded border border-[#242424] bg-black text-[10.5px] font-medium hover:border-[#444444] cursor-pointer inline-flex items-center gap-1.5"
-                  style={{ color }}
+                  className="h-7 px-2.5 rounded border border-[#2a2a2a] bg-black text-[12px] font-medium text-[#e5e5e5] hover:text-white hover:border-[#525252] cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
-                  {label}
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#a3a3a3]" />
+                  {v.title}
                 </button>
               ))}
             </div>
           )}
           {results.length === 0 ? (
-            <div className="p-4 text-center text-[11.5px] text-[#808080]">
-              No matching module found.
+            <div className="p-5 text-center text-[13px] text-[#8a8a8a]">
+              No matching module or view found.
             </div>
           ) : (
-            results.map((mod, idx) => {
+            results.map((entry, idx) => {
               const isSelected = idx === selectedIndex
               return (
                 <button
-                  key={mod.id}
+                  key={entry.kind === 'view' ? `view-${entry.id}` : entry.id}
                   ref={(el) => {
                     itemRefs.current[idx] = el
                   }}
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  onClick={() => openModule(idx)}
-                  className="w-full text-left px-3 py-1.5 cursor-pointer flex items-center justify-between gap-2 transition-colors"
+                  onClick={() => openEntry(idx)}
+                  className="w-full text-left px-4 py-2 cursor-pointer flex items-center justify-between gap-2 transition-colors"
                   style={{
                     backgroundColor: isSelected ? '#161616' : '#000000',
                   }}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="font-mono-num text-[9.5px] px-1.5 py-0.5 rounded border shrink-0"
+                      className="font-mono-num text-[11px] px-1.5 py-0.5 rounded border shrink-0"
                       style={{
                         borderColor: isSelected ? '#555555' : '#1f1f1f',
-                        color: isSelected ? '#ffffff' : '#808080',
+                        color: isSelected ? '#ffffff' : '#8a8a8a',
                       }}
                     >
-                      {mod.courseCode}
+                      {entry.kind === 'view' ? entry.badge : entry.courseCode}
                     </span>
-                    <span className="text-[12px] font-medium truncate text-white">
-                      {mod.title}
+                    <span className="text-[13.5px] font-medium truncate text-white">
+                      <MathText text={entry.title} />
                     </span>
                   </div>
-                  <span className="text-[10.5px] text-[#737373] truncate hidden sm:inline shrink-0 max-w-[140px]">
-                    {courseNameByCode[mod.courseCode] ?? ''}
-                  </span>
+                  {entry.kind === 'module' && (
+                    <span className="text-[12px] text-[#8a8a8a] truncate hidden sm:inline shrink-0 max-w-[160px]">
+                      {entry.courseName}
+                    </span>
+                  )}
                 </button>
               )
             })

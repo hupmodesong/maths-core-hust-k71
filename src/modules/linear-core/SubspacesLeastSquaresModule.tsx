@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import type { MathModuleContract } from '../../types/curriculum'
-import { PlotCanvas2D } from '../../components/primitives/PlotCanvas2D'
+import { PlotCanvas2D, type PlotDragHandle } from '../../components/primitives/PlotCanvas2D'
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
 import { solveLeastSquaresLine } from '../../math/hustCalcExtras'
+import { easeInOutCubic, prefersReducedMotion } from '../../utils/tween'
 
 const FIXED_XS = [-1.5, -0.5, 0.5, 1.5]
 
@@ -26,15 +27,66 @@ export const useLsqStore = create<LsqState>((set) => ({
 }))
 
 const LsqCanvas: React.FC = () => {
-  const { ys } = useLsqStore()
+  const { ys, setY } = useLsqStore()
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [fitT, setFitT] = useState(1)
   const points: [number, number][] = FIXED_XS.map((x, i) => [x, ys[i]])
   const fit = solveLeastSquaresLine(points)
+
+  useEffect(() => {
+    if (!playing) return
+    if (prefersReducedMotion()) {
+      setFitT(1)
+      setPlaying(false)
+      return
+    }
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      setFitT((prev) => {
+        const next = prev + dt * 0.55 * speed
+        return next > 1.35 ? 0 : Math.min(1, next)
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed])
+
+  const dragHandles = useMemo<PlotDragHandle[]>(
+    () =>
+      FIXED_XS.map((x, i) => ({
+        id: `lsq-p-${i}`,
+        x,
+        y: ys[i],
+        color: 'amber' as const,
+        label: `y${i + 1}`,
+        axisLock: 'y' as const,
+        onDrag: (_wx, wy) => {
+          setPlaying(false)
+          setFitT(1)
+          setY(i, Number(Math.max(-1.5, Math.min(3.5, wy)).toFixed(2)))
+        },
+      })),
+    [ys, setY],
+  )
+
+  const e = playing ? easeInOutCubic(Math.min(1, fitT)) : 1
+  const trialC0 = fit.c0 + (1 - e) * 0.95
+  const trialC1 = fit.c1 + (1 - e) * -1.15
+  const trialRss = points.reduce((acc, [x, y]) => {
+    const diff = y - (trialC0 + trialC1 * x)
+    return acc + diff * diff
+  }, 0)
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-3 py-1.5 border-b text-center" style={{ borderColor: '#1f1f1f' }}>
         <KaTeXBlock
-          math={`A^T A \\hat{\\mathbf{x}} = A^T \\mathbf{b} \\implies \\hat{y} = ${fit.c0.toFixed(3)} ${fit.c1 >= 0 ? '+' : '-'} ${Math.abs(fit.c1).toFixed(3)}x`}
+          math={`A^T A \\hat{\\mathbf{x}} = A^T \\mathbf{b} \\implies \\hat{y} = ${trialC0.toFixed(3)} ${trialC1 >= 0 ? '+' : '-'} ${Math.abs(trialC1).toFixed(3)}x`}
           displayMode
           throttleMs={0}
         />
@@ -45,25 +97,51 @@ const LsqCanvas: React.FC = () => {
           key="lsq"
           initialScale={78}
           initialOffset={[0, 1.2]}
+          dragHandles={dragHandles}
+          animation={{
+            playing,
+            onToggle: () => {
+              if (!playing && fitT >= 0.98) setFitT(0)
+              setPlaying((p) => !p)
+            },
+            speed,
+            onCycleSpeed: () => setSpeed((v) => (v === 0.5 ? 1 : v === 1 ? 2 : 0.5)),
+            label: 'Animate Fit',
+          }}
           legendItems={[
-            { label: 'Best-fit line A x̂', style: 'sky' },
-            { label: 'Data points b', style: 'amber' },
-            { label: 'Residuals e ∈ N(Aᵀ)', style: 'rose' },
+            { label: playing ? 'Trial line converging to Ax̂' : 'Best-fit line A x̂', style: 'sky' },
+            { label: 'Data points b (drag)', style: 'amber' },
+            { label: 'Squared error boxes eᵢ²', style: 'rose' },
           ]}
           hudItems={[
-            { label: 'Intercept c₀', value: fit.c0.toFixed(3), accent: 'sky' },
-            { label: 'Slope c₁', value: fit.c1.toFixed(3), accent: 'sky' },
-            { label: 'RSS ‖e‖²', value: fit.rss.toFixed(4), accent: 'rose' },
+            { label: 'Intercept c₀', value: trialC0.toFixed(3), accent: 'sky' },
+            { label: 'Slope c₁', value: trialC1.toFixed(3), accent: 'sky' },
+            { label: playing ? 'Trial RSS' : 'Min RSS ‖e‖²', value: trialRss.toFixed(4), accent: e > 0.98 ? 'emerald' : 'rose' },
           ]}
           draw={({ ctx, width, toScreen, toWorld }) => {
             const [wxMin] = toWorld(0, 0)
             const [wxMax] = toWorld(width, 0)
 
-            // Best-fit line
-            const [lx1, ly1] = toScreen(wxMin, fit.c0 + fit.c1 * wxMin)
-            const [lx2, ly2] = toScreen(wxMax, fit.c0 + fit.c1 * wxMax)
+            // Reference optimal line when animating
+            if (playing && e < 0.98) {
+              const [ox1, oy1] = toScreen(wxMin, fit.c0 + fit.c1 * wxMin)
+              const [ox2, oy2] = toScreen(wxMax, fit.c0 + fit.c1 * wxMax)
+              ctx.save()
+              ctx.setLineDash([5, 5])
+              ctx.strokeStyle = 'rgba(131, 193, 103, 0.55)'
+              ctx.lineWidth = 1.6
+              ctx.beginPath()
+              ctx.moveTo(ox1, oy1)
+              ctx.lineTo(ox2, oy2)
+              ctx.stroke()
+              ctx.restore()
+            }
+
+            // Active trial / optimal line
+            const [lx1, ly1] = toScreen(wxMin, trialC0 + trialC1 * wxMin)
+            const [lx2, ly2] = toScreen(wxMax, trialC0 + trialC1 * wxMax)
             ctx.save()
-            ctx.strokeStyle = '#58c4dd'
+            ctx.strokeStyle = e > 0.98 ? '#58c4dd' : '#f4d03f'
             ctx.lineWidth = 2.4
             ctx.beginPath()
             ctx.moveTo(lx1, ly1)
@@ -71,14 +149,23 @@ const LsqCanvas: React.FC = () => {
             ctx.stroke()
             ctx.restore()
 
-            // Vertical residuals e_i
+            // Vertical residuals e_i AND translucent squared-error boxes e_i^2
             ctx.save()
-            ctx.strokeStyle = '#fc6255'
-            ctx.lineWidth = 2
             for (const [x, y] of points) {
-              const yh = fit.c0 + fit.c1 * x
+              const yh = trialC0 + trialC1 * x
               const [px, py] = toScreen(x, y)
               const [hx, hy] = toScreen(x, yh)
+              const side = Math.abs(py - hy)
+              if (side > 2) {
+                const top = Math.min(py, hy)
+                ctx.fillStyle = 'rgba(252, 98, 85, 0.16)'
+                ctx.strokeStyle = 'rgba(252, 98, 85, 0.48)'
+                ctx.lineWidth = 1.1
+                ctx.fillRect(px, top, side, side)
+                ctx.strokeRect(px, top, side, side)
+              }
+              ctx.strokeStyle = '#fc6255'
+              ctx.lineWidth = 2.2
               ctx.beginPath()
               ctx.moveTo(px, py)
               ctx.lineTo(hx, hy)
@@ -107,23 +194,23 @@ const LsqCanvas: React.FC = () => {
         style={{ borderColor: '#1f1f1f', backgroundColor: '#000000' }}
       >
         <div className="p-2 rounded border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[#666666] text-[10px]">dim C(A) = r</div>
-          <div className="text-[#58c4dd] font-semibold mt-0.5">2 (column space)</div>
+          <div className="text-[#8a8a8a] text-[10px]">dim C(A) = r</div>
+          <div className="text-[#8a8a8a] font-semibold mt-0.5">2 (column space)</div>
         </div>
         <div className="p-2 rounded border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[#666666] text-[10px]">dim N(A) = n−r</div>
+          <div className="text-[#8a8a8a] text-[10px]">dim N(A) = n−r</div>
           <div className="text-white font-semibold mt-0.5">0 (full col rank)</div>
         </div>
         <div className="p-2 rounded border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[#666666] text-[10px]">dim C(Aᵀ) = r</div>
+          <div className="text-[#8a8a8a] text-[10px]">dim C(Aᵀ) = r</div>
           <div className="text-[#f4d03f] font-semibold mt-0.5">2 (row space)</div>
         </div>
         <div className="p-2 rounded border" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[#666666] text-[10px]">dim N(Aᵀ) = m−r</div>
+          <div className="text-[#8a8a8a] text-[10px]">dim N(Aᵀ) = m−r</div>
           <div className="text-[#fc6255] font-semibold mt-0.5">2 (left nullspace)</div>
         </div>
         <div className="p-2 rounded border col-span-2 lg:col-span-1" style={{ borderColor: '#1f1f1f' }}>
-          <div className="text-[#666666] text-[10px]">Aᵀ e ≈ 0</div>
+          <div className="text-[#8a8a8a] text-[10px]">Aᵀ e ≈ 0</div>
           <div className="text-[#83c167] font-semibold mt-0.5">
             ({fit.orthoDot0.toExponential(0)}, {fit.orthoDot1.toExponential(0)})
           </div>

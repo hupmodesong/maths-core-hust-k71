@@ -10,6 +10,7 @@ import {
 import { ScrubbableNumberInput } from '../../components/primitives/ScrubbableNumberInput'
 import { PresetIcons, VisualPresetButton } from '../../components/primitives/VisualPresetButton'
 import { KaTeXBlock } from '../../components/common/KaTeXBlock'
+import { MathText } from '../../components/common/MathText'
 import {
   IMPLICIT_PRESETS,
   evalImplicitPreset,
@@ -242,7 +243,7 @@ const IftCanvas: React.FC = () => {
             legendItems={[
               { label: 'F(x,y) = 0', style: 'sky' },
               { label: 'Tangent', style: 'emerald' },
-              { label: '∇F ⊥ t', style: 'dashed' },
+              { label: 'Δx, Δy differential', style: 'dashed' },
             ]}
             hudItems={[
               { label: 'Point', value: `(${x0.toFixed(2)}, ${y0.toFixed(2)})`, accent: 'amber' },
@@ -301,41 +302,28 @@ const IftCanvas: React.FC = () => {
                 ctx.setLineDash([])
               }
 
-              // Gradient vector ∇F perpendicular to tangent
+              // Rise/run differential triangle illustrating F_x Δx + F_y Δy = 0
               const norm = Math.hypot(ev.Fx, ev.Fy)
               if (norm > 1e-4) {
-                const gx = (ev.Fx / norm) * 0.95
-                const gy = (ev.Fy / norm) * 0.95
+                const dxDir = -ev.Fy / norm
+                const dyDir = ev.Fx / norm
+                const step = 0.72
                 const [px, py] = toScreen(x0, y0)
-                const [qx, qy] = toScreen(x0 + gx, y0 + gy)
-                ctx.strokeStyle = '#5cd0b3'
-                ctx.fillStyle = '#5cd0b3'
-                ctx.lineWidth = 2.0
+                const [rx, ry] = toScreen(x0 + dxDir * step, y0)
+                const [ex, ey] = toScreen(x0 + dxDir * step, y0 + dyDir * step)
+                ctx.setLineDash([4, 3])
+                ctx.strokeStyle = '#58c4dd'
+                ctx.lineWidth = 1.6
                 ctx.beginPath()
                 ctx.moveTo(px, py)
-                ctx.lineTo(qx, qy)
+                ctx.lineTo(rx, ry)
                 ctx.stroke()
-                const ang = Math.atan2(qy - py, qx - px)
+                ctx.strokeStyle = '#f4d03f'
                 ctx.beginPath()
-                ctx.moveTo(qx, qy)
-                ctx.lineTo(qx - 8 * Math.cos(ang - 0.4), qy - 8 * Math.sin(ang - 0.4))
-                ctx.lineTo(qx - 8 * Math.cos(ang + 0.4), qy - 8 * Math.sin(ang + 0.4))
-                ctx.closePath()
-                ctx.fill()
-
-                // Right-angle marker between ∇F and tangent
-                const ux = (qx - px) / Math.hypot(qx - px, qy - py)
-                const uy = (qy - py) / Math.hypot(qx - px, qy - py)
-                const tx = -uy
-                const ty = ux
-                const sz = 9
-                ctx.strokeStyle = '#5cd0b399'
-                ctx.lineWidth = 1.2
-                ctx.beginPath()
-                ctx.moveTo(px + ux * sz, py + uy * sz)
-                ctx.lineTo(px + ux * sz + tx * sz, py + uy * sz + ty * sz)
-                ctx.lineTo(px + tx * sz, py + ty * sz)
+                ctx.moveTo(rx, ry)
+                ctx.lineTo(ex, ey)
                 ctx.stroke()
+                ctx.setLineDash([])
               }
 
               // Snapped point
@@ -353,7 +341,7 @@ const IftCanvas: React.FC = () => {
           <LocalZoomBox presetId={presetId} x0={x0} y0={y0} isFail={isNearFail} dydx={ev.dydx} />
         </div>
       ) : (
-        <div className="flex-1 min-h-[260px]">
+        <div className="flex-1 min-h-[260px] flex flex-col">
           <InteractiveSpace3D
             cameraPosition={[4.8, 3.6, 4.8]}
             hudItems={[
@@ -363,29 +351,14 @@ const IftCanvas: React.FC = () => {
           >
             <MonochromeSurfaceMesh evalHeight={evalHeight} range={2.6} segments={36} showGroundProjection={false} />
             {/* z = 0 slicing plane */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} renderOrder={1}>
               <planeGeometry args={[5.4, 5.4]} />
-              <meshBasicMaterial color="#5CD0B3" transparent opacity={0.14} side={2} />
+              <meshBasicMaterial color="#5CD0B3" transparent opacity={0.14} side={2} depthWrite={false} />
             </mesh>
             {/* Glowing level curve F(x,y)=0 on z=0 */}
             {segments.map(([x1, y1, x2, y2], idx) => (
               <Line key={idx} points={[to3(x1, y1, 0.02), to3(x2, y2, 0.02)]} color="#58C4DD" lineWidth={2.5} />
             ))}
-            {/* Gradient arrow in z=0 plane */}
-            {Math.hypot(ev.Fx, ev.Fy) > 1e-4 && (
-              <Line
-                points={[
-                  to3(x0, y0, 0.04),
-                  to3(
-                    x0 + (ev.Fx / Math.hypot(ev.Fx, ev.Fy)) * 0.9,
-                    y0 + (ev.Fy / Math.hypot(ev.Fx, ev.Fy)) * 0.9,
-                    0.04,
-                  ),
-                ]}
-                color="#5CD0B3"
-                lineWidth={3}
-              />
-            )}
             <mesh position={to3(x0, y0, 0.04)}>
               <sphereGeometry args={[0.1, 16, 16]} />
               <meshBasicMaterial color="#F4D03F" />
@@ -404,9 +377,11 @@ const IftCanvas: React.FC = () => {
           F = {ev.F.toFixed(4)}
         </span>
         <span style={{ color: isNearFail ? '#FC6255' : '#83C167' }}>
-          F_y = {ev.Fy.toFixed(3)} {isNearFail ? '≈ 0 (FAIL)' : '≠ 0'}
+          <MathText text={`F_y = ${ev.Fy.toFixed(3)} ${isNearFail ? '≈ 0 (fail)' : '≠ 0'}`} />
         </span>
-        <span className="text-[#5CD0B3]">∇F ⊥ tangent</span>
+        <span className="text-[#8a8a8a]">
+          <MathText text="dF = F_x dx + F_y dy = 0" />
+        </span>
         <span style={{ color: isNearFail ? '#FC6255' : '#83C167' }}>
           y′ = {ev.isNonDegenerate && !isNearFail ? ev.dydx.toFixed(3) : 'vertical'}
         </span>
@@ -476,7 +451,7 @@ const IftControls: React.FC = () => {
             className="w-full px-3 py-1.5 rounded-md border text-[11.5px] font-mono-num cursor-pointer hover:bg-[#FC625518] transition-colors"
             style={{ borderColor: '#FC625566', color: '#FC6255', backgroundColor: '#000000' }}
           >
-            Jump to F_y = 0
+            <MathText text="Jump to F_y = 0" />
           </button>
         )}
       </div>
@@ -490,21 +465,21 @@ export const ImplicitFunctionTheoremModule: MathModuleContract = {
   title: 'Implicit Function Theorem & Level Curves',
   kind: 'visual',
   beginnerSummary:
-    'F(x, y) = 0 is the z = 0 slice of a 3D surface. Whenever F_y ≠ 0, zooming in reveals a smooth explicit graph y = y(x) passing the vertical-line test, with slope y′ = −F_x / F_y forced by ∇F ⊥ tangent.',
+    'F(x, y) = 0 is the z = 0 slice of a 3D surface. Whenever F_y ≠ 0, zooming in reveals a smooth explicit graph y = y(x) passing the vertical-line test, with slope y′ = −F_x / F_y from the total differential dF = F_x dx + F_y dy = 0.',
   formulaAnatomy: {
     title: 'Implicit Function Theorem',
     fullLatex:
       "y'(x_0) = -\\frac{\\textcolor{#58C4DD}{F_x(x_0, y_0)}}{\\textcolor{#83C167}{F_y(x_0, y_0)}}, \\quad \\textcolor{#83C167}{F_y(x_0, y_0)} \\neq 0",
     terms: [
-      { id: 'ift-fx', latex: 'F_x', color: 'blue', label: 'Horizontal Slope', meaning: 'Horizontal component of ∇F.' },
-      { id: 'ift-fy', latex: 'F_y', color: 'green', label: 'Vertical Non-Degeneracy', meaning: 'Must be nonzero so curve passes vertical-line test.' },
+      { id: 'ift-fx', latex: 'F_x', color: 'blue', label: 'Horizontal Partial', meaning: 'Partial derivative ∂F/∂x holding y fixed.' },
+      { id: 'ift-fy', latex: 'F_y', color: 'green', label: 'Vertical Non-Degeneracy', meaning: 'Must be nonzero so the curve passes the vertical-line test.' },
     ],
   },
   workedDerivations: [
     {
-      title: 'Level Curve Chain Rule',
-      latex: 'F(x,y(x)) = 0 \\implies F_x + F_y y\' = 0',
-      explanation: '∇F is strictly perpendicular to the tangent vector (1, y′).',
+      title: 'Total Differential Along F = 0',
+      latex: 'F(x,y(x)) = 0 \\implies dF = F_x\\,dx + F_y\\,dy = 0',
+      explanation: 'Every tiny move (dx, dy) along the level curve keeps F unchanged.',
     },
     {
       title: 'Solve for Slope',
@@ -514,11 +489,11 @@ export const ImplicitFunctionTheoremModule: MathModuleContract = {
   ],
   guidedSteps: [
     { id: 'ift-1', prompt: 'Glide θ on the circle to 0° and watch the Zoom Box.', hint: 'At (2, 0), F_y = 0 and the curve folds vertically.' },
-    { id: 'ift-2', prompt: 'Switch to 3D Slice to see why F(x,y) = 0 lies on z = 0.', hint: 'The teal gradient ∇F points uphill perpendicular to the slice.' },
+    { id: 'ift-2', prompt: 'Switch to 3D Slice to see why F(x,y) = 0 lies on z = 0.', hint: 'Intersecting z = F(x, y) with the flat plane z = 0 traces the curve F(x, y) = 0.' },
   ],
   glossary: [
     { term: 'Implicit Function Theorem', plainEnglish: 'F_y ≠ 0 guarantees a local smooth graph y = y(x).' },
-    { term: 'Gradient', symbol: '\\nabla F = (F_x, F_y)', plainEnglish: 'Normal vector to F(x,y) = 0.' },
+    { term: 'Total Differential', symbol: 'dF = F_x\\,dx + F_y\\,dy = 0', plainEnglish: 'Linear balance relating Δx and Δy along F(x, y) = 0.' },
   ],
   theoryLatex: [
     'F(x_0, y_0) = 0,\\; F \\in C^1,\\; F_y(x_0, y_0) \\neq 0 \\implies \\exists!\\, y = y(x)',

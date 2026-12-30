@@ -1,5 +1,6 @@
 import React from 'react'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
+import { MathText } from '../../components/common/MathText'
 import type {
   FormulaAnatomySpec,
   GlossaryTerm,
@@ -46,7 +47,7 @@ export function createSyllabusChapterModule(spec: SyllabusChapterSpec): MathModu
         style={{ backgroundColor: '#000000' }}
       >
         <p className="text-[14px] max-w-xl leading-relaxed text-[#a3a3a3]">
-          {spec.beginnerSummary}
+          <MathText text={spec.beginnerSummary} />
         </p>
         <button
           type="button"
@@ -81,7 +82,7 @@ export function createSyllabusChapterModule(spec: SyllabusChapterSpec): MathModu
                 className="flex items-start gap-2 text-[12px] leading-relaxed text-[#a3a3a3]"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#737373]" />
-                <span>{t}</span>
+                <span><MathText text={t} /></span>
               </li>
             ))}
           </ul>

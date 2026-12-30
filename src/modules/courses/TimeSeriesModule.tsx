@@ -181,7 +181,6 @@ export const TimeSeriesModule: MathModuleContract = {
   id: 'time-series-ar1',
   courseCode: 'MI4050E',
   title: 'Time Series AR(1), ACF & Unit-Root Stationarity',
-  subtitleVi: 'Chuỗi thời gian AR(1) & Tính dừng',
   beginnerSummary:
     'An AR(1) process remembers a fraction φ of yesterday’s value plus fresh random noise. When |φ| < 1 it stays anchored around zero; at φ = 1 (a Random Walk) it forgets nothing and drifts away forever!',
   guidedSteps: [
